@@ -1,0 +1,49 @@
+package.json
+  s_235bd050e41713::t_beb1b2021686f4 17-19
+  s_235bd050e41713::t_9e8abc10ed2d48 36,39,41
+test/selection-store.test.ts
+  s_235bd050e41713::t_7c77be718b11eb 1
+.github/workflows/coverage.yml
+  s_235bd050e41713::t_9af0fdf7698cd3 32-33,35,38,43
+  s_235bd050e41713::t_e3cc298f2e6050 59
+test/retry-policy.test.ts
+  s_235bd050e41713::t_264eae048edecc 1
+test/smoke.test.ts
+  s_235bd050e41713::t_3a5222c167ca46 1-2,7
+test/errors.test.ts
+  s_235bd050e41713::t_f33784aa8792d7 1
+vitest.config.ts
+  s_235bd050e41713::t_621e3dbf751122 1-17
+test/write-queue.test.ts
+  s_235bd050e41713::t_73ca9b7618255c 1
+tsconfig.json
+  s_235bd050e41713::t_b2865af8dd7f2c 4
+.github/workflows/ci.yml
+  s_235bd050e41713::t_9b9a614d9fac44 21
+test/project-table-dom.test.ts
+  s_235bd050e41713::t_99cdd658abb6a2 1
+test/gql.test.ts
+  s_235bd050e41713::t_eb9187ef18ec2e 1
+test/field-cache.test.ts
+  s_235bd050e41713::t_110e1469bcf894 1
+test/setup.ts
+  s_235bd050e41713::t_bd32877559a187 1-2,4-8
+bun.lock
+  s_235bd050e41713::t_e964b3bebe99ff 21,24,26,50-51,204-206,232-247,278-281,314-315,356-357,428-429,474-475,482,530-535,618,622-623,772-773,796-799,818-819,824-825,830-831,868-869,886-887,964-965,990-991
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "4544475ab9f4b46cf9ec7b17d390e2ea37bfff93",
+  "prompts": {},
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
