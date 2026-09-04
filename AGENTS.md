@@ -128,15 +128,16 @@ Three layers, each with exactly one job:
 - The **content script** owns TanStack Query (`src/lib/query-client.ts`), whose `retry`/`retryDelay` absorb `Retry-After`, and TanStack DB (`src/lib/field-cache.ts`), which persists project field metadata to `browser.storage.local`.
 - **Pacer** (`src/lib/write-queue.ts`) sits between the UI and the mutation dispatcher doing nothing but pacing.
 
-Errors cross the background↔content message boundary **as data, not as thrown `Error`s** — extension messaging does not reliably preserve custom fields like `_tag` and `retryAfter`, which the retry policy needs. `src/lib/gql.ts` serializes; `src/lib/query-client.ts` (`rehydrate`) reconstructs the real `GithubError` before `request()` throws it, so `shouldRetry`/`retryDelayMs` can `instanceof` it.
+Errors cross the background↔content message boundary **as data, not as thrown `Error`s** — extension messaging does not reliably preserve custom fields like `_tag` and `retryAfter`, which the retry policy needs. `src/lib/gql.ts`'s `serialize` flattens a `GithubError` to that data; `src/lib/query-client.ts`'s `request()` reconstructs it with `new GithubError(...)` before throwing, so `shouldRetry`/`retryDelayMs` can inspect it.
 
 Cross-cutting modules:
-- **Errors** (`src/lib/errors.ts`): tagged ADT of plain `Error` subclasses, each with a literal `_tag` and its `name` set — `GithubRateLimitError`, `GithubServerError`, `GithubClientError`, `GithubGraphQLError`, `GithubNetworkError`, `GithubDecodeError`. An HTTP status is mapped by `classifyHttpError(...)`; callers narrow with a `switch` on `_tag` (`instanceof` also works).
+- **Errors** (`src/lib/errors.ts`): one `GithubError extends Error`, carrying a literal `_tag: GithubErrorTag` (`GithubAuthError`, `GithubRateLimitError`, `GithubServerError`, `GithubClientError`, `GithubGraphQLError`, `GithubNetworkError`, `GithubDecodeError`) plus optional `status`/`retryAfter`. An HTTP status is mapped to a tag by `classifyHttpError(...)`; callers narrow with `error._tag === '...'` — `instanceof GithubError` only proves it's a GitHub error, not which one.
 - **Stores** (`src/lib/selection-store.ts`, `src/lib/write-queue.ts`): each holds a module-local `current`/`state`, a `Set` of listeners, and a `subscribe(fn)` returning an unsubscribe, exposed to React via `useSyncExternalStore`.
 - **Field cache** (`src/lib/field-cache.ts`): a TanStack DB collection with a custom `SyncConfig` — the `browser.storage.onChanged` listener is registered **before** the first `browser.storage.local.get()` read, so writes landing mid-fetch aren't lost.
 
 **Where to add new code:**
 - New GitHub API call → add the query/mutation string to `src/lib/github.ts` and call it through `request()` from `src/lib/query-client.ts`. Keep the query literal and greppable.
+- New background-side fetch that needs a raw `Response` (headers, status) → build it on `githubFetch()` in `src/lib/gql.ts`, the shared PAT/endpoint/timeout/classification core under `gql()` and `validateToken`.
 - New WXT message → add the entry to the `ProtocolMap` in `src/lib/messages.ts`, add `onMessage('name', …)` in `src/entries/background.ts`.
 - New shared in-memory state → a new `src/lib/*-store.ts` following the existing module-level pattern. Consumers wire it with `useSyncExternalStore`.
 - **Never `fetch` GitHub from a content script.** Send a message to the background worker, which owns PAT retrieval and all network calls.
