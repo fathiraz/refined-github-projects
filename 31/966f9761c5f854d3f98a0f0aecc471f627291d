@@ -1,0 +1,31 @@
+src/lib/storage.ts
+  s_235bd050e41713::t_be14e06464b572 1-6
+src/lib/messages.ts
+  s_235bd050e41713::t_a047e947244980 1-24
+src/lib/errors.ts
+  s_235bd050e41713::t_8a2ea1977973c8 1-148
+test/errors.test.ts
+  s_235bd050e41713::t_38c5c046a9b419 1
+  s_235bd050e41713::t_8a2ea1977973c8 2-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "31966f9761c5f854d3f98a0f0aecc471f627291d",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
