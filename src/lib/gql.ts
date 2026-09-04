@@ -5,6 +5,11 @@ import { patStorage } from '@/lib/storage'
 const ENDPOINT = 'https://api.github.com/graphql'
 const TIMEOUT_MS = 30_000
 
+interface GraphQLBody {
+  data?: unknown
+  errors?: { message: string }[]
+}
+
 function numericHeader(raw: string | null): number {
   const n = Number(raw)
   return Number.isFinite(n) ? n : 0
@@ -15,12 +20,16 @@ export function serialize(err: GithubError): SerializedGithubError {
   return { _tag, message, status, retryAfter }
 }
 
-/** Background-only. Returns errors as data so they survive the message boundary. */
-export async function gql<T = unknown>(
+/**
+ * The shared half of every GitHub GraphQL call: PAT injection, the endpoint,
+ * the 30s deadline, and HTTP classification. Returns the raw `Response` so
+ * callers can read their own headers — `validateToken` needs `x-oauth-scopes`.
+ */
+export async function githubFetch(
   query: string,
   variables: Record<string, unknown>,
   token?: string,
-): Promise<GqlResult<T>> {
+): Promise<{ ok: true; res: Response } | { ok: false; error: SerializedGithubError }> {
   const pat = token ?? (await patStorage.getValue())
 
   let res: Response
@@ -54,9 +63,20 @@ export async function gql<T = unknown>(
     }
   }
 
-  let body: { data?: unknown; errors?: { message: string }[] }
+  return { ok: true, res }
+}
+
+/** Background-only. Returns errors as data so they survive the message boundary. */
+export async function gql<T = unknown>(
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<GqlResult<T>> {
+  const fetched = await githubFetch(query, variables)
+  if (!fetched.ok) return fetched
+
+  let body: GraphQLBody
   try {
-    body = (await res.json()) as typeof body
+    body = (await fetched.res.json()) as GraphQLBody
   } catch (cause) {
     return {
       ok: false,
