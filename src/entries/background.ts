@@ -1,5 +1,5 @@
 import { defineBackground } from 'wxt/utils/define-background'
-import { GithubNetworkError, classifyHttpError } from '@/lib/errors'
+import { GithubError, classifyHttpError } from '@/lib/errors'
 import { gql, serialize } from '@/lib/gql'
 import { onMessage } from '@/lib/messages'
 import { patStorage } from '@/lib/storage'
@@ -22,7 +22,7 @@ export default defineBackground(() => {
         signal: AbortSignal.timeout(30_000),
       })
     } catch (cause) {
-      return { ok: false as const, error: serialize(new GithubNetworkError({ cause })) }
+      return { ok: false as const, error: serialize(new GithubError({ _tag: 'GithubNetworkError', cause })) }
     }
 
     if (!res.ok) {

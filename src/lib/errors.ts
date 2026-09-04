@@ -1,99 +1,38 @@
-// ─── GitHub-domain tagged ADT ────────────────────────────────────────────────
-// Tagged union of GitHub error variants. Use `classifyHttpError` to map an
-// HTTP status onto the right variant when constructing a failure from a
-// non-OK Response.
-//
-// Every variant is a real `Error` with a literal `_tag`, so callers narrow on
-// `_tag`, `instanceof` works, and DevTools renders a usable stack. Structural
-// comparison (`expect(a).toEqual(b)`) compares the declared fields plus
-// `message`.
+// ─── GitHub-domain error ─────────────────────────────────────────────────────
+// One Error carrying a literal `_tag`. Use `classifyHttpError` to map an HTTP
+// status onto the right tag when constructing a failure from a non-OK Response.
+// Callers narrow on `_tag`; DevTools renders a usable stack because `name` is
+// set from the tag.
 
-export class GithubAuthError extends Error {
-  readonly _tag = 'GithubAuthError' as const
+export type GithubErrorTag =
+  | 'GithubAuthError'
+  | 'GithubRateLimitError'
+  | 'GithubServerError'
+  | 'GithubClientError'
+  | 'GithubGraphQLError'
+  | 'GithubNetworkError'
+  | 'GithubDecodeError'
 
-  constructor(args: { readonly message: string }) {
-    super(args.message)
-    this.name = 'GithubAuthError'
-  }
-}
-
-export class GithubRateLimitError extends Error {
-  readonly _tag = 'GithubRateLimitError' as const
-  readonly status: number
+export class GithubError extends Error {
+  readonly _tag: GithubErrorTag
+  readonly status?: number
   readonly retryAfter: number
 
   constructor(args: {
-    readonly status: number
-    readonly message: string
-    readonly retryAfter: number
+    readonly _tag: GithubErrorTag
+    readonly message?: string
+    readonly status?: number
+    readonly retryAfter?: number
+    readonly cause?: unknown
   }) {
-    super(args.message)
-    this.name = 'GithubRateLimitError'
+    super(args.message ?? (args.cause instanceof Error ? args.cause.message : String(args.cause)))
+    this.name = args._tag
+    this._tag = args._tag
     this.status = args.status
-    this.retryAfter = args.retryAfter
-  }
-}
-
-export class GithubServerError extends Error {
-  readonly _tag = 'GithubServerError' as const
-  readonly status: number
-
-  constructor(args: { readonly status: number; readonly message: string }) {
-    super(args.message)
-    this.name = 'GithubServerError'
-    this.status = args.status
-  }
-}
-
-export class GithubClientError extends Error {
-  readonly _tag = 'GithubClientError' as const
-  readonly status: number
-
-  constructor(args: { readonly status: number; readonly message: string }) {
-    super(args.message)
-    this.name = 'GithubClientError'
-    this.status = args.status
-  }
-}
-
-export class GithubGraphQLError extends Error {
-  readonly _tag = 'GithubGraphQLError' as const
-
-  constructor(args: { readonly message: string }) {
-    super(args.message)
-    this.name = 'GithubGraphQLError'
-  }
-}
-
-export class GithubNetworkError extends Error {
-  readonly _tag = 'GithubNetworkError' as const
-
-  constructor(args: { readonly cause: unknown }) {
-    super(args.cause instanceof Error ? args.cause.message : String(args.cause))
-    this.name = 'GithubNetworkError'
+    this.retryAfter = args.retryAfter ?? 0
     this.cause = args.cause
   }
 }
-
-export class GithubDecodeError extends Error {
-  readonly _tag = 'GithubDecodeError' as const
-
-  constructor(args: { readonly message: string; readonly cause?: unknown }) {
-    super(args.message)
-    this.name = 'GithubDecodeError'
-    this.cause = args.cause
-  }
-}
-
-/** Closed union of every GitHub-domain error this app surfaces. */
-export type GithubError =
-  | GithubAuthError
-  | GithubRateLimitError
-  | GithubServerError
-  | GithubClientError
-  | GithubGraphQLError
-  | GithubNetworkError
-  | GithubDecodeError
 
 // ─── Classifier ──────────────────────────────────────────────────────────────
 /**
@@ -110,8 +49,8 @@ export function classifyHttpError(args: {
 }): GithubError {
   const { status, message } = args
 
-  if (status === 401) return new GithubAuthError({ message })
-  if (status === 429) return new GithubRateLimitError(args)
+  if (status === 401) return new GithubError({ _tag: 'GithubAuthError', message })
+  if (status === 429) return new GithubError({ ...args, _tag: 'GithubRateLimitError' })
 
   // GitHub returns 403 for two unrelated reasons:
   //   - secondary rate limits / abuse detection (X-RateLimit-Remaining=0)
@@ -121,28 +60,12 @@ export function classifyHttpError(args: {
   // message for permission failures.
   if (status === 403) {
     return args.rateLimitRemaining === 0
-      ? new GithubRateLimitError(args)
-      : new GithubClientError({ status, message })
+      ? new GithubError({ ...args, _tag: 'GithubRateLimitError' })
+      : new GithubError({ _tag: 'GithubClientError', status, message })
   }
 
-  if (status >= 500 && status < 600) return new GithubServerError({ status, message })
+  if (status >= 500 && status < 600)
+    return new GithubError({ _tag: 'GithubServerError', status, message })
 
-  return new GithubClientError({ status, message })
-}
-
-// ─── PAT validation ──────────────────────────────────────────────────────────
-
-export type PatErrorType =
-  | 'expired_or_invalid'
-  | 'missing_scopes'
-  | 'rate_limit'
-  | 'network'
-  | 'unknown'
-
-export interface PatError {
-  type: PatErrorType
-  title: string
-  message: string
-  actionLabel?: string
-  actionHref?: string
+  return new GithubError({ _tag: 'GithubClientError', status, message })
 }

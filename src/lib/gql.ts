@@ -1,10 +1,4 @@
-import {
-  GithubDecodeError,
-  GithubGraphQLError,
-  GithubNetworkError,
-  classifyHttpError,
-  type GithubError,
-} from '@/lib/errors'
+import { GithubError, classifyHttpError } from '@/lib/errors'
 import type { GqlResult, SerializedGithubError } from '@/lib/messages'
 import { patStorage } from '@/lib/storage'
 
@@ -17,12 +11,8 @@ function numericHeader(raw: string | null): number {
 }
 
 export function serialize(err: GithubError): SerializedGithubError {
-  return {
-    _tag: err._tag,
-    message: err.message,
-    status: 'status' in err ? (err.status as number) : undefined,
-    retryAfter: 'retryAfter' in err ? (err.retryAfter as number) : undefined,
-  }
+  const { _tag, message, status, retryAfter } = err
+  return { _tag, message, status, retryAfter }
 }
 
 /** Background-only. Returns errors as data so they survive the message boundary. */
@@ -46,7 +36,7 @@ export async function gql<T = unknown>(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch (cause) {
-    return { ok: false, error: serialize(new GithubNetworkError({ cause })) }
+    return { ok: false, error: serialize(new GithubError({ _tag: 'GithubNetworkError', cause })) }
   }
 
   if (!res.ok) {
@@ -70,14 +60,18 @@ export async function gql<T = unknown>(
   } catch (cause) {
     return {
       ok: false,
-      error: serialize(new GithubDecodeError({ message: 'Bad GraphQL response', cause })),
+      error: serialize(
+        new GithubError({ _tag: 'GithubDecodeError', message: 'Bad GraphQL response', cause }),
+      ),
     }
   }
 
   if (body.errors?.length) {
     return {
       ok: false,
-      error: serialize(new GithubGraphQLError({ message: body.errors[0].message })),
+      error: serialize(
+        new GithubError({ _tag: 'GithubGraphQLError', message: body.errors[0].message }),
+      ),
     }
   }
 
