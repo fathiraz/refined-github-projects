@@ -1,0 +1,29 @@
+src/entries/content/index.tsx
+  s_235bd050e41713::t_f5537ca8f32bda 1-22,27-50
+  s_235bd050e41713::t_b4f96d174ecb03 23-26
+src/entries/content/style.css
+  s_235bd050e41713::t_7e2b72cd3041bf 1-44
+test/selection-store.test.ts
+  s_235bd050e41713::t_7a8322f1e93f5e 1-28
+src/ui/row-checkbox.tsx
+  s_235bd050e41713::t_22a3d337271dd6 1-12,19-21,23-30
+  s_235bd050e41713::t_4bc9424f227213 13-18,22
+src/lib/selection-store.ts
+  s_235bd050e41713::t_54b1dfee8378b6 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "df8fe268474296e4835863886db4103b6c47c5a6",
+  "prompts": {},
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
