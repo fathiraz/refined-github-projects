@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import { contextFromUrl, itemIdOf } from '@/lib/project-table-dom'
 
 function row(html: string): HTMLElement {

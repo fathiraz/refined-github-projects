@@ -1,12 +1,8 @@
-import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { fakeBrowser } from '@webext-core/fake-browser'
+import { beforeEach } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
 
-GlobalRegistrator.register()
-
-// wxt/browser reads whichever global exists; give it both.
-Object.assign(globalThis, { browser: fakeBrowser, chrome: fakeBrowser })
-
-declare global {
-  // eslint-disable-next-line no-var
-  var browser: typeof fakeBrowser
-}
+// WxtVitest already stubs the `browser`/`chrome` globals and aliases
+// `wxt/browser`; this only clears in-memory state between tests.
+beforeEach(() => {
+  fakeBrowser.reset()
+})

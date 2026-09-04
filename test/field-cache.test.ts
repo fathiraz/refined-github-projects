@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import { fieldCollection, persistFields } from '@/lib/field-cache'
 
 test('hydrates from browser.storage.local and reflects later writes', async () => {

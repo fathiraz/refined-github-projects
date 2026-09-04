@@ -18,6 +18,6 @@ jobs:
         run: |
           set -euo pipefail
           bun install --frozen-lockfile
-          bun test
+          bun run test
           bun run typecheck
           bun run build

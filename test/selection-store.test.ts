@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { beforeEach, expect, test } from 'vitest'
 import { selection } from '@/lib/selection-store'
 
 beforeEach(() => selection.clear())

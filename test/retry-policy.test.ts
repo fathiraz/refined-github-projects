@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import { retryDelayMs, shouldRetry } from '@/lib/query-client'
 import { GithubRateLimitError, GithubServerError } from '@/lib/errors'
 

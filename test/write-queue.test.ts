@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, test } from 'vitest'
 import { AsyncQueuer } from '@tanstack/pacer'
 
 test('queue runs tasks one at a time with a gap between them', async () => {
