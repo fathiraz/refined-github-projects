@@ -1,7 +1,12 @@
+import { BaseStyles, ThemeProvider } from '@primer/react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { defineContentScript } from 'wxt/utils/define-content-script'
 import { MARK, itemIdOf, projectRows } from '@/lib/project-table-dom'
+import { queryClient } from '@/lib/query-client'
+import { QueueToast } from '@/ui/queue-toast'
 import { RowCheckbox } from '@/ui/row-checkbox'
+import { SelectionBar } from '@/ui/selection-bar'
 import './style.css'
 
 /**
@@ -46,5 +51,18 @@ export default defineContentScript({
         mountRows()
       })
     }).observe(document.body, { childList: true, subtree: true })
+
+    const host = document.createElement('div')
+    document.body.append(host)
+    createRoot(host).render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider colorMode="auto">
+          <BaseStyles>
+            <SelectionBar />
+            <QueueToast />
+          </BaseStyles>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    )
   },
 })
