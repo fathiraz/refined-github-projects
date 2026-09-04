@@ -1,4 +1,5 @@
-import { BaseStyles, Button, Flash, FormControl, TextInput, ThemeProvider } from '@primer/react'
+import { BaseStyles, Button, Flash, FormControl, TextInput } from '@primer/react'
+import { ThemeProvider } from '@primer/react/next'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { sendMessage, type TokenInfo } from '@/lib/messages'

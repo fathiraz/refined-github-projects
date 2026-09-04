@@ -1,5 +1,6 @@
 import '@/lib/customelements-polyfill'
-import { BaseStyles, ThemeProvider } from '@primer/react'
+import { BaseStyles } from '@primer/react'
+import { ThemeProvider } from '@primer/react/next'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { defineContentScript } from 'wxt/utils/define-content-script'
