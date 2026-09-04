@@ -1,0 +1,28 @@
+test/retry-policy.test.ts
+  s_235bd050e41713::t_94a435bf42ad78 1-17
+src/lib/query-client.ts
+  s_235bd050e41713::t_512b3ee0e08ed0 1-62
+src/lib/github.ts
+  s_235bd050e41713::t_2218def82f215f 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "fa814681c964d6d3df617207a4206397e047da83",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
