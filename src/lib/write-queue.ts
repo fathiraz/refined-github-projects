@@ -53,7 +53,8 @@ const queuer = new AsyncQueuer<WriteTask>(
     started: true,
     throwOnError: false,
     onSuccess: () => set({ done: state.done + 1, running: state.done + 1 < state.total }),
-    onError: () => set({ failed: state.failed + 1, running: state.done + state.failed < state.total }),
+    onError: () =>
+      set({ failed: state.failed + 1, running: state.done + state.failed < state.total }),
   },
 )
 
