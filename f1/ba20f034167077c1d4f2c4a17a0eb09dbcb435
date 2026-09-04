@@ -1,0 +1,21 @@
+src/entries/popup/main.tsx
+  s_235bd050e41713::t_66b53e1a721e0d 1-2
+src/entries/content/index.tsx
+  s_235bd050e41713::t_508b1cb477df0c 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "f1ba20f034167077c1d4f2c4a17a0eb09dbcb435",
+  "prompts": {},
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
