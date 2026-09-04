@@ -26,10 +26,10 @@
 }
 
 .rgp-slot {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding-right: 9px;
+  margin-left: 6px;
 }
 
 [role='row']:has(.rgp-cb[aria-checked='true']) {
