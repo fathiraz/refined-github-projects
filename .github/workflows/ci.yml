@@ -10,27 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: 11.5.0
-      - name: Set up Node.js
-        id: setup-node-act
-        uses: actions/setup-node@v6
-        with:
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-          node-version: 25
+          bun-version: latest
       - name: Run CI
-        env:
-          SETUP_NODE_VERSION: ${{ steps.setup-node-act.outputs.node-version }}
         run: |
           set -euo pipefail
-          node_version="${SETUP_NODE_VERSION#v}"
-          export PATH="/opt/hostedtoolcache/node/${node_version}/x64/bin:$PATH"
-          node --version
-          npm --version
-          npm install --global pnpm@11.5.0
-          pnpm install --frozen-lockfile
-          pnpm typecheck
-          pnpm build
+          bun install --frozen-lockfile
+          bun test
+          bun run typecheck
+          bun run build
