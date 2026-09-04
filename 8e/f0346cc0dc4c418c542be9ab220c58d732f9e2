@@ -1,0 +1,25 @@
+.github/workflows/release.yml
+  s_235bd050e41713::t_505bd0d38d6b9c 17,19,22,25,28,31,34,80,82,85,95,113,115,118,128
+package.json
+  s_235bd050e41713::t_f2303936a7be34 13-15
+.github/workflows/ci.yml
+  s_235bd050e41713::t_889ede63052faa 13-14,16,20-23
+AGENTS.md
+  s_235bd050e41713::t_cd49f4216001df 1-5,8-372,376,378-385,387-395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "8ef0346cc0dc4c418c542be9ab220c58d732f9e2",
+  "prompts": {},
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
