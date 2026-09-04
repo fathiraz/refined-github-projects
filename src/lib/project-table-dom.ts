@@ -1,6 +1,3 @@
-/** Marks a row whose control we have already mounted. */
-export const MARK = 'data-rgp'
-
 /**
  * GitHub gives project rows a hovercard tag like `issue:12345`. Draft items and
  * some virtualised rows have none, so fall back to the issue number in the link.

@@ -25,7 +25,7 @@ function set(patch: Partial<QueueState>): void {
   for (const fn of listeners) fn()
 }
 
-export const queueState = {
+const queueState = {
   snapshot: (): QueueState => state,
   subscribe(fn: () => void): () => void {
     listeners.add(fn)

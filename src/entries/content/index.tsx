@@ -4,7 +4,7 @@ import { ThemeProvider } from '@primer/react/next'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { defineContentScript } from 'wxt/utils/define-content-script'
-import { MARK, itemIdOf, projectRows } from '@/lib/project-table-dom'
+import { itemIdOf, projectRows } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { QueueToast } from '@/ui/queue-toast'
 import { RowCheckbox } from '@/ui/row-checkbox'
@@ -32,7 +32,6 @@ function mountRows(): void {
     // actual presence rather than a mark on the (untouched) row.
     if (!id || !host || host.querySelector(':scope > .rgp-slot')) continue
 
-    row.setAttribute(MARK, id)
     const slot = document.createElement('span')
     slot.className = 'rgp-slot'
     host.prepend(slot)
