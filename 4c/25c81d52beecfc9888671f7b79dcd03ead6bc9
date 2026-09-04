@@ -1,0 +1,30 @@
+src/entries/background.ts
+  s_235bd050e41713::t_1b38888bca7eb3 1-61
+test/gql.test.ts
+  s_235bd050e41713::t_730c821904cb7c 16
+  s_235bd050e41713::t_f6005aadb9acc5 1-15,17-28,30-33
+  s_235bd050e41713::t_0b2d8466adf790 29
+src/lib/gql.ts
+  s_235bd050e41713::t_4500777fa2a60c 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "4c25c81d52beecfc9888671f7b79dcd03ead6bc9",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "unknown"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
