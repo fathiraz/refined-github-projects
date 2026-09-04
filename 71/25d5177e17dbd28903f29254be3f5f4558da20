@@ -1,0 +1,26 @@
+test/popup-state.test.ts
+  s_d262e5a3f0c023::t_cfa96220040514 1-55
+src/lib/popup-state.ts
+  s_d262e5a3f0c023::t_03ec078e4ace35 1-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "7125d5177e17dbd28903f29254be3f5f4558da20",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d262e5a3f0c023": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "881601e4-f90b-465b-a711-2373192d4215",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
