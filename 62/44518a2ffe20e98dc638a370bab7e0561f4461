@@ -1,0 +1,24 @@
+src/lib/use-token.ts
+  s_d262e5a3f0c023::t_b8fd84c7589698 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "6244518a2ffe20e98dc638a370bab7e0561f4461",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d262e5a3f0c023": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "881601e4-f90b-465b-a711-2373192d4215",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
