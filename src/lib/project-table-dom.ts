@@ -1,16 +1,10 @@
 /**
- * GitHub gives project rows a hovercard tag like `issue:12345`. Draft items and
- * some virtualised rows have none, so fall back to the issue number in the link.
+ * The DOM has no ProjectV2Item id — only the issue number in the row's link.
+ * `fetchProjectFields` resolves this to the real id via its `itemIds` map.
  */
 export function itemIdOf(row: HTMLElement): string | null {
-  const tag = row
-    .querySelector<HTMLElement>('[data-hovercard-subject-tag]')
-    ?.getAttribute('data-hovercard-subject-tag')
-  if (tag) return tag
-
   const href = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.getAttribute('href')
-  const n = href?.match(/\/issues\/(\d+)/)?.[1]
-  return n ? `issue-number:${n}` : null
+  return href?.match(/\/issues\/(\d+)/)?.[1] ?? null
 }
 
 export function projectRows(): HTMLElement[] {

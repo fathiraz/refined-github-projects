@@ -8,15 +8,11 @@ function row(html: string): HTMLElement {
   return el
 }
 
-test('prefers the hovercard subject tag', () => {
-  expect(itemIdOf(row('<a data-hovercard-subject-tag="issue:12345"></a>'))).toBe('issue:12345')
+test('reads the issue number from the href', () => {
+  expect(itemIdOf(row('<a href="/o/r/issues/77">t</a>'))).toBe('77')
 })
 
-test('falls back to the issue number in the href', () => {
-  expect(itemIdOf(row('<a href="/o/r/issues/77">t</a>'))).toBe('issue-number:77')
-})
-
-test('returns null for a draft row with neither', () => {
+test('returns null for a draft row with no issue link', () => {
   expect(itemIdOf(row('<span>Draft</span>'))).toBeNull()
 })
 

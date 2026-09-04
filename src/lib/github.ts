@@ -10,6 +10,15 @@ const FIELDS = `
         configuration { iterations { id title } }
       }
     }
+  }
+  items(first: 100) {
+    nodes {
+      id
+      content {
+        ... on Issue { number }
+        ... on PullRequest { number }
+      }
+    }
   }`
 
 export const USER_PROJECT_FIELDS = `
@@ -45,6 +54,7 @@ interface FieldsResponse {
 interface RawProject {
   id: string
   fields: { nodes: RawField[] }
+  items: { nodes: RawItem[] }
 }
 interface RawField {
   id: string
@@ -53,12 +63,16 @@ interface RawField {
   options?: { id: string; name: string }[]
   configuration?: { iterations: { id: string; title: string }[] }
 }
+interface RawItem {
+  id: string
+  content: { number: number } | null
+}
 
 export async function fetchProjectFields(
   login: string,
   number: number,
   isOrg: boolean,
-): Promise<{ projectId: string; fields: ProjectField[] }> {
+): Promise<{ projectId: string; fields: ProjectField[]; itemIds: Map<number, string> }> {
   const res = await request<FieldsResponse>(isOrg ? ORG_PROJECT_FIELDS : USER_PROJECT_FIELDS, {
     login,
     number,
@@ -75,5 +89,8 @@ export async function fetchProjectFields(
       options:
         f.options ?? f.configuration?.iterations.map((i) => ({ id: i.id, name: i.title })) ?? [],
     })),
+    itemIds: new Map(
+      project.items.nodes.flatMap((i) => (i.content ? [[i.content.number, i.id] as const] : [])),
+    ),
   }
 }

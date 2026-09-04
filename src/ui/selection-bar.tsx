@@ -37,14 +37,16 @@ export function SelectionBar() {
   function apply() {
     if (!data) return
     enqueueWrites(
-      [...selected].flatMap((itemId) =>
-        chips.map((c) => ({
+      [...selected].flatMap((issueNumber) => {
+        const itemId = data.itemIds.get(Number(issueNumber))
+        if (!itemId) return []
+        return chips.map((c) => ({
           projectId: data.projectId,
           itemId,
           fieldId: c.field.id,
           value: { singleSelectOptionId: c.optionId },
-        })),
-      ),
+        }))
+      }),
     )
     setChips([])
     selection.clear()
