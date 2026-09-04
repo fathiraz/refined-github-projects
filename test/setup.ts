@@ -5,3 +5,8 @@ GlobalRegistrator.register()
 
 // wxt/browser reads whichever global exists; give it both.
 Object.assign(globalThis, { browser: fakeBrowser, chrome: fakeBrowser })
+
+declare global {
+  // eslint-disable-next-line no-var
+  var browser: typeof fakeBrowser
+}
