@@ -1,0 +1,21 @@
+src/lib/gql.ts
+  s_235bd050e41713::t_1c3895f01af062 8-12,23-28,32,66-77,79
+src/entries/background.ts
+  s_235bd050e41713::t_86ba05346e50ce 2,12-13,15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "4ab5f4bd3977cc542ad6b2fb3847e9e651c2397b",
+  "prompts": {},
+  "sessions": {
+    "s_235bd050e41713": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a713435-70e7-4b22-9bd0-c29ff69e15b7",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
