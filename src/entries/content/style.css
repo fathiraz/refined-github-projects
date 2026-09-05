@@ -64,32 +64,197 @@
   }
 }
 
+/* 1a — the selection bar is the palette. Bottom-left at 660px so it never
+   covers the row it's acting on, and never runs under GitHub's own footer. */
 .rgp-bar {
   position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 18px;
+  bottom: 18px;
   z-index: 100;
+  box-sizing: border-box;
+  width: 660px;
+  max-width: calc(100vw - 36px);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 8px 12px;
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
   background: var(--overlay-bgColor, var(--bgColor-default));
-  box-shadow: none;
 }
 
 .rgp-bar-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 8px 10px;
 }
 
+.rgp-bar-row + .rgp-bar-row {
+  border-top: 1px solid var(--borderColor-default);
+  background: var(--bgColor-default);
+}
+
+.rgp-bar-count {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font: 600 11.5px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-onEmphasis);
+  background: var(--bgColor-accent-emphasis);
+}
+
+/* `.rgp-bar-scope` moves here from its old block — same two declarations, so
+   one rule serves both. */
+.rgp-bar-selected,
 .rgp-bar-scope {
+  flex: 0 0 auto;
   font-size: 12px;
   color: var(--fgColor-muted);
+}
+
+.rgp-bar-divider {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 1px;
+  background: var(--borderColor-default);
+}
+
+/* The strip is the text field: the input flexes into whatever the chips leave,
+   so "type or click" is one control rather than two. */
+.rgp-bar-field {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  cursor: text;
+}
+
+.rgp-bar-input {
+  flex: 1 1 120px;
+  min-width: 120px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--fgColor-default);
+}
+
+.rgp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--borderColor-accent-muted);
+  border-radius: 11px;
+  background: var(--bgColor-accent-muted);
+  color: var(--fgColor-accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rgp-chip-field {
+  color: var(--fgColor-muted);
+}
+
+.rgp-chip-x {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-muted);
+  line-height: 1;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.rgp-chip-x:hover {
+  color: var(--fgColor-default);
+}
+
+.rgp-kbd {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 4px;
+  font: 500 10px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-muted);
+}
+
+.rgp-bar-diff {
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Opens upward: the bar already sits on the bottom edge, so a downward panel
+   would render off-screen. */
+.rgp-bar-palette {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  max-height: 236px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--overlay-bgColor, var(--bgColor-default));
+  animation: rgp-in 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rgp-bar-heading {
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fgColor-muted);
+}
+
+.rgp-bar-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fgColor-default);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rgp-bar-option[aria-selected='true'] {
+  background: var(--bgColor-neutral-muted);
+}
+
+.rgp-bar-option[disabled] {
+  color: var(--fgColor-muted);
+  cursor: default;
+}
+
+.rgp-bar-option-hint {
+  margin-left: auto;
+  font: 400 11px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-muted);
+}
+
+@keyframes rgp-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .rgp-toast {
@@ -121,5 +286,13 @@
 @media (prefers-reduced-motion: reduce) {
   .rgp-rail > i {
     transition: none;
+  }
+
+  .rgp-chip-x {
+    transition: none;
+  }
+
+  .rgp-bar-palette {
+    animation: none;
   }
 }
