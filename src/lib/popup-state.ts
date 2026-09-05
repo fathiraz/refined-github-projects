@@ -48,3 +48,33 @@ export function popupView(input: PopupInput): PopupView {
     primaryDisabled: kind === 'inflight' || !hasToken,
   }
 }
+
+export type StatusTone = 'accent' | 'attention' | 'danger' | 'success'
+
+export interface StatusCalloutView {
+  tone: StatusTone
+  text: string
+}
+
+/** One shell, five states — every popup and setup state announces itself in the
+ *  same box. A token mid disconnect-confirm is still connected (nothing has
+ *  been revoked yet), so `confirm` warns rather than alarms. */
+export function statusCallout(
+  kind: PopupKind,
+  ctx: { login?: string | null; error?: string | null } = {},
+): StatusCalloutView | null {
+  switch (kind) {
+    case 'loading':
+      return null
+    case 'cold':
+      return { tone: 'accent', text: 'Not connected yet — paste a token to start.' }
+    case 'inflight':
+      return { tone: 'accent', text: 'Checking this token with GitHub…' }
+    case 'connected':
+      return { tone: 'success', text: ctx.login ? `Connected as @${ctx.login}` : 'Connected' }
+    case 'confirm':
+      return { tone: 'attention', text: 'Confirm below to disconnect this token.' }
+    case 'rejected':
+      return { tone: 'danger', text: ctx.error ?? 'GitHub rejected this token.' }
+  }
+}

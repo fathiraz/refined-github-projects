@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { popupView } from '@/lib/popup-state'
+import { popupView, statusCallout } from '@/lib/popup-state'
 
 const base = { ready: true, info: null, editing: false, busy: false, error: null, confirming: false }
 
@@ -80,4 +80,37 @@ test('an in-flight validation outranks a stale confirm', () => {
 
 test('confirming without a token is impossible', () => {
   expect(popupView({ ...connectedBase, info: null, confirming: true }).kind).toBe('cold')
+})
+
+describe('statusCallout', () => {
+  it('says nothing while the token is still loading', () => {
+    expect(statusCallout('loading')).toBeNull()
+  })
+
+  it('names the account when connected', () => {
+    expect(statusCallout('connected', { login: 'fathiraz' })).toEqual({
+      tone: 'success',
+      text: 'Connected as @fathiraz',
+    })
+  })
+
+  it("surfaces GitHub's own words on rejection", () => {
+    expect(statusCallout('rejected', { error: 'Bad credentials' })).toEqual({
+      tone: 'danger',
+      text: 'Bad credentials',
+    })
+  })
+
+  it('falls back to a plain message when there is no error text', () => {
+    expect(statusCallout('rejected')?.text).toBe('GitHub rejected this token.')
+  })
+
+  it('warns rather than alarms mid disconnect-confirm — nothing is revoked yet', () => {
+    expect(statusCallout('confirm')?.tone).toBe('attention')
+  })
+
+  it('covers every state the shell can be in', () => {
+    const kinds = ['loading', 'cold', 'inflight', 'connected', 'confirm', 'rejected'] as const
+    for (const kind of kinds) expect(() => statusCallout(kind)).not.toThrow()
+  })
 })

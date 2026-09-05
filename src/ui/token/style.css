@@ -128,3 +128,43 @@
   line-height: 1.4;
   color: var(--fgColor-muted);
 }
+
+.rgp-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.rgp-status svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.rgp-status-accent {
+  border-color: var(--borderColor-accent-muted);
+  background: var(--bgColor-accent-muted);
+  color: var(--fgColor-accent);
+}
+
+.rgp-status-attention {
+  border-color: var(--borderColor-attention-muted);
+  background: var(--bgColor-attention-muted);
+  color: var(--fgColor-attention);
+}
+
+.rgp-status-danger {
+  border-color: var(--borderColor-danger-muted);
+  background: var(--bgColor-danger-muted);
+  color: var(--fgColor-danger);
+}
+
+.rgp-status-success {
+  border-color: var(--borderColor-success-muted);
+  background: var(--bgColor-success-muted);
+  color: var(--fgColor-success);
+}
