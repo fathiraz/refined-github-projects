@@ -101,7 +101,7 @@ This repository contains "Refined GitHub Projects", a browser extension built wi
 - **Framework:** [WXT](https://wxt.dev/) (Manifest V3)
 - **UI:** React 19 + `@primer/react` v38. **No `sx` prop, no `Box` component** — v38 removed both. Style with plain CSS classes and Primer CSS custom properties (`var(--bgColor-default)`, `var(--borderColor-default)`, etc.).
 - **Fetching:** `@tanstack/react-query` in the content script — its declarative `retry`/`retryDelay` absorb rate limits and `Retry-After`.
-- **Mutation queue:** `@tanstack/pacer`'s `AsyncQueuer` — paces writes only, `concurrency: 1`, `wait: 1000`. It does not inspect HTTP errors; the query client's retry policy already did.
+- **Mutation queue:** `@tanstack/pacer`'s `AsyncQueuer` — paces writes only, `concurrency: 1`, `wait: 500`. It does not inspect HTTP errors; the query client's retry policy already did.
 - **Storage:** `@tanstack/db` custom `SyncConfig` collections over `browser.storage.local` (`src/lib/field-cache.ts`), never `localStorage`.
 - **State:** in-memory module-level pub/sub stores in `src/lib/*-store.ts`, read via `useSyncExternalStore`.
 - **API:** plain `async`/`await` over native `fetch`, background-only, in `src/lib/gql.ts` — no retry loop there.
@@ -145,7 +145,7 @@ Cross-cutting modules:
 
 1. **Anti-Abuse API Rate Limiting (Strictly Enforced):**
    - NEVER use `Promise.all()` to execute multiple GraphQL mutations concurrently. GitHub will instantly ban the user's PAT with a 403 Abuse alert.
-   - All bulk operations MUST be processed sequentially through the Pacer `AsyncQueuer` in `src/lib/write-queue.ts` (`concurrency: 1`, `wait: 1000`).
+   - All bulk operations MUST be processed sequentially through the Pacer `AsyncQueuer` in `src/lib/write-queue.ts` (`concurrency: 1`, `wait: 500`).
    - Every fetch in `src/lib/gql.ts` classifies `403 Forbidden` and `429 Too Many Requests` via `classifyHttpError`; the retry policy in `src/lib/query-client.ts` honors `Retry-After` exactly before retrying.
 
 2. **Security & Data Flow:**
