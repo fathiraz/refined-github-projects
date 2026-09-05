@@ -1,0 +1,26 @@
+src/lib/relative-time.ts
+  s_d0bb6f00feb3d4::t_835f8811f491d1 1-4,8-10,14,17
+test/relative-time.test.ts
+  s_d0bb6f00feb3d4::t_336a5f90fdf1e4 11-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "95e365184c0526ec0a1446628a76392cd88f79b9",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d0bb6f00feb3d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9eaf1cc3-a0da-4883-a9db-257cd757e4dd",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
