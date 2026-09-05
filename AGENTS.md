@@ -128,16 +128,15 @@ Three layers, each with exactly one job:
 - The **content script** owns TanStack Query (`src/lib/query-client.ts`), whose `retry`/`retryDelay` absorb `Retry-After`, and TanStack DB (`src/lib/field-cache.ts`), which persists project field metadata to `browser.storage.local`.
 - **Pacer** (`src/lib/write-queue.ts`) sits between the UI and the mutation dispatcher doing nothing but pacing.
 
-Errors cross the background↔content message boundary **as data, not as thrown `Error`s** — extension messaging does not reliably preserve custom fields like `_tag` and `retryAfter`, which the retry policy needs. `src/lib/gql.ts`'s `serialize` flattens a `GithubError` to that data; `src/lib/query-client.ts`'s `request()` reconstructs it with `new GithubError(...)` before throwing, so `shouldRetry`/`retryDelayMs` can inspect it.
+Errors cross the background↔content message boundary **as data, not as thrown `Error`s** — extension messaging does not reliably preserve custom fields like `_tag` and `retryAfter`, which the retry policy needs. `src/lib/gql.ts` serializes; `src/lib/query-client.ts` (`rehydrate`) reconstructs the real `GithubError` before `request()` throws it, so `shouldRetry`/`retryDelayMs` can `instanceof` it.
 
 Cross-cutting modules:
-- **Errors** (`src/lib/errors.ts`): one `GithubError extends Error`, carrying a literal `_tag: GithubErrorTag` (`GithubAuthError`, `GithubRateLimitError`, `GithubServerError`, `GithubClientError`, `GithubGraphQLError`, `GithubNetworkError`, `GithubDecodeError`) plus optional `status`/`retryAfter`. An HTTP status is mapped to a tag by `classifyHttpError(...)`; callers narrow with `error._tag === '...'` — `instanceof GithubError` only proves it's a GitHub error, not which one.
+- **Errors** (`src/lib/errors.ts`): tagged ADT of plain `Error` subclasses, each with a literal `_tag` and its `name` set — `GithubRateLimitError`, `GithubServerError`, `GithubClientError`, `GithubGraphQLError`, `GithubNetworkError`, `GithubDecodeError`. An HTTP status is mapped by `classifyHttpError(...)`; callers narrow with a `switch` on `_tag` (`instanceof` also works).
 - **Stores** (`src/lib/selection-store.ts`, `src/lib/write-queue.ts`): each holds a module-local `current`/`state`, a `Set` of listeners, and a `subscribe(fn)` returning an unsubscribe, exposed to React via `useSyncExternalStore`.
 - **Field cache** (`src/lib/field-cache.ts`): a TanStack DB collection with a custom `SyncConfig` — the `browser.storage.onChanged` listener is registered **before** the first `browser.storage.local.get()` read, so writes landing mid-fetch aren't lost.
 
 **Where to add new code:**
 - New GitHub API call → add the query/mutation string to `src/lib/github.ts` and call it through `request()` from `src/lib/query-client.ts`. Keep the query literal and greppable.
-- New background-side fetch that needs a raw `Response` (headers, status) → build it on `githubFetch()` in `src/lib/gql.ts`, the shared PAT/endpoint/timeout/classification core under `gql()` and `validateToken`.
 - New WXT message → add the entry to the `ProtocolMap` in `src/lib/messages.ts`, add `onMessage('name', …)` in `src/entries/background.ts`.
 - New shared in-memory state → a new `src/lib/*-store.ts` following the existing module-level pattern. Consumers wire it with `useSyncExternalStore`.
 - **Never `fetch` GitHub from a content script.** Send a message to the background worker, which owns PAT retrieval and all network calls.
@@ -321,23 +320,24 @@ Overall average: **60-90% token reduction** on common development operations.
 - Write Gherkin regression specs following `regressions/00_gherkin_guidelines.md`; feature scenarios only — no step-definition implementation unless asked.
 - Invoke `/gherkin-gate` before authoring or implementing regression scenarios.
 - When `/caveman` is invoked, keep responses terse while preserving full technical accuracy.
-- For bulk UX and domain terminology, use `/grill-with-docs` and record locked decisions as glossary terms in `CONTEXT.md` before implementation.
-- Prefix shell commands with `rtk` for git, gh, pnpm test/build, and similar workflows when the user lists it as a task constraint.
+- Use `/grilling` before UX or architecture implementation; for bulk UX glossary locks use `/grill-with-docs` and record locked decisions in `CONTEXT.md`.
+- Prefix shell commands with `rtk`; prefer `bun` for install/test/typecheck/build (`packageManager` is bun).
 - When implementing an attached plan, do not edit the plan file itself.
+- Prefer `/ponytail` (DRY/KISS/YAGNI) when auditing or simplifying; do not add TanStack DB/Store for one-shot popup token status—use `useState` + messaging + wxt storage.
 
 ## Learned Workspace Facts
 
-- `regressions/` holds one kebab-case `*.feature` file per bulk/extension capability (13 features: bulk verbs, export CSV, sprint field configuration), governed by `regressions/00_gherkin_guidelines.md`.
+- Active simplification branch is `rebuild/v2`: slim WXT + Primer MVP (content row checkbox/selection bar, background-owned PAT, popup token session).
+- UI design source: Figma Projects file `https://www.figma.com/design/i5yapH45VWD58PB1yoXVpS/Projects` (popup Connected surface ≈ node `732:1402`).
+- Popup token session uses `patStorage` + `tokenMetaStorage` (`login`/`scopes`) in wxt `browser.storage` via the background worker; Connected reopen is hybrid (banner + scopes + Change token/Disconnect)—no masked PAT field, no Open full setup.
+- `regressions/` holds one kebab-case `*.feature` file per bulk/extension capability (13 features), governed by `regressions/00_gherkin_guidelines.md`.
 - Manual regression QA runs against the Backlog view at `https://github.com/users/fathiraz/projects/1/views/1` with RGP loaded and a PAT configured.
 - Failed scenarios are documented in `regressions/bugs/features/{feature-file-stem}.feature.md`; session summaries go in `regressions/report/{YYYY-mm-dd HH:mm}/report.md`.
-- Regression dashboards can be summarized in workspace `canvases/regression-report-*.canvas.tsx` (Cursor canvas SDK).
-- Bulk-action UX follows `docs/adr/0001-bulk-actions-flyouts.md`: anchored flyouts/SelectPanel for property edits; modals retained for Delete, Transfer, and Deep Duplicate.
-- `CONTEXT.md` is the canonical domain glossary for RGP selection, bulk-actions bar, flyouts, queue tracker, and related UX terminology; grill-locked decisions live there, with flyout/modal patterns in `docs/adr/0001-bulk-actions-flyouts.md`.
-- Public-sharing screenshot redaction uses `scripts/blur-regression-screenshot.py` (and related scripts) to mask project names, usernames, and repo paths; keep only feature filenames containing "bulk" and truncate scenario summary text to the first word.
+- `CONTEXT.md` is the canonical domain glossary for RGP selection, bulk-actions, queue tracker, and related UX terminology; grill-locked decisions live there.
 - Learned agent memory is authored in `.ruler/03_learned.md` (Ruler source for AGENTS.md learned sections); continual-learning index at `.cursor/hooks/state/continual-learning-index.json`.
-- Vitest suite: 48 test files, 639 cases via `pnpm test`; lint sits at 30 warnings / 0 errors — 29 `no-explicit-any` (8 of them in **prod**: `create-issue.ts`, `queue-tracker.tsx`, `messages.ts`) plus one `react-hooks/exhaustive-deps` at `bulk-random-assign-flyout.tsx:169` that is a **false positive** (`itemIdsKey = itemIds.join('\0')` is the correct by-value dep). CI (`.github/workflows/ci.yml`) gates `typecheck` and `build` only—not test or lint.
-- Workspace MCP servers: `sequential_thinking`, `serena`, `octocode`, `chrome_devtools`; `headroom` and `codegraph` are not registered in this workspace.
-- Branded-id/schema modules live at `src/lib/schemas-branded.ts` and `src/lib/schemas-decode.ts`. Effect-TS was removed entirely; the architecture section above now describes the real plain-TypeScript runtime, so there is no longer a doc/disk mismatch to work around.
+- Test suite on `rebuild/v2`: 8 files / 12 cases via `bun test`; CI (`.github/workflows/ci.yml`) runs `bun install --frozen-lockfile`, `bun run test`, `typecheck`, and `build`.
+- Workspace MCP servers (`.cursor/mcp.json`): `sequential_thinking`, `context7`, `octocode`, `serena`, `figma_bridge`.
+- Effect-TS remains removed; branded schema modules (`schemas-branded.ts` / `schemas-decode.ts`) are not present on `rebuild/v2`.
 
 
 

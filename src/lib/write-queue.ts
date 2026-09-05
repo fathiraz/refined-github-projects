@@ -47,9 +47,9 @@ const queuer = new AsyncQueuer<WriteTask>(
     })
   },
   {
-    // AGENTS.md §1 — never parallel, never faster than 1s.
+    // AGENTS.md §1 — never parallel, never faster than 500ms.
     concurrency: 1,
-    wait: 1000,
+    wait: 500,
     started: true,
     throwOnError: false,
     onSuccess: () => set({ done: state.done + 1, running: state.done + 1 < state.total }),

@@ -1,7 +1,7 @@
 import { defineBackground } from 'wxt/utils/define-background'
 import { gql, githubFetch } from '@/lib/gql'
-import { onMessage } from '@/lib/messages'
-import { patStorage } from '@/lib/storage'
+import { onMessage, type TokenInfo } from '@/lib/messages'
+import { patStorage, tokenMetaStorage } from '@/lib/storage'
 
 const VIEWER = 'query RgpViewer { viewer { login } }'
 
@@ -14,20 +14,29 @@ export default defineBackground(() => {
 
     const raw = fetched.res.headers.get('x-oauth-scopes')
     const body = (await fetched.res.json()) as { data?: { viewer?: { login?: string } } }
-    await patStorage.setValue(data.token)
-
-    return {
-      ok: true as const,
-      data: {
-        login: body.data?.viewer?.login ?? '',
-        scopes:
-          raw === null
-            ? null
-            : raw
-                .split(',')
-                .map((s) => s.trim())
-                .filter(Boolean),
-      },
+    const info: TokenInfo = {
+      login: body.data?.viewer?.login ?? '',
+      scopes:
+        raw === null
+          ? null
+          : raw
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
     }
+    await patStorage.setValue(data.token)
+    await tokenMetaStorage.setValue(info)
+    return { ok: true as const, data: info }
+  })
+
+  onMessage('getTokenStatus', async () => {
+    const pat = await patStorage.getValue()
+    if (!pat) return null
+    return (await tokenMetaStorage.getValue()) ?? { login: '', scopes: null }
+  })
+
+  onMessage('clearToken', async () => {
+    await patStorage.setValue(null)
+    await tokenMetaStorage.setValue(null)
   })
 })

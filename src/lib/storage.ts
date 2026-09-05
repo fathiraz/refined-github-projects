@@ -4,3 +4,8 @@ import { storage } from 'wxt/utils/storage'
 export const patStorage = storage.defineItem<string | null>('local:pat', {
   fallback: null,
 })
+
+export const tokenMetaStorage = storage.defineItem<{
+  login: string
+  scopes: string[] | null
+} | null>('local:tokenMeta', { fallback: null })

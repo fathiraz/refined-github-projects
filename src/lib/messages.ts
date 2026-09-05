@@ -19,6 +19,8 @@ export interface TokenInfo {
 export interface ProtocolMap {
   githubGraphql(input: { query: string; variables: Record<string, unknown> }): GqlResult<unknown>
   validateToken(input: { token: string }): GqlResult<TokenInfo>
+  getTokenStatus(): TokenInfo | null
+  clearToken(): void
 }
 
 export const { sendMessage, onMessage } = defineExtensionMessaging<ProtocolMap>()
