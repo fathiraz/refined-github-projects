@@ -102,3 +102,15 @@ export function headerRow(): HTMLElement | null {
 export function headerGutterCell(): HTMLElement | null {
   return headerRow()?.querySelector<HTMLElement>(':scope > [role="cell"]:first-child') ?? null
 }
+
+/** Item titles for the queue's status line and its failure list. Keyed by the
+ *  same issue number `itemIdOf` returns, read off the same anchor. */
+export function rowTitles(): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const row of projectRows()) {
+    const id = itemIdOf(row)
+    const title = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.textContent?.trim()
+    if (id && title) out.set(id, title)
+  }
+  return out
+}
