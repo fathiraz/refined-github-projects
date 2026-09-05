@@ -15,7 +15,7 @@ export interface Suggestion {
 export type Chip = Suggestion & { optionId: string; optionName: string }
 
 export function suggestionsOf(fields: readonly ProjectField[]): Suggestion[] {
-  return fields.flatMap((f) => {
+  return fields.flatMap((f): Suggestion[] => {
     const base = { fieldId: f.id, fieldName: f.name, dataType: f.dataType }
     if (f.options.length === 0) return [{ ...base, optionId: null, optionName: null }]
     return f.options.map((o) => ({ ...base, optionId: o.id, optionName: o.name }))
