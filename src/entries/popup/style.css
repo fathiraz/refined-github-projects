@@ -90,10 +90,31 @@ body {
   gap: 8px;
 }
 
-.rgp-popup-actions-row {
+.rgp-popup-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.rgp-popup-quiet-accent {
+  color: var(--fgColor-accent-emphasis) !important;
+}
+
+.rgp-popup-tertiary {
+  color: var(--fgColor-muted) !important;
+}
+
+.rgp-popup-account-footer {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.rgp-popup-disconnect-link {
+  color: var(--fgColor-danger) !important;
 }
 
 .rgp-popup-demo {

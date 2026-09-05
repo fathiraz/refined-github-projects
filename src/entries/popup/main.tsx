@@ -5,13 +5,28 @@ import { createRoot } from 'react-dom/client'
 import { browser } from 'wxt/browser'
 import { PAT_URL } from '@/lib/scopes'
 import { useToken } from '@/lib/use-token'
+import { AccountRow } from '@/ui/token/account-row'
+import { DisconnectConfirm } from '@/ui/token/disconnect-confirm'
+import { ScopeChips } from '@/ui/token/scope-chips'
 import '@primer/primitives/dist/css/functional/themes/light.css'
 import '@primer/primitives/dist/css/functional/themes/dark.css'
 import './style.css'
 
 function Popup() {
-  const { view, info, error, token, showToken, editToken, toggleReveal, validate, disconnect, changeToken } =
-    useToken()
+  const {
+    view,
+    info,
+    error,
+    token,
+    showToken,
+    editToken,
+    toggleReveal,
+    validate,
+    disconnect,
+    changeToken,
+    askDisconnect,
+    cancelDisconnect,
+  } = useToken()
   const version = browser.runtime.getManifest().version
 
   return (
@@ -31,9 +46,6 @@ function Popup() {
               {view.kind === 'loading' ? null : (
                 <>
                   <section className="rgp-popup-card">
-                    {view.kind === 'connected' && info ? (
-                      <Flash variant="success">Connected as @{info.login}</Flash>
-                    ) : null}
                     {view.kind === 'rejected' && error ? <Flash variant="danger">{error}</Flash> : null}
 
                     {view.showField ? (
@@ -79,24 +91,42 @@ function Popup() {
                           </Button>
                         </div>
                       </>
-                    ) : (
+                    ) : view.kind === 'confirm' && info ? (
+                      <DisconnectConfirm
+                        login={info.login}
+                        onKeep={cancelDisconnect}
+                        onConfirm={() => void disconnect()}
+                      />
+                    ) : info ? (
                       <div className="rgp-popup-actions">
-                        <div className="rgp-popup-actions-row">
+                        <AccountRow info={info} />
+                        <ScopeChips scopes={info.scopes} />
+                        <div className="rgp-popup-grid-2">
                           <Button onClick={changeToken}>Change token</Button>
-                          <Button variant="danger" onClick={() => void disconnect()}>
+                          <Button variant="invisible" disabled className="rgp-popup-quiet-accent">
+                            ↻ Replay tour
+                          </Button>
+                        </div>
+                        <Button
+                          variant="invisible"
+                          block
+                          className="rgp-popup-tertiary"
+                          onClick={() => void browser.runtime.openOptionsPage()}
+                        >
+                          Open full setup
+                        </Button>
+                        <div className="rgp-popup-account-footer">
+                          <span className="rgp-popup-footer-copy">Stored in this browser only</span>
+                          <Button
+                            variant="invisible"
+                            className="rgp-popup-disconnect-link"
+                            onClick={askDisconnect}
+                          >
                             Disconnect
                           </Button>
                         </div>
-                        <Button block onClick={() => void browser.runtime.openOptionsPage()}>
-                          Open full setup
-                        </Button>
-                        {view.showReplayTour ? (
-                          <Button block disabled>
-                            ↻ Replay the tour
-                          </Button>
-                        ) : null}
                       </div>
-                    )}
+                    ) : null}
                   </section>
 
                   {view.showDemoCard ? (
