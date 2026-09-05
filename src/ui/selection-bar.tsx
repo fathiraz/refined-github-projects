@@ -4,7 +4,15 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fieldCollection, persistFields } from '@/lib/field-cache'
 import { fetchProjectFields, type ProjectField } from '@/lib/github'
-import { contextFromUrl } from '@/lib/project-table-dom'
+import {
+  contextFromUrl,
+  groupHeaderRows,
+  groupItemIds,
+  groupLabel,
+  itemIdOf,
+  projectRows,
+} from '@/lib/project-table-dom'
+import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 
@@ -54,50 +62,70 @@ export function SelectionBar() {
 
   const writes = selected.size * chips.length
 
+  const groups = groupHeaderRows().map((h) => ({ label: groupLabel(h), ids: groupItemIds(h) }))
+  const loadedIds = projectRows()
+    .map(itemIdOf)
+    .filter((id): id is string => id !== null)
+  const projectIds = data ? [...data.itemIds.keys()].map(String) : []
+  const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
+
   return (
     <div className="rgp-bar">
-      <span>{selected.size} selected</span>
+      <div className="rgp-bar-row">
+        <span>{selected.size} selected</span>
 
-      {chips.map((c) => (
-        <Button
-          key={c.field.id}
-          size="small"
-          onClick={() => setChips(chips.filter((x) => x.field.id !== c.field.id))}
-        >
-          {c.field.name}: {c.optionName} ✕
+        {chips.map((c) => (
+          <Button
+            key={c.field.id}
+            size="small"
+            onClick={() => setChips(chips.filter((x) => x.field.id !== c.field.id))}
+          >
+            {c.field.name}: {c.optionName} ✕
+          </Button>
+        ))}
+
+        <ActionMenu>
+          <ActionMenu.Button size="small">Add field</ActionMenu.Button>
+          <ActionMenu.Overlay>
+            <ActionList>
+              {fields
+                .filter((f) => f.options.length > 0 && !chips.some((c) => c.field.id === f.id))
+                .map((f) => (
+                  <ActionList.Group key={f.id} title={f.name}>
+                    {f.options.map((o) => (
+                      <ActionList.Item
+                        key={o.id}
+                        onSelect={() =>
+                          setChips([...chips, { field: f, optionId: o.id, optionName: o.name }])
+                        }
+                      >
+                        {o.name}
+                      </ActionList.Item>
+                    ))}
+                  </ActionList.Group>
+                ))}
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+
+        <Button variant="primary" size="small" disabled={writes === 0} onClick={apply}>
+          Apply · {writes} writes
         </Button>
-      ))}
+        <Button size="small" onClick={() => selection.clear()}>
+          Cancel
+        </Button>
+      </div>
 
-      <ActionMenu>
-        <ActionMenu.Button size="small">Add field</ActionMenu.Button>
-        <ActionMenu.Overlay>
-          <ActionList>
-            {fields
-              .filter((f) => f.options.length > 0 && !chips.some((c) => c.field.id === f.id))
-              .map((f) => (
-                <ActionList.Group key={f.id} title={f.name}>
-                  {f.options.map((o) => (
-                    <ActionList.Item
-                      key={o.id}
-                      onSelect={() =>
-                        setChips([...chips, { field: f, optionId: o.id, optionName: o.name }])
-                      }
-                    >
-                      {o.name}
-                    </ActionList.Item>
-                  ))}
-                </ActionList.Group>
-              ))}
-          </ActionList>
-        </ActionMenu.Overlay>
-      </ActionMenu>
-
-      <Button variant="primary" size="small" disabled={writes === 0} onClick={apply}>
-        Apply · {writes} writes
-      </Button>
-      <Button size="small" onClick={() => selection.clear()}>
-        Cancel
-      </Button>
+      {scope || escalate ? (
+        <div className="rgp-bar-row">
+          {scope ? <span className="rgp-bar-scope">{scope}</span> : null}
+          {escalate ? (
+            <Button variant="invisible" size="small" onClick={() => selection.setMany(escalate, true)}>
+              Select all {escalate.length} in this project
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }
