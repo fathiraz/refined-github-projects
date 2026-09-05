@@ -1,0 +1,130 @@
+.rgp-acct {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rgp-acct-avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fgColor-onEmphasis);
+  background: var(--bgColor-accent-emphasis);
+}
+
+.rgp-acct-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rgp-acct-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fgColor-default);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-acct-meta {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--fgColor-muted);
+}
+
+.rgp-acct-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fgColor-success);
+  background: var(--bgColor-success-muted);
+}
+
+.rgp-scope-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rgp-scope-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rgp-scope-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 10px;
+  font-family: var(--fontStack-monospace, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.rgp-scope-chip-granted {
+  color: var(--fgColor-success);
+  border-color: var(--borderColor-success-emphasis);
+}
+
+.rgp-scope-chip-missing {
+  color: var(--fgColor-danger);
+  border-color: var(--borderColor-danger-emphasis);
+}
+
+.rgp-scope-chip-unknown {
+  color: var(--fgColor-muted);
+}
+
+.rgp-scope-chips-warning {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fgColor-attention);
+}
+
+.rgp-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rgp-confirm-icon {
+  color: var(--fgColor-danger);
+}
+
+.rgp-confirm-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fgColor-default);
+}
+
+.rgp-confirm-body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fgColor-muted);
+}
+
+.rgp-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.rgp-confirm-footnote {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fgColor-muted);
+}
