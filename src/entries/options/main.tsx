@@ -2,8 +2,12 @@ import { AlertIcon, CheckIcon, DotFillIcon, EyeClosedIcon, EyeIcon } from '@prim
 import { BaseStyles, Button, Flash, FormControl, TextInput } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
 import { createRoot } from 'react-dom/client'
+import type { PopupKind } from '@/lib/popup-state'
 import { PAT_URL, REQUIRED_SCOPES, scopeStatus, type ScopeStatus } from '@/lib/scopes'
 import { useToken } from '@/lib/use-token'
+import { AccountRow } from '@/ui/token/account-row'
+import { DisconnectConfirm } from '@/ui/token/disconnect-confirm'
+import { ScopeChips } from '@/ui/token/scope-chips'
 import '@primer/primitives/dist/css/functional/themes/light.css'
 import '@primer/primitives/dist/css/functional/themes/dark.css'
 import './style.css'
@@ -21,12 +25,53 @@ function ScopeIcon({ status }: { status: ScopeStatus }) {
   return <DotFillIcon size={12} className="rgp-setup-scope-icon-unknown" />
 }
 
+// A token that's mid disconnect-confirm is still connected — nothing has
+// actually been revoked yet — so `confirm` reads the same as `connected`.
+function TokenStatusLine({ kind }: { kind: PopupKind }) {
+  if (kind === 'connected' || kind === 'confirm')
+    return (
+      <span className="rgp-setup-token-status rgp-setup-token-status-connected">
+        <CheckIcon size={12} /> Connected
+      </span>
+    )
+  if (kind === 'inflight')
+    return (
+      <span className="rgp-setup-token-status rgp-setup-token-status-inflight">
+        <DotFillIcon size={12} /> Validating…
+      </span>
+    )
+  if (kind === 'rejected')
+    return (
+      <span className="rgp-setup-token-status rgp-setup-token-status-rejected">
+        <AlertIcon size={12} /> GitHub rejected this token
+      </span>
+    )
+  return (
+    <span className="rgp-setup-token-status rgp-setup-token-status-cold">
+      <DotFillIcon size={12} /> Not connected yet
+    </span>
+  )
+}
+
 function Setup() {
-  const { view, info, error, token, showToken, editToken, toggleReveal, validate, disconnect, changeToken } =
-    useToken()
+  const {
+    view,
+    info,
+    error,
+    token,
+    showToken,
+    editToken,
+    toggleReveal,
+    validate,
+    disconnect,
+    changeToken,
+    askDisconnect,
+    cancelDisconnect,
+  } = useToken()
   // Neutral dots until validation actually returns — otherwise a fresh page
   // would show three green checks before anything has been verified.
-  const grantedScopes = view.kind === 'connected' ? (info?.scopes ?? undefined) : undefined
+  const grantedScopes =
+    view.kind === 'connected' || view.kind === 'confirm' ? (info?.scopes ?? undefined) : undefined
 
   return (
     <ThemeProvider colorMode="auto">
@@ -71,17 +116,30 @@ function Setup() {
                   Save once and all features — bulk edits, deep duplicate, field search — share
                   the same token.
                 </p>
+                {view.kind === 'loading' ? null : <TokenStatusLine kind={view.kind} />}
               </header>
 
               {view.kind === 'loading' ? null : (
                 <div className="rgp-setup-token-body">
                   <div className="rgp-setup-token-left">
-                    {view.kind === 'connected' && info ? (
+                    {view.kind === 'confirm' && info ? (
+                      <DisconnectConfirm
+                        login={info.login}
+                        onKeep={cancelDisconnect}
+                        onConfirm={() => void disconnect()}
+                      />
+                    ) : view.kind === 'connected' && info ? (
                       <>
-                        <Flash variant="success">Connected as @{info.login}</Flash>
+                        <AccountRow info={info} />
+                        <ScopeChips scopes={info.scopes} />
                         <div className="rgp-setup-actions-row">
-                          <Button onClick={changeToken}>Change token</Button>
-                          <Button variant="danger" onClick={() => void disconnect()}>
+                          <Button variant="primary" onClick={changeToken}>
+                            Change token
+                          </Button>
+                        </div>
+                        <div className="rgp-setup-token-footer">
+                          <span className="rgp-setup-token-footer-copy">Stored in this browser only</span>
+                          <Button variant="invisible" className="rgp-setup-disconnect-link" onClick={askDisconnect}>
                             Disconnect
                           </Button>
                         </div>

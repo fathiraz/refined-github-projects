@@ -148,6 +148,31 @@ body {
   color: var(--fgColor-muted);
 }
 
+.rgp-setup-token-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.rgp-setup-token-status-connected {
+  color: var(--fgColor-success);
+}
+
+.rgp-setup-token-status-inflight {
+  color: var(--fgColor-attention);
+}
+
+.rgp-setup-token-status-rejected {
+  color: var(--fgColor-danger);
+}
+
+.rgp-setup-token-status-cold {
+  color: var(--fgColor-muted);
+}
+
 .rgp-setup-token-body {
   display: flex;
   gap: 18px;
@@ -165,6 +190,24 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.rgp-setup-token-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.rgp-setup-token-footer-copy {
+  font-size: 11.5px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-setup-disconnect-link {
+  color: var(--fgColor-danger) !important;
 }
 
 .rgp-setup-pat-link {
