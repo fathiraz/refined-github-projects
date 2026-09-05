@@ -1,0 +1,33 @@
+import { expect, test, vi } from 'vitest'
+import { installShortcuts, isTypingTarget } from '@/lib/keyboard'
+
+test('typing targets are left alone', () => {
+  document.body.innerHTML = `<input id="i"><textarea id="t"></textarea>
+    <div id="c" contenteditable="true"></div><div id="d"></div>`
+  for (const id of ['i', 't', 'c']) expect(isTypingTarget(document.getElementById(id))).toBe(true)
+  expect(isTypingTarget(document.getElementById('d'))).toBe(false)
+  expect(isTypingTarget(null)).toBe(false)
+})
+
+test('select-all and clear fire, and unhook cleanly', () => {
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }))
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  expect(h.selectAll).toHaveBeenCalledTimes(1)
+  expect(h.clear).toHaveBeenCalledTimes(1)
+  stop()
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  expect(h.clear).toHaveBeenCalledTimes(1)
+})
+
+test("cmd+A inside a text field stays GitHub's", () => {
+  document.body.innerHTML = '<input id="i">'
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  document
+    .getElementById('i')!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }))
+  expect(h.selectAll).not.toHaveBeenCalled()
+  stop()
+})

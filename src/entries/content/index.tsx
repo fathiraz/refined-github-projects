@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { defineContentScript } from 'wxt/utils/define-content-script'
+import { installShortcuts } from '@/lib/keyboard'
 import {
   groupHeaderRows,
   groupItemIds,
@@ -16,6 +17,7 @@ import {
   widenGutter,
 } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
+import { selection } from '@/lib/selection-store'
 import { QueueToast } from '@/ui/queue-toast'
 import { SelectionBar } from '@/ui/selection-bar'
 import { TriCheckbox } from '@/ui/tri-checkbox'
@@ -81,6 +83,10 @@ export default defineContentScript({
   matches: ['https://github.com/users/*/projects/*', 'https://github.com/orgs/*/projects/*'],
   main() {
     mountRows()
+    installShortcuts({
+      selectAll: () => selection.setMany(loadedIds(), true),
+      clear: () => selection.clear(),
+    })
     let scheduled = false
     new MutationObserver(() => {
       if (scheduled) return
