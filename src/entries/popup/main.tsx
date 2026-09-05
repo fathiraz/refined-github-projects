@@ -1,5 +1,5 @@
 import { EyeClosedIcon, EyeIcon } from '@primer/octicons-react'
-import { BaseStyles, Button, Flash, FormControl, Spinner, TextInput } from '@primer/react'
+import { BaseStyles, Button, FormControl, Spinner, TextInput } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
 import { createRoot } from 'react-dom/client'
 import { browser } from 'wxt/browser'
@@ -8,6 +8,7 @@ import { useToken } from '@/lib/use-token'
 import { AccountRow } from '@/ui/token/account-row'
 import { DisconnectConfirm } from '@/ui/token/disconnect-confirm'
 import { ScopeChips } from '@/ui/token/scope-chips'
+import { StatusCallout } from '@/ui/token/status-callout'
 import '@primer/primitives/dist/css/functional/themes/light.css'
 import '@primer/primitives/dist/css/functional/themes/dark.css'
 import './style.css'
@@ -46,7 +47,7 @@ function Popup() {
               {view.kind === 'loading' ? null : (
                 <>
                   <section className="rgp-popup-card">
-                    {view.kind === 'rejected' && error ? <Flash variant="danger">{error}</Flash> : null}
+                    <StatusCallout kind={view.kind} login={info?.login} error={error} />
 
                     {view.showField ? (
                       <>

@@ -148,31 +148,6 @@ body {
   color: var(--fgColor-muted);
 }
 
-.rgp-setup-token-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.rgp-setup-token-status-connected {
-  color: var(--fgColor-success);
-}
-
-.rgp-setup-token-status-inflight {
-  color: var(--fgColor-attention);
-}
-
-.rgp-setup-token-status-rejected {
-  color: var(--fgColor-danger);
-}
-
-.rgp-setup-token-status-cold {
-  color: var(--fgColor-muted);
-}
-
 .rgp-setup-token-body {
   display: flex;
   gap: 18px;
