@@ -23,6 +23,7 @@ export default defineBackground(() => {
               .split(',')
               .map((s) => s.trim())
               .filter(Boolean),
+      checkedAt: Date.now(),
     }
     await patStorage.setValue(data.token)
     await tokenMetaStorage.setValue(info)
@@ -32,7 +33,7 @@ export default defineBackground(() => {
   onMessage('getTokenStatus', async () => {
     const pat = await patStorage.getValue()
     if (!pat) return null
-    return (await tokenMetaStorage.getValue()) ?? { login: '', scopes: null }
+    return (await tokenMetaStorage.getValue()) ?? { login: '', scopes: null, checkedAt: 0 }
   })
 
   onMessage('clearToken', async () => {

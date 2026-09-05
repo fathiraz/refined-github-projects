@@ -40,7 +40,7 @@ describe('popupView', () => {
   })
 
   it('is connected once a token resolves, and hides the field', () => {
-    const v = popupView({ ...base, info: { login: 'fathiraz', scopes: ['repo'] } })
+    const v = popupView({ ...base, info: { login: 'fathiraz', scopes: ['repo'], checkedAt: 0 } })
     expect(v.kind).toBe('connected')
     expect(v.showField).toBe(false)
     expect(v.showDemoCard).toBe(false)
@@ -48,7 +48,7 @@ describe('popupView', () => {
   })
 
   it('returns to a blank field while changing a connected token', () => {
-    const v = popupView({ ...base, info: { login: 'fathiraz', scopes: [] }, editing: true })
+    const v = popupView({ ...base, info: { login: 'fathiraz', scopes: [], checkedAt: 0 }, editing: true })
     expect(v.kind).toBe('cold')
     expect(v.showField).toBe(true)
   })

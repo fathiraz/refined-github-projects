@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { REQUIRED_SCOPES, scopeStatus } from '@/lib/scopes'
+import { describe, expect, it, test } from 'vitest'
+import { missingScopes, REQUIRED_SCOPES, scopeStatus } from '@/lib/scopes'
 
 describe('scopes', () => {
   it('lists the three required scopes with a one-word why', () => {
@@ -22,4 +22,14 @@ describe('scopes', () => {
     expect(scopeStatus(['repo', 'project'], 'repo')).toBe('granted')
     expect(scopeStatus(['repo', 'project'], 'read:org')).toBe('missing')
   })
+})
+
+test('names only the required scopes that are genuinely absent', () => {
+  expect(missingScopes(['project', 'repo'])).toEqual(['read:org'])
+  expect(missingScopes(['project', 'read:org', 'repo'])).toEqual([])
+})
+
+test('a fine-grained PAT reports nothing missing, because nothing is known', () => {
+  expect(missingScopes(null)).toEqual([])
+  expect(missingScopes(undefined)).toEqual([])
 })

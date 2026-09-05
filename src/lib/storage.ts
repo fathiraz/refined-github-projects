@@ -8,4 +8,5 @@ export const patStorage = storage.defineItem<string | null>('local:pat', {
 export const tokenMetaStorage = storage.defineItem<{
   login: string
   scopes: string[] | null
+  checkedAt: number
 } | null>('local:tokenMeta', { fallback: null })

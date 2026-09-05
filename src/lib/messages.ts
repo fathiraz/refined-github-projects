@@ -14,6 +14,7 @@ export interface TokenInfo {
   login: string
   /** null when the PAT is fine-grained — GitHub omits x-oauth-scopes for those. */
   scopes: string[] | null
+  checkedAt: number
 }
 
 export interface ProtocolMap {

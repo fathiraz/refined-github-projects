@@ -2,13 +2,11 @@ import { AlertIcon, CheckIcon, DotFillIcon, EyeClosedIcon, EyeIcon } from '@prim
 import { BaseStyles, Button, Flash, FormControl, TextInput } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
 import { createRoot } from 'react-dom/client'
-import { REQUIRED_SCOPES, scopeStatus, type ScopeStatus } from '@/lib/scopes'
+import { PAT_URL, REQUIRED_SCOPES, scopeStatus, type ScopeStatus } from '@/lib/scopes'
 import { useToken } from '@/lib/use-token'
 import '@primer/primitives/dist/css/functional/themes/light.css'
 import '@primer/primitives/dist/css/functional/themes/dark.css'
 import './style.css'
-
-const PAT_URL = 'https://github.com/settings/tokens/new?scopes=project,read:org,repo&description=Refined+GitHub+Projects'
 
 const CHECKLIST = [
   'Bulk edit, close, and delete items from the project table',

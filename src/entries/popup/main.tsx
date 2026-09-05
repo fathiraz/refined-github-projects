@@ -3,12 +3,11 @@ import { BaseStyles, Button, Flash, FormControl, Spinner, TextInput } from '@pri
 import { ThemeProvider } from '@primer/react/next'
 import { createRoot } from 'react-dom/client'
 import { browser } from 'wxt/browser'
+import { PAT_URL } from '@/lib/scopes'
 import { useToken } from '@/lib/use-token'
 import '@primer/primitives/dist/css/functional/themes/light.css'
 import '@primer/primitives/dist/css/functional/themes/dark.css'
 import './style.css'
-
-const PAT_URL = 'https://github.com/settings/tokens/new?scopes=project,read:org,repo&description=Refined+GitHub+Projects'
 
 function Popup() {
   const { view, info, error, token, showToken, editToken, toggleReveal, validate, disconnect, changeToken } =
