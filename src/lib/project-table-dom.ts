@@ -47,3 +47,44 @@ export function widenGutter(): void {
 export function rowGutter(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>(':scope > [role="gridcell"]:first-child > div[draggable="true"]')
 }
+
+/** A group header is a row that carries a cell but no column header, holds no
+ *  item, and isn't the inline "add item" combobox row. Ported from the
+ *  predicate `main` ran against live GitHub markup for a year. */
+export function isGroupHeaderRow(el: Element): boolean {
+  return (
+    el.matches('[role="row"]') &&
+    itemIdOf(el as HTMLElement) === null &&
+    el.querySelector('[role="cell"], [role="rowheader"]') !== null &&
+    el.querySelector('[role="columnheader"]') === null &&
+    el.querySelector('input[role="combobox"]') === null
+  )
+}
+
+export function groupHeaderRows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="row"]')).filter(isGroupHeaderRow)
+}
+
+export function groupLabel(header: HTMLElement): string | null {
+  const cell = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
+  return cell?.textContent?.trim() || null
+}
+
+/** Rows are virtualised, so this only ever reports what is currently loaded —
+ *  which is exactly what the group checkbox is allowed to claim. */
+export function groupItemIds(header: HTMLElement): string[] {
+  const headers = groupHeaderRows()
+  const next = headers[headers.indexOf(header) + 1] ?? null
+  return projectRows()
+    .filter((row) => {
+      const after = header.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING
+      if (!after) return false
+      return next === null || !!(next.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING)
+    })
+    .map(itemIdOf)
+    .filter((id): id is string => id !== null)
+}
+
+export function headerRow(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="row"]:has([role="columnheader"])')
+}
