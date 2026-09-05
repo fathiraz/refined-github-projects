@@ -27,9 +27,13 @@ export function contextFromUrl(
  * header and body aligned without inserting a column. Verified live: 60 → 88
  * moves both, no column drifts. GitHub's React rewrites the inline style on
  * re-render, so this is re-applied from the same pass that mounts the rows.
+ *
+ * 98 is the width that leaves the 18px gap `opt_4a.html:36-40` puts between the
+ * row number and the checkbox: GitHub's own handle and number end near 57px,
+ * then 18px clear, then a 14px box, then the design's 9px trailing slack.
  */
 const GUTTER_VAR = '--column-row-drag-handle-width'
-const GUTTER_PX = '88'
+const GUTTER_PX = '98'
 
 export function tableRoot(): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[style*="${GUTTER_VAR}"]`)

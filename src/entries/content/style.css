@@ -1,6 +1,6 @@
 .rgp-cb {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   padding: 0;
   flex: 0 0 auto;
   border-radius: 3px;
@@ -39,14 +39,15 @@
 
 /* One checkbox column. The gutter cell is a fixed width on the header row and on
    every data row, so anchoring to its right edge is the only placement that
-   survives a row number growing from 1 to 143. */
+   survives a row number growing from 1 to 143. The 9px inset is the slack
+   `opt_4a.html` gets from centring a 14px box in a 32px column. */
 .rgp-gutter {
   position: relative;
 }
 
 .rgp-slot-gutter {
   position: absolute;
-  right: 12px;
+  right: 9px;
   top: 50%;
   transform: translateY(-50%);
   margin-left: 0;

@@ -61,7 +61,7 @@ test('ignores group header rows that have no gridcell', () => {
 test('widens the gutter variable on the table root', () => {
   document.body.innerHTML = `<div style="--column-row-drag-handle-width: 60"></div>`
   widenGutter()
-  expect(tableRoot()!.style.getPropertyValue('--column-row-drag-handle-width')).toBe('88')
+  expect(tableRoot()!.style.getPropertyValue('--column-row-drag-handle-width')).toBe('98')
 })
 
 // Mirrors GitHub: the header row opens with an empty gutter cell carrying the
