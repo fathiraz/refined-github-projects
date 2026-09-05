@@ -1,19 +1,19 @@
 import { AlertIcon, CheckCircleIcon, XIcon } from '@primer/octicons-react'
 import { Button } from '@primer/react'
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cancelQueue, errorLog, queuePhase, retryFailed, useQueueState } from '@/lib/write-queue'
 
 export function QueueToast() {
   const s = useQueueState()
   const [open, setOpen] = useState(false)
-  const [, tick] = useReducer((n: number) => n + 1, 0)
+  const [now, setNow] = useState(() => Date.now())
   const phase = queuePhase(s)
 
   // The countdown is the only thing that changes while we sit out a rate limit,
   // so it drives its own repaint rather than the store re-broadcasting.
   useEffect(() => {
     if (s.pausedUntil === null) return
-    const id = setInterval(tick, 1000)
+    const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [s.pausedUntil])
 
@@ -21,7 +21,7 @@ export function QueueToast() {
 
   const settled = s.done + s.failed
   const pct = Math.round((settled / s.total) * 100)
-  const seconds = s.pausedUntil ? Math.max(0, Math.ceil((s.pausedUntil - Date.now()) / 1000)) : 0
+  const seconds = s.pausedUntil ? Math.max(0, Math.ceil((s.pausedUntil - now) / 1000)) : 0
   const live = phase === 'running' || phase === 'paused'
 
   return (
