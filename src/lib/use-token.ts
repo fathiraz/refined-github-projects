@@ -14,6 +14,8 @@ export interface UseToken {
   validate: () => Promise<void>
   disconnect: () => Promise<void>
   changeToken: () => void
+  askDisconnect: () => void
+  cancelDisconnect: () => void
 }
 
 export function useToken(): UseToken {
@@ -24,6 +26,7 @@ export function useToken(): UseToken {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showToken, setShowToken] = useState(false)
+  const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
     void sendMessage('getTokenStatus', undefined).then((status) => {
@@ -42,6 +45,7 @@ export function useToken(): UseToken {
       setToken('')
       setEditing(false)
       setShowToken(false)
+      setConfirming(false)
     } else {
       setError(res.error.message)
     }
@@ -54,6 +58,7 @@ export function useToken(): UseToken {
     setError(null)
     setEditing(false)
     setShowToken(false)
+    setConfirming(false)
   }
 
   function changeToken() {
@@ -61,6 +66,7 @@ export function useToken(): UseToken {
     setToken('')
     setError(null)
     setShowToken(false)
+    setConfirming(false)
   }
 
   function editToken(value: string) {
@@ -69,7 +75,7 @@ export function useToken(): UseToken {
   }
 
   return {
-    view: popupView({ ready, info, editing, busy, error, token }),
+    view: popupView({ ready, info, editing, busy, error, confirming, token }),
     info,
     error,
     token,
@@ -79,5 +85,7 @@ export function useToken(): UseToken {
     validate,
     disconnect,
     changeToken,
+    askDisconnect: () => setConfirming(true),
+    cancelDisconnect: () => setConfirming(false),
   }
 }

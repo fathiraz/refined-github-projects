@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import { popupView } from '@/lib/popup-state'
 
-const base = { ready: true, info: null, editing: false, busy: false, error: null }
+const base = { ready: true, info: null, editing: false, busy: false, error: null, confirming: false }
 
 describe('popupView', () => {
   it('is loading until the token status resolves', () => {
@@ -52,4 +52,32 @@ describe('popupView', () => {
     expect(v.kind).toBe('cold')
     expect(v.showField).toBe(true)
   })
+})
+
+const connectedBase = {
+  ready: true,
+  info: { login: 'f', scopes: null, checkedAt: 0 },
+  editing: false,
+  busy: false,
+  error: null,
+  confirming: false,
+  token: '',
+}
+
+test('confirming a disconnect is its own state', () => {
+  expect(popupView({ ...connectedBase, confirming: true }).kind).toBe('confirm')
+  expect(popupView({ ...connectedBase, confirming: true }).showField).toBe(false)
+})
+
+test('the demo card never appears over a connected or confirming popup', () => {
+  expect(popupView(connectedBase).showDemoCard).toBe(false)
+  expect(popupView({ ...connectedBase, confirming: true }).showDemoCard).toBe(false)
+})
+
+test('an in-flight validation outranks a stale confirm', () => {
+  expect(popupView({ ...connectedBase, confirming: true, busy: true }).kind).toBe('inflight')
+})
+
+test('confirming without a token is impossible', () => {
+  expect(popupView({ ...connectedBase, info: null, confirming: true }).kind).toBe('cold')
 })

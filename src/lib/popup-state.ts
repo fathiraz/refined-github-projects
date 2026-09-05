@@ -1,6 +1,6 @@
 import type { TokenInfo } from '@/lib/messages'
 
-export type PopupKind = 'loading' | 'cold' | 'inflight' | 'connected' | 'rejected'
+export type PopupKind = 'loading' | 'cold' | 'inflight' | 'connected' | 'confirm' | 'rejected'
 
 export interface PopupInput {
   ready: boolean
@@ -8,6 +8,7 @@ export interface PopupInput {
   editing: boolean
   busy: boolean
   error: string | null
+  confirming: boolean
   token?: string
 }
 
@@ -24,10 +25,11 @@ export interface PopupView {
   primaryDisabled: boolean
 }
 
-function kindOf({ ready, info, editing, busy, error }: PopupInput): PopupKind {
+function kindOf({ ready, info, editing, busy, error, confirming }: PopupInput): PopupKind {
   if (!ready) return 'loading'
   if (busy) return 'inflight'
   if (error) return 'rejected'
+  if (info && confirming) return 'confirm'
   if (info && !editing) return 'connected'
   return 'cold'
 }
