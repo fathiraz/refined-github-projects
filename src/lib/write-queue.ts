@@ -1,13 +1,25 @@
 import { AsyncQueuer } from '@tanstack/pacer'
 import { useSyncExternalStore } from 'react'
 import { UPDATE_ITEM_FIELD } from '@/lib/github'
-import { request } from '@/lib/query-client'
+import { request, retryDelayMs, shouldRetry } from '@/lib/query-client'
 
 export interface WriteTask {
   projectId: string
   itemId: string
   fieldId: string
   value: Record<string, unknown>
+  /** Item title — the queue card names it in the status line and on failure. */
+  label: string
+}
+
+/** The run a task belongs to. A cancelled run's results stop counting. */
+interface QueuedTask extends WriteTask {
+  gen: number
+}
+
+export interface QueueFailure {
+  task: WriteTask
+  message: string
 }
 
 export interface QueueState {
@@ -15,9 +27,27 @@ export interface QueueState {
   done: number
   failed: number
   running: boolean
+  /** Epoch ms a rate-limit wait ends. `null` unless we're sitting one out. */
+  pausedUntil: number | null
+  /** Label of the write currently on the wire. */
+  current: string | null
+  failures: QueueFailure[]
 }
 
-let state: QueueState = { total: 0, done: 0, failed: 0, running: false }
+export type QueuePhase = 'idle' | 'running' | 'paused' | 'partial' | 'done'
+
+const IDLE: QueueState = {
+  total: 0,
+  done: 0,
+  failed: 0,
+  running: false,
+  pausedUntil: null,
+  current: null,
+  failures: [],
+}
+
+let state: QueueState = IDLE
+let generation = 0
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<QueueState>): void {
@@ -25,7 +55,19 @@ function set(patch: Partial<QueueState>): void {
   for (const fn of listeners) fn()
 }
 
-const queueState = {
+/** Bump a settle counter and work out whether the run is still live. */
+function settle(patch: Partial<QueueState>): void {
+  const next = { ...state, ...patch }
+  const running = next.done + next.failed < next.total
+  set({
+    ...patch,
+    running,
+    current: running ? next.current : null,
+    pausedUntil: running ? next.pausedUntil : null,
+  })
+}
+
+const queueStore = {
   snapshot: (): QueueState => state,
   subscribe(fn: () => void): () => void {
     listeners.add(fn)
@@ -34,17 +76,51 @@ const queueState = {
 }
 
 export function useQueueState(): QueueState {
-  return useSyncExternalStore(queueState.subscribe, queueState.snapshot, queueState.snapshot)
+  return useSyncExternalStore(queueStore.subscribe, queueStore.snapshot, queueStore.snapshot)
 }
 
-const queuer = new AsyncQueuer<WriteTask>(
+/** Which card the user sees. `paused` outranks `running` because the wait is
+ *  the thing they need to know about; `partial` never auto-dismisses. */
+export function queuePhase(s: QueueState): QueuePhase {
+  if (s.total === 0) return 'idle'
+  if (s.pausedUntil !== null) return 'paused'
+  if (s.running) return 'running'
+  return s.failed > 0 ? 'partial' : 'done'
+}
+
+/** Tab-separated so it pastes into a spreadsheet as two columns. */
+export function errorLog(failures: readonly QueueFailure[]): string {
+  return failures.map((f) => `${f.task.label}\t${f.message}`).join('\n')
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+const queuer = new AsyncQueuer<QueuedTask>(
   async (task) => {
-    await request(UPDATE_ITEM_FIELD, {
-      project: task.projectId,
-      item: task.itemId,
-      field: task.fieldId,
-      value: task.value,
-    })
+    if (task.gen !== generation) return
+    set({ current: task.label })
+
+    // Writes call `request` directly, so TanStack Query's retry never covers
+    // them. Same policy, applied here, and the wait is published so the card
+    // can count it down.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await request(UPDATE_ITEM_FIELD, {
+          project: task.projectId,
+          item: task.itemId,
+          field: task.fieldId,
+          value: task.value,
+        })
+        set({ pausedUntil: null })
+        return
+      } catch (error) {
+        if (!shouldRetry(attempt, error)) throw error
+        const wait = retryDelayMs(attempt, error)
+        set({ pausedUntil: Date.now() + wait })
+        await sleep(wait)
+        set({ pausedUntil: null })
+      }
+    }
   },
   {
     // AGENTS.md §1 — never parallel, never faster than 500ms.
@@ -52,13 +128,37 @@ const queuer = new AsyncQueuer<WriteTask>(
     wait: 500,
     started: true,
     throwOnError: false,
-    onSuccess: () => set({ done: state.done + 1, running: state.done + 1 < state.total }),
-    onError: () =>
-      set({ failed: state.failed + 1, running: state.done + state.failed < state.total }),
+    onSuccess: (_result, task) => {
+      if (task.gen === generation) settle({ done: state.done + 1 })
+    },
+    onError: (error, task) => {
+      if (task.gen !== generation) return
+      settle({
+        failed: state.failed + 1,
+        failures: [...state.failures, { task, message: error.message }],
+      })
+    },
   },
 )
 
 export function enqueueWrites(tasks: WriteTask[]): void {
+  if (tasks.length === 0) return
   set({ total: state.total + tasks.length, running: true })
-  for (const task of tasks) queuer.addItem(task)
+  for (const task of tasks) queuer.addItem({ ...task, gen: generation })
+}
+
+/** Cancel and dismiss are the same move: drop what's queued and clear the card.
+ *  The mutation already on the wire still lands — GitHub has it — but bumping
+ *  the generation stops its result counting against a run the user ended. */
+export function cancelQueue(): void {
+  generation += 1
+  queuer.clear()
+  set({ ...IDLE })
+}
+
+/** Re-send only the ids that failed. */
+export function retryFailed(): void {
+  const tasks = state.failures.map((f) => f.task)
+  cancelQueue()
+  enqueueWrites(tasks)
 }
