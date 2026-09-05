@@ -1,0 +1,27 @@
+test/project-table-dom.test.ts
+  s_ad179b5073ba24::t_339d795303a431 118-120,138,142
+  s_ad179b5073ba24::t_a0974022e838da 121-137,139-141
+src/lib/project-table-dom.ts
+  s_ad179b5073ba24::t_8401936366da51 105-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "9ca4c6e546b8ca810a92b7529590a15997195389",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_ad179b5073ba24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b241554-07da-4def-89ba-bede8fdb906d",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
