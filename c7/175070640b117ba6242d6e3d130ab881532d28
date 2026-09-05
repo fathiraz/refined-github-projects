@@ -1,0 +1,29 @@
+test/content-css.test.ts
+  s_ad179b5073ba24::t_7c2dfb829fe02a 32-43
+src/entries/content/style.css
+  s_ad179b5073ba24::t_9e46fd2cb72653 476-484
+  s_ad179b5073ba24::t_ea68571e892316 260-261,266-267,271-448
+src/ui/queue-toast.tsx
+  s_ad179b5073ba24::t_b1572a395d7e1e 1-4,7-25,28-44,46-51,53-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "c7175070640b117ba6242d6e3d130ab881532d28",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_ad179b5073ba24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b241554-07da-4def-89ba-bede8fdb906d",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
