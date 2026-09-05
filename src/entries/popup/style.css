@@ -1,11 +1,10 @@
+/* A toolbar popup is auto-sized from intrinsic content, so the document needs
+   an explicit width and an in-flow height. Never take this shell out of flow
+   or size it against a viewport that doesn't exist yet before the popup opens. */
 html,
 body {
   margin: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  width: 320px;
   background: var(--bgColor-default);
   color: var(--fgColor-default);
 }
@@ -13,36 +12,19 @@ body {
 #root {
   box-sizing: border-box;
   width: 100%;
-  min-height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
 }
 
-/* Full-viewport shell so toolbar popup AND popup.html-as-tab both center H+V. */
 .rgp-popup {
   box-sizing: border-box;
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
-  min-height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
   background: var(--bgColor-default);
   color: var(--fgColor-default);
 }
 
 .rgp-popup-panel {
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 320px;
+  width: 100%;
   min-height: 400px;
-  max-width: 100%;
-  max-height: 100%;
   padding: 14px;
 }
 
