@@ -1,0 +1,27 @@
+src/ui/queue-toast.tsx
+  s_ad179b5073ba24::t_5b527e72048512 9
+  s_ad179b5073ba24::t_7aabbef8514d1a 3
+  s_ad179b5073ba24::t_724ffca70e3e33 16
+  s_ad179b5073ba24::t_d1accfe30f09ca 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "61a58dea10d0e6f53efe0d8b8175e6cd67cca77d",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_ad179b5073ba24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b241554-07da-4def-89ba-bede8fdb906d",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
