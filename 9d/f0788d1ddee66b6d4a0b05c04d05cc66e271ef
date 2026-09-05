@@ -1,0 +1,45 @@
+test/scopes.test.ts
+  s_d0bb6f00feb3d4::t_06260023742a31 26-35
+  s_d0bb6f00feb3d4::t_b741853326ecb8 1-2
+src/lib/scopes.ts
+  s_d0bb6f00feb3d4::t_c0c9c8e3462c30 17-27
+test/popup-state.test.ts
+  s_d0bb6f00feb3d4::t_3e6653177dbfde 43
+  s_d0bb6f00feb3d4::t_4bfed595e945bb 51
+src/lib/storage.ts
+  s_d0bb6f00feb3d4::t_222dff1e949ab3 11
+src/entries/popup/main.tsx
+  s_d0bb6f00feb3d4::t_5c85be45be1f85 6
+src/lib/relative-time.ts
+  s_d0bb6f00feb3d4::t_aeb33fbe200ed1 1-18
+src/entries/options/main.tsx
+  s_d0bb6f00feb3d4::t_8fac2aacc4ae88 5
+test/relative-time.test.ts
+  s_d0bb6f00feb3d4::t_081d70aa17f039 1-14
+src/lib/messages.ts
+  s_d0bb6f00feb3d4::t_d818336eb949a2 17
+src/entries/background.ts
+  s_d0bb6f00feb3d4::t_ef5df750ee8145 26
+  s_d0bb6f00feb3d4::t_c9673e381ad9c4 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "9df0788d1ddee66b6d4a0b05c04d05cc66e271ef",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d0bb6f00feb3d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9eaf1cc3-a0da-4883-a9db-257cd757e4dd",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
