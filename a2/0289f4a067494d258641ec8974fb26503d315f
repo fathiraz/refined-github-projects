@@ -1,0 +1,28 @@
+test/selection-store.test.ts
+  s_d0bb6f00feb3d4::t_836b9a5a1d0ad1 2
+  s_d0bb6f00feb3d4::t_237dde17dc2c4e 29-57
+src/lib/selection-store.ts
+  s_d0bb6f00feb3d4::t_a35a6a67eadfc9 22-26,35-45
+  s_d0bb6f00feb3d4::t_e4a74fe02e8fce 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "a20289f4a067494d258641ec8974fb26503d315f",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d0bb6f00feb3d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9eaf1cc3-a0da-4883-a9db-257cd757e4dd",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
