@@ -1,0 +1,32 @@
+src/lib/write-queue.ts
+  h_4149ee38f70c87 50,52
+AGENTS.md
+  s_0af8444608d88f::t_7a5a6d0fb8399c 131,134,323-324,326,330-333,336,338-340
+src/entries/background.ts
+  h_4149ee38f70c87 3-4,17-26,28-30,32-40
+src/lib/messages.ts
+  h_4149ee38f70c87 22-23
+src/lib/storage.ts
+  h_4149ee38f70c87 7-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "a69b41bfefc17a411e5e31d4fbf3122895ad0b43",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0af8444608d88f": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "07bc1176-cfb0-4eb5-9f10-03b205b951a5",
+        "model": "default"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
