@@ -257,17 +257,195 @@
   }
 }
 
-.rgp-toast {
+/* 2h — live queue. Bottom-right, capped so it never overhangs a narrow window. */
+.rgp-queue {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 100;
-  min-width: 260px;
-  padding: 10px 12px;
+  box-sizing: border-box;
+  width: min(380px, 100vw - 40px);
   border: 1px solid var(--borderColor-default);
   border-radius: 6px;
   background: var(--overlay-bgColor, var(--bgColor-default));
-  box-shadow: none;
+  color: var(--fgColor-default);
+  font-size: 12px;
+}
+
+.rgp-queue-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.rgp-queue-title {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.rgp-queue-count {
+  font: 400 11px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-muted);
+}
+
+.rgp-queue-x {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-muted);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rgp-queue-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+
+.rgp-queue-bar .rgp-rail {
+  flex: 1 1 auto;
+  height: 6px;
+  margin-top: 0;
+  border-radius: 3px;
+}
+
+.rgp-queue-bar .rgp-rail > i {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.rgp-queue-pct {
+  color: var(--fgColor-muted);
+}
+
+.rgp-queue-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border-top: 1px solid var(--borderColor-muted);
+  color: var(--fgColor-muted);
+}
+
+.rgp-queue-pulse {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 2px;
+  min-height: 14px;
+  border-radius: 1px;
+  background: var(--bgColor-accent-emphasis);
+  animation: rgp-pulse 1.8s ease-in-out infinite;
+}
+
+.rgp-queue-spinner {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--borderColor-default);
+  border-top-color: var(--bgColor-accent-emphasis);
+  border-radius: 50%;
+  animation: rgp-spin 0.7s linear infinite;
+}
+
+/* Amber everywhere while paused, so the meaning never rests on the bar alone. */
+.rgp-queue-paused .rgp-queue-title,
+.rgp-queue-paused .rgp-queue-count {
+  color: var(--fgColor-attention);
+}
+
+.rgp-queue-paused .rgp-queue-spinner {
+  border-top-color: var(--bgColor-attention-emphasis);
+}
+
+.rgp-queue-paused .rgp-rail > i {
+  background: var(--bgColor-attention-emphasis);
+}
+
+.rgp-queue-callout {
+  margin: 0 12px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--borderColor-attention-muted);
+  border-radius: 6px;
+  background: var(--bgColor-attention-muted);
+  color: var(--fgColor-attention);
+}
+
+/* A failed write still advances the counter, so the bar reads 100%. The icon
+   colour is what says the run wasn't clean. */
+.rgp-queue-partial .rgp-queue-title,
+.rgp-queue-partial .rgp-queue-head svg {
+  color: var(--fgColor-attention);
+}
+
+.rgp-queue-partial .rgp-rail > i {
+  background: var(--bgColor-attention-emphasis);
+}
+
+.rgp-queue-done .rgp-queue-head svg {
+  color: var(--fgColor-success);
+}
+
+.rgp-queue-done .rgp-rail > i {
+  background: var(--bgColor-success-emphasis);
+}
+
+.rgp-queue-expand {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rgp-queue-failures {
+  width: 100%;
+  max-height: 132px;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: 6px;
+  list-style: none;
+}
+
+.rgp-queue-failures li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.rgp-queue-error {
+  color: var(--fgColor-danger);
+  white-space: nowrap;
+}
+
+.rgp-queue-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+@keyframes rgp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rgp-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .rgp-rail {
@@ -294,5 +472,14 @@
 
   .rgp-bar-palette {
     animation: none;
+  }
+
+  .rgp-queue-spinner {
+    animation: none;
+  }
+
+  .rgp-queue-pulse {
+    animation: none;
+    opacity: 1;
   }
 }

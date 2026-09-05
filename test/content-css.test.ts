@@ -29,3 +29,15 @@ describe('content overlay css', () => {
     for (const selector of animated) expect(reduced).toContain(selector)
   })
 })
+
+describe('live queue css', () => {
+  it('caps the card so it never overhangs a narrow window', () => {
+    expect(css).toMatch(/width:\s*min\(380px,\s*100vw - 40px\)/)
+  })
+
+  it('gives each queue phase its own colour treatment', () => {
+    for (const phase of ['paused', 'partial', 'done']) {
+      expect(css).toContain(`.rgp-queue-${phase}`)
+    }
+  })
+})
