@@ -42,10 +42,13 @@ export function widenGutter(): void {
   }
 }
 
-/** The `draggable` div inside the gutter cell — GitHub's own drag affordance,
- *  holding the row number. We append beside the number; we never own the drag. */
-export function rowGutter(row: HTMLElement): HTMLElement | null {
-  return row.querySelector<HTMLElement>(':scope > [role="gridcell"]:first-child > div[draggable="true"]')
+/** The leading gutter cell — the fixed-width column GitHub reserves for the drag
+ *  handle and row number, sized from `--column-row-drag-handle-width`. We anchor
+ *  the checkbox to this cell rather than to the row number inside it: the cell's
+ *  width is fixed, the number's is not, so only the cell holds every checkbox in
+ *  one column as rows run from 1 to 143. */
+export function rowGutterCell(row: HTMLElement): HTMLElement | null {
+  return row.querySelector<HTMLElement>(':scope > [role="gridcell"]:first-child')
 }
 
 /** A group header is a row that carries a cell but no column header, holds no
@@ -87,4 +90,11 @@ export function groupItemIds(header: HTMLElement): string[] {
 
 export function headerRow(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="row"]:has([role="columnheader"])')
+}
+
+/** The header's own gutter cell: an empty `role="cell"` carrying the same width
+ *  variable. It is NOT a `columnheader` — the first of those is the Title cell,
+ *  which is where the checkbox used to land. */
+export function headerGutterCell(): HTMLElement | null {
+  return headerRow()?.querySelector<HTMLElement>(':scope > [role="cell"]:first-child') ?? null
 }

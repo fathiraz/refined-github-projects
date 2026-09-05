@@ -10,10 +10,10 @@ import {
   groupHeaderRows,
   groupItemIds,
   groupLabel,
-  headerRow,
+  headerGutterCell,
   itemIdOf,
   projectRows,
-  rowGutter,
+  rowGutterCell,
   widenGutter,
 } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
@@ -49,9 +49,13 @@ function mountRows(): void {
 
   for (const row of projectRows()) {
     const id = itemIdOf(row)
-    const host = rowGutter(row)
-    if (id && host) {
-      mountSlot(host, <TriCheckbox ids={[id]} label="item" />, (slot) => host.append(slot))
+    const cell = rowGutterCell(row)
+    if (id && cell) {
+      cell.classList.add('rgp-gutter')
+      mountSlot(cell, <TriCheckbox ids={[id]} label="item" />, (slot) => {
+        slot.classList.add('rgp-slot-gutter')
+        cell.append(slot)
+      })
     }
   }
 
@@ -70,10 +74,11 @@ function mountRows(): void {
     )
   }
 
-  const headCell = headerRow()?.querySelector<HTMLElement>('[role="columnheader"]')
+  const headCell = headerGutterCell()
   if (headCell) {
+    headCell.classList.add('rgp-gutter')
     mountSlot(headCell, <TriCheckbox ids={loadedIds()} label="all loaded items" />, (slot) => {
-      slot.classList.add('rgp-slot-header')
+      slot.classList.add('rgp-slot-gutter')
       headCell.append(slot)
     })
   }

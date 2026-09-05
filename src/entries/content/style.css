@@ -37,9 +37,19 @@
   margin-left: 4px;
 }
 
-.rgp-slot-header {
+/* One checkbox column. The gutter cell is a fixed width on the header row and on
+   every data row, so anchoring to its right edge is the only placement that
+   survives a row number growing from 1 to 143. */
+.rgp-gutter {
+  position: relative;
+}
+
+.rgp-slot-gutter {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   margin-left: 0;
-  margin-right: 6px;
 }
 
 [role='row']:has(.rgp-cb[aria-checked='true']) {

@@ -4,10 +4,11 @@ import {
   groupHeaderRows,
   groupItemIds,
   groupLabel,
+  headerGutterCell,
   headerRow,
   isGroupHeaderRow,
   itemIdOf,
-  rowGutter,
+  rowGutterCell,
   tableRoot,
   widenGutter,
 } from '@/lib/project-table-dom'
@@ -41,19 +42,20 @@ test('parses user and org project urls', () => {
   expect(contextFromUrl('https://github.com/fathiraz')).toBeNull()
 })
 
-test('finds the gutter drag container, not the title cell', () => {
+test('finds the leading gutter cell, not the title cell', () => {
   document.body.innerHTML = `
     <div role="row">
       <div role="gridcell"><div draggable="true"><div>2</div></div></div>
       <div role="rowheader"><div><a href="/o/r/issues/7">t</a></div></div>
     </div>`
-  const rowEl = document.querySelector<HTMLElement>('[role="row"]')!
-  expect(rowGutter(rowEl)?.getAttribute('draggable')).toBe('true')
+  const cell = rowGutterCell(document.querySelector<HTMLElement>('[role="row"]')!)!
+  expect(cell.getAttribute('role')).toBe('gridcell')
+  expect(cell.querySelector('div[draggable="true"]')).not.toBeNull()
 })
 
 test('ignores group header rows that have no gridcell', () => {
   document.body.innerHTML = `<div role="row"><div>Sprint 12</div></div>`
-  expect(rowGutter(document.querySelector<HTMLElement>('[role="row"]')!)).toBeNull()
+  expect(rowGutterCell(document.querySelector<HTMLElement>('[role="row"]')!)).toBeNull()
 })
 
 test('widens the gutter variable on the table root', () => {
@@ -62,10 +64,15 @@ test('widens the gutter variable on the table root', () => {
   expect(tableRoot()!.style.getPropertyValue('--column-row-drag-handle-width')).toBe('88')
 })
 
-// Mirrors GitHub: the group chevron is an octicon <svg> inside a button and
-// contributes no textContent, so the label needs no glyph-stripping.
+// Mirrors GitHub: the header row opens with an empty gutter cell carrying the
+// drag-handle width variable, then the Title columnheader. The group chevron is
+// an octicon <svg> inside a button and contributes no textContent, so the label
+// needs no glyph-stripping.
 const TABLE = `
-  <div role="row"><div role="columnheader">Title</div></div>
+  <div role="row">
+    <div role="cell" style="width: calc(var(--column-row-drag-handle-width) * 1px)"></div>
+    <div role="columnheader">Title</div>
+  </div>
   <div role="row"><div role="cell"><button><svg></svg></button>Sprint 40</div></div>
   <div role="row"><div role="gridcell"><div draggable="true">1</div></div>
     <div role="rowheader"><a href="/o/r/issues/11">a</a></div></div>
@@ -91,4 +98,20 @@ test('the column header row is neither a group nor an item row', () => {
   document.body.innerHTML = TABLE
   expect(headerRow()!.querySelector('[role="columnheader"]')).not.toBeNull()
   expect(isGroupHeaderRow(headerRow()!)).toBe(false)
+})
+
+test('the header checkbox belongs in the leading gutter cell, not the Title header', () => {
+  document.body.innerHTML = TABLE
+  const cell = headerGutterCell()!
+  expect(cell).toBe(headerRow()!.firstElementChild)
+  expect(cell.getAttribute('role')).toBe('cell')
+  expect(cell.textContent).toBe('')
+})
+
+// The header row now carries a role="cell" of its own, which is exactly the
+// shape isGroupHeaderRow keys on — pin that the columnheader still excludes it.
+test('a header row with a leading gutter cell is still not a group header', () => {
+  document.body.innerHTML = TABLE
+  expect(isGroupHeaderRow(headerRow()!)).toBe(false)
+  expect(groupHeaderRows().map(groupLabel)).toEqual(['Sprint 40', 'Sprint 41'])
 })
