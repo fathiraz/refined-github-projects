@@ -14,7 +14,8 @@
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.rgp-cb[aria-checked='true'] {
+.rgp-cb[aria-checked='true'],
+.rgp-cb[aria-checked='mixed'] {
   background: var(--control-checked-bgColor-rest);
   border-color: var(--control-checked-bgColor-rest);
   color: var(--fgColor-onEmphasis);
@@ -30,6 +31,15 @@
   display: inline-flex;
   align-items: center;
   margin-left: 6px;
+}
+
+.rgp-slot-group {
+  margin-left: 4px;
+}
+
+.rgp-slot-header {
+  margin-left: 0;
+  margin-right: 6px;
 }
 
 [role='row']:has(.rgp-cb[aria-checked='true']) {

@@ -2,31 +2,78 @@ import '@/lib/customelements-polyfill'
 import { BaseStyles } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
 import { QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { defineContentScript } from 'wxt/utils/define-content-script'
-import { itemIdOf, projectRows, rowGutter, widenGutter } from '@/lib/project-table-dom'
+import {
+  groupHeaderRows,
+  groupItemIds,
+  groupLabel,
+  headerRow,
+  itemIdOf,
+  projectRows,
+  rowGutter,
+  widenGutter,
+} from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { QueueToast } from '@/ui/queue-toast'
-import { RowCheckbox } from '@/ui/row-checkbox'
 import { SelectionBar } from '@/ui/selection-bar'
+import { TriCheckbox } from '@/ui/tri-checkbox'
 import './style.css'
+
+function loadedIds(): string[] {
+  return projectRows()
+    .map(itemIdOf)
+    .filter((id): id is string => id !== null)
+}
+
+// GitHub's own React can wipe our slot while re-rendering a cell without
+// touching the host element itself, so the mount guard checks the slot's
+// actual presence rather than a mark on the (untouched) host. `insert`
+// decides where inside `host` the slot lands — rows and the header just
+// append, groups need it beside the expand button.
+function mountSlot(host: Element, node: ReactNode, insert: (slot: HTMLElement) => void): void {
+  if (host.querySelector(':scope > .rgp-slot')) return
+  const slot = document.createElement('span')
+  slot.className = 'rgp-slot'
+  slot.setAttribute('draggable', 'false')
+  slot.addEventListener('pointerdown', (e) => e.stopPropagation())
+  insert(slot)
+  createRoot(slot).render(node)
+}
 
 function mountRows(): void {
   widenGutter()
+
   for (const row of projectRows()) {
     const id = itemIdOf(row)
     const host = rowGutter(row)
-    // GitHub's own React can wipe our slot while re-rendering the gutter cell
-    // without touching `row` itself, so the mount guard checks the slot's
-    // actual presence rather than a mark on the (untouched) row.
-    if (!id || !host || host.querySelector(':scope > .rgp-slot')) continue
+    if (id && host) {
+      mountSlot(host, <TriCheckbox ids={[id]} label="item" />, (slot) => host.append(slot))
+    }
+  }
 
-    const slot = document.createElement('span')
-    slot.className = 'rgp-slot'
-    slot.setAttribute('draggable', 'false')
-    slot.addEventListener('pointerdown', (e) => e.stopPropagation())
-    host.append(slot)
-    createRoot(slot).render(<RowCheckbox itemId={id} />)
+  for (const header of groupHeaderRows()) {
+    const host = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
+    if (!host) continue
+    mountSlot(
+      host,
+      <TriCheckbox ids={groupItemIds(header)} label={groupLabel(header) ?? 'group'} />,
+      (slot) => {
+        slot.classList.add('rgp-slot-group')
+        const expand = host.querySelector('button')
+        if (expand) expand.after(slot)
+        else host.prepend(slot)
+      },
+    )
+  }
+
+  const headCell = headerRow()?.querySelector<HTMLElement>('[role="columnheader"]')
+  if (headCell) {
+    mountSlot(headCell, <TriCheckbox ids={loadedIds()} label="all loaded items" />, (slot) => {
+      slot.classList.add('rgp-slot-header')
+      headCell.append(slot)
+    })
   }
 }
 

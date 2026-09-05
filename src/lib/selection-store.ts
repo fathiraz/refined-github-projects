@@ -14,11 +14,6 @@ export const selection = {
     listeners.add(fn)
     return () => listeners.delete(fn)
   },
-  toggle(id: string): void {
-    const next = new Set(current)
-    if (!next.delete(id)) next.add(id)
-    emit(next)
-  },
   setMany(ids: readonly string[], on: boolean): void {
     const next = new Set(current)
     for (const id of ids) if (on) next.add(id); else next.delete(id)
