@@ -1,0 +1,29 @@
+src/lib/project-table-dom.ts
+  s_d0bb6f00feb3d4::t_f8f9150fd8f2aa 30-33,36
+test/project-table-dom.test.ts
+  s_d0bb6f00feb3d4::t_49d715e4144926 64
+src/entries/content/style.css
+  s_d0bb6f00feb3d4::t_a657895d21d0a8 42-43,50
+  s_d0bb6f00feb3d4::t_8b2b41c36db127 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "36de5ada5b469f091a1313b196aa52e010502df6",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d0bb6f00feb3d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9eaf1cc3-a0da-4883-a9db-257cd757e4dd",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
