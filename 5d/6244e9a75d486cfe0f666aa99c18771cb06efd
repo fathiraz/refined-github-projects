@@ -1,0 +1,31 @@
+src/entries/options/main.tsx
+  s_d0bb6f00feb3d4::t_8b53e94640869f 57-70
+  s_d0bb6f00feb3d4::t_7a247e6c7625c1 5,8-10
+  s_d0bb6f00feb3d4::t_97c0fe21138f72 28-55
+  s_d0bb6f00feb3d4::t_31360e8d543500 73-74
+  s_d0bb6f00feb3d4::t_32fb2654fd5cd1 119,125-131,133-134,136-142
+src/entries/options/style.css
+  s_d0bb6f00feb3d4::t_ef02eb3fd6dd72 151-175
+  s_d0bb6f00feb3d4::t_b52189321db314 195-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "5d6244e9a75d486cfe0f666aa99c18771cb06efd",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d0bb6f00feb3d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9eaf1cc3-a0da-4883-a9db-257cd757e4dd",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
