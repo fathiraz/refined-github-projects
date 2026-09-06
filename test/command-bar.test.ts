@@ -1,91 +1,74 @@
-import { describe, expect, it } from 'vitest'
-import { chipValue, diffLine, filterSuggestions, isSettable, suggestionsOf } from '@/lib/command-bar'
+import { describe, expect, test } from 'vitest'
+import {
+  chipOfOption, chipOfValue, chipValue, diffLine,
+  filterFields, filterOptions, isTyped, parseValue,
+} from '@/lib/command-bar'
 import type { ProjectField } from '@/lib/github'
 
-const fields: ProjectField[] = [
-  {
-    id: 'F1',
-    name: 'Status',
-    dataType: 'SINGLE_SELECT',
-    options: [
-      { id: 'o1', name: 'In progress' },
-      { id: 'o2', name: 'Done' },
-    ],
-  },
-  { id: 'F2', name: 'Sprint', dataType: 'ITERATION', options: [{ id: 'i1', name: 'Sprint 11' }] },
-  { id: 'F3', name: 'Estimate', dataType: 'NUMBER', options: [] },
-]
+const status: ProjectField = {
+  id: 'F1', name: 'Status', dataType: 'SINGLE_SELECT',
+  options: [{ id: 'o1', name: 'Todo' }, { id: 'o2', name: 'In progress' }],
+}
+const notes: ProjectField = { id: 'F2', name: 'Notes', dataType: 'TEXT', options: [] }
+const points: ProjectField = { id: 'F3', name: 'Points', dataType: 'NUMBER', options: [] }
+const due: ProjectField = { id: 'F4', name: 'Due', dataType: 'DATE', options: [] }
+const sprint: ProjectField = {
+  id: 'F5', name: 'Sprint', dataType: 'ITERATION', options: [{ id: 'i1', name: 'Sprint 11' }],
+}
 
-describe('suggestionsOf', () => {
-  it('emits one row per option', () => {
-    const all = suggestionsOf(fields)
-    expect(all.filter((s) => s.fieldId === 'F1')).toHaveLength(2)
+describe('step one — fields', () => {
+  test('matches on the field name only, never on an option name', () => {
+    // "prog" used to find Status via "In progress"; step one lists fields.
+    expect(filterFields([status, notes], 'prog', []).map((f) => f.id)).toEqual([])
+    expect(filterFields([status, notes], 'stat', []).map((f) => f.id)).toEqual(['F1'])
   })
 
-  it('still lists a field that has nothing selectable', () => {
-    const estimate = suggestionsOf(fields).find((s) => s.fieldId === 'F3')
-    expect(estimate).toMatchObject({ fieldName: 'Estimate', optionId: null, optionName: null })
-  })
-})
-
-describe('filterSuggestions', () => {
-  const all = suggestionsOf(fields)
-
-  it('matches on the option name', () => {
-    expect(filterSuggestions(all, 'prog', [])).toEqual([
-      expect.objectContaining({ optionName: 'In progress' }),
-    ])
+  test('every whitespace-separated term has to land', () => {
+    expect(filterFields([status, notes], 'no tes', []).map((f) => f.id)).toEqual(['F2'])
   })
 
-  it('requires every term, across field and option', () => {
-    expect(filterSuggestions(all, 'st prog', [])).toHaveLength(1)
-    expect(filterSuggestions(all, 'st nope', [])).toHaveLength(0)
+  test('a field that already has a chip drops out — one chip per field', () => {
+    const chip = chipOfOption(status, status.options[0])
+    expect(filterFields([status, notes], '', [chip]).map((f) => f.id)).toEqual(['F2'])
   })
 
-  it('drops a field that already has a chip', () => {
-    const chip = all.filter(isSettable)[0]
-    expect(filterSuggestions(all, '', [chip]).some((s) => s.fieldId === 'F1')).toBe(false)
-  })
-
-  it('sinks read-only fields below settable ones', () => {
-    const names = filterSuggestions(all, '', []).map((s) => s.fieldName)
-    expect(names[names.length - 1]).toBe('Estimate')
+  test('text, number and date fields are settable now, not read-only rows', () => {
+    expect([notes, points, due].every(isTyped)).toBe(true)
+    expect(isTyped(status)).toBe(false)
   })
 })
 
-describe('isSettable', () => {
-  it('rejects a suggestion with no option', () => {
-    const estimate = suggestionsOf(fields).find((s) => s.fieldId === 'F3')!
-    expect(isSettable(estimate)).toBe(false)
+describe('step two — values', () => {
+  test('filters options within the chosen field', () => {
+    expect(filterOptions(status.options, 'prog').map((o) => o.id)).toEqual(['o2'])
+  })
+
+  test('a select chip writes its option id', () => {
+    expect(chipValue(chipOfOption(status, status.options[1]))).toEqual({ singleSelectOptionId: 'o2' })
+  })
+
+  test('an iteration chip writes its iteration id', () => {
+    expect(chipValue(chipOfOption(sprint, sprint.options[0]))).toEqual({ iterationId: 'i1' })
+  })
+
+  test('typed chips write their own value key', () => {
+    expect(chipValue(chipOfValue(notes, 'ship it'))).toEqual({ text: 'ship it' })
+    expect(chipValue(chipOfValue(points, '5'))).toEqual({ number: 5 })
+    expect(chipValue(chipOfValue(due, '2026-09-06'))).toEqual({ date: '2026-09-06' })
+  })
+
+  test('a value that GitHub would reject never reaches the queue', () => {
+    expect(parseValue(points, '5')).toBe(true)
+    expect(parseValue(points, 'five')).toBe(false)
+    expect(parseValue(due, '2026-09-06')).toBe(true)
+    expect(parseValue(due, '06/09/2026')).toBe(false)
+    expect(parseValue(notes, '')).toBe(false)
+    expect(parseValue(notes, 'anything')).toBe(true)
   })
 })
 
-describe('chipValue', () => {
-  const chips = suggestionsOf(fields).filter(isSettable)
-
-  it('uses iterationId for iteration fields', () => {
-    expect(chipValue(chips.find((c) => c.fieldId === 'F2')!)).toEqual({ iterationId: 'i1' })
-  })
-
-  it('uses singleSelectOptionId for everything else', () => {
-    expect(chipValue(chips[0])).toEqual({ singleSelectOptionId: 'o1' })
-  })
-})
-
-describe('diffLine', () => {
-  const chips = suggestionsOf(fields).filter(isSettable)
-
-  it('is empty with no chips', () => {
-    expect(diffLine([], 12)).toBe('')
-  })
-
-  it('names every edit, the row count, and the write count', () => {
-    expect(diffLine([chips[0], chips.find((c) => c.fieldId === 'F2')!], 12)).toBe(
-      'Status → In progress, Sprint → Sprint 11 on 12 items · 24 writes',
-    )
-  })
-
-  it('speaks singular for one row', () => {
-    expect(diffLine([chips[0]], 1)).toBe('Status → In progress on 1 item · 1 write')
-  })
+test('the diff line counts writes, not chips', () => {
+  const chips = [chipOfOption(status, status.options[0]), chipOfValue(points, '5')]
+  expect(diffLine(chips, 3)).toBe('Status → Todo, Points → 5 on 3 items · 6 writes')
+  expect(diffLine([], 3)).toBe('')
 })
