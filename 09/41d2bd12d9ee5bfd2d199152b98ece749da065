@@ -1,0 +1,34 @@
+package.json
+  s_cb2e3239a6441a::t_fdff69eb84f58c 34
+bun.lock
+  s_73629d234d76c2::t_ec8e9dbad22be2 15,708,1190-1191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "0941d2bd12d9ee5bfd2d199152b98ece749da065",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_73629d234d76c2": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "6bf0c8b3-6aca-46ee-acbc-35323f808a48",
+        "model": "default"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    },
+    "s_cb2e3239a6441a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "eb19c7f2-bd7b-44cb-83a5-8cc2ceb90e89",
+        "model": "default"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
