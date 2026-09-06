@@ -1,0 +1,26 @@
+src/lib/command-bar.ts
+  s_eb560aab8eee2f::t_b4d3a676be8f6e 3-16,21,24-26,29-34,37,40-53,56-73,76,78-89,92,99
+test/command-bar.test.ts
+  s_eb560aab8eee2f::t_a22ebb2a1776be 1-5,8-23,26-27,30-32,35-37,41-43,46-47,50-51,54-57,60-66,68,70-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "a7f91c98ef1dfd413b18cb98662a9196fffe0b40",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_eb560aab8eee2f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a47aa359-ce10-4a9e-9271-036a8db1876d",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
