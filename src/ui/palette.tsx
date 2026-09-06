@@ -11,7 +11,6 @@ import {
   TypographyIcon,
 } from '@primer/octicons-react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
 import {
   type Chip,
   chipOfOption,
@@ -78,6 +77,30 @@ export interface PaletteProps {
    *  selection-bar.tsx's `rowsFor`/`commit`. */
   active: number
   setActive: (i: number) => void
+  /** The typed-value step's scratch input. Owned by the bar for the same
+   *  reason `active` is: `goTo` (below) resets it at every transition — in
+   *  both this file and selection-bar.tsx — instead of a `useEffect` reacting
+   *  to `step` changing. */
+  draft: string
+  setDraft: (v: string) => void
+  /** Refocuses the bar's own `<input>`. Every transition except into a typed
+   *  field hands focus back to it. */
+  focusInput: () => void
+}
+
+/** Resets the per-step scratch state (query, highlighted row, typed-value
+ *  draft) and refocuses the bar's input, then commits the transition. This
+ *  is what used to be a `useEffect(() => ..., [step])` — React's lint calls
+ *  out setting state synchronously inside an effect, so the reset now runs
+ *  inline at the point of the transition instead of reacting to it after the
+ *  fact. selection-bar.tsx defines its own equivalent for the transitions it
+ *  triggers directly (Mark, …, Escape, Enter, Apply). */
+function goTo(props: PaletteProps, next: Step): void {
+  props.setQuery('')
+  props.setActive(0)
+  props.setDraft('')
+  props.setStep(next)
+  if (!(next.kind === 'field' && isTyped(next.field))) props.focusInput()
 }
 
 /** `dataType` maps to the closest existing octicon — the mockup's `◐ ↻ ⏱`
@@ -102,7 +125,7 @@ function FieldIcon({ dataType }: { dataType: string }) {
  *  Both groups share one index range so the bar's arrow-key `active` tracks
  *  the row actually under the pointer. */
 function rootBody(props: PaletteProps): ReactNode {
-  const { fields, query, chips, active, setActive, setStep } = props
+  const { fields, query, chips, active, setActive } = props
   const fieldMatches = filterFields(fields, query, chips)
   const actionMatches = ACTIONS.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()))
 
@@ -119,7 +142,7 @@ function rootBody(props: PaletteProps): ReactNode {
           className="rgp-palette-row"
           onMouseDown={(e) => e.preventDefault()}
           onMouseEnter={() => setActive(i)}
-          onClick={() => setStep({ kind: 'field', field: f })}
+          onClick={() => goTo(props, { kind: 'field', field: f })}
         >
           <span className="rgp-palette-icon">
             <FieldIcon dataType={f.dataType} />
@@ -142,7 +165,7 @@ function rootBody(props: PaletteProps): ReactNode {
             className="rgp-palette-row"
             onMouseDown={(e) => e.preventDefault()}
             onMouseEnter={() => setActive(idx)}
-            onClick={() => setStep({ kind: a.kind })}
+            onClick={() => goTo(props, { kind: a.kind })}
           >
             <span className="rgp-palette-icon">
               <Icon size={14} />
@@ -157,7 +180,7 @@ function rootBody(props: PaletteProps): ReactNode {
 
 /** Options field: click commits the chip and returns to root. */
 function optionsFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
-  const { query, active, setActive, addChip, setStep } = props
+  const { query, active, setActive, addChip } = props
   const matches = filterOptions(field.options, query)
 
   return (
@@ -174,7 +197,7 @@ function optionsFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
           onMouseEnter={() => setActive(i)}
           onClick={() => {
             addChip(chipOfOption(field, o))
-            setStep({ kind: 'root' })
+            goTo(props, { kind: 'root' })
           }}
         >
           <span className="rgp-palette-dot" />
@@ -188,17 +211,12 @@ function optionsFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
 /** Typed field: an input plus a footer, because there is nothing to click.
  *  Per mockup 2d, the Cancel/Apply footer exists only on this step, and Apply
  *  stays disabled until the value is applicable. */
-function typedFieldBody(
-  props: PaletteProps,
-  field: ProjectField,
-  draft: string,
-  setDraft: (v: string) => void,
-): ReactNode {
-  const { addChip, setStep } = props
+function typedFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
+  const { addChip, draft, setDraft } = props
   const ok = parseValue(field, draft)
   const commit = () => {
     addChip(chipOfValue(field, draft.trim()))
-    setStep({ kind: 'root' })
+    goTo(props, { kind: 'root' })
   }
 
   return (
@@ -207,7 +225,9 @@ function typedFieldBody(
         <span>{field.name}</span>
         <TextInput
           autoFocus
-          type={field.dataType === 'NUMBER' ? 'number' : field.dataType === 'DATE' ? 'date' : 'text'}
+          type={
+            field.dataType === 'NUMBER' ? 'number' : field.dataType === 'DATE' ? 'date' : 'text'
+          }
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -216,7 +236,7 @@ function typedFieldBody(
         />
       </label>
       <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => setStep({ kind: 'root' })}>
+        <Button size="small" variant="invisible" onClick={() => goTo(props, { kind: 'root' })}>
           Cancel
         </Button>
         <Button size="small" variant="primary" disabled={!ok} onClick={commit}>
@@ -230,9 +250,7 @@ function typedFieldBody(
 export function Palette(props: PaletteProps) {
   const { step } = props
   const heading = step.kind === 'field' ? step.field.name : HEADINGS[step.kind]
-  const back = step.kind === 'root' ? null : () => props.setStep({ kind: 'root' })
-  const [draft, setDraft] = useState('')
-  useEffect(() => setDraft(''), [step])
+  const back = step.kind === 'root' ? null : () => goTo(props, { kind: 'root' })
 
   // Bodies for mark/lock/rename/reorder/target land in this same switch —
   // Tasks 8-10 add them, this task only wires root and field.
@@ -242,7 +260,7 @@ export function Palette(props: PaletteProps) {
         return rootBody(p)
       case 'field':
         return isTyped(p.step.field)
-          ? typedFieldBody(p, p.step.field, draft, setDraft)
+          ? typedFieldBody(p, p.step.field)
           : optionsFieldBody(p, p.step.field)
       default:
         return null

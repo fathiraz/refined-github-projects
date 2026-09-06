@@ -42,7 +42,9 @@ export function SelectionBar() {
   const [query, setQuery] = useState('')
   const [step, setStep] = useState<Step | null>(null)
   const [active, setActive] = useState(0)
+  const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const focusInput = () => inputRef.current?.focus()
   const ctx = contextFromUrl(location.href)
 
   const { data } = useQuery({
@@ -71,17 +73,20 @@ export function SelectionBar() {
     return () => document.removeEventListener('keydown', onKey)
   }, [selected.size])
 
-  // A step change invalidates whatever was typed for the step it left, and
-  // hands focus back to the bar's own input — except into a typed field,
-  // whose own `<TextInput autoFocus>` should keep it.
-  useEffect(() => {
+  const items = useMemo(() => data?.items ?? [], [data])
+  const byNumber = useMemo(() => new Map(items.map((i) => [String(i.number), i])), [items])
+
+  // Resets the per-step scratch state (query, highlighted row, typed-value
+  // draft) and hands focus back to the bar's own input — except into a typed
+  // field, whose own `<TextInput autoFocus>` should keep it. Called at every
+  // transition instead of a `useEffect` reacting to `step` changing.
+  function goTo(next: Step | null) {
     setQuery('')
     setActive(0)
-    if (step && !(step.kind === 'field' && isTyped(step.field))) inputRef.current?.focus()
-  }, [step])
-
-  const items = data?.items ?? []
-  const byNumber = useMemo(() => new Map(items.map((i) => [String(i.number), i])), [items])
+    setDraft('')
+    setStep(next)
+    if (next && !(next.kind === 'field' && isTyped(next.field))) focusInput()
+  }
 
   if (selected.size === 0) return null
 
@@ -117,11 +122,11 @@ export function SelectionBar() {
   }
 
   function commit(row: Row) {
-    if (row.kind === 'field') setStep({ kind: 'field', field: row.field })
-    else if (row.kind === 'action') setStep({ kind: row.action.kind })
+    if (row.kind === 'field') goTo({ kind: 'field', field: row.field })
+    else if (row.kind === 'action') goTo({ kind: row.action.kind })
     else {
       addChip(chipOfOption(row.field, row.option))
-      setStep({ kind: 'root' })
+      goTo({ kind: 'root' })
     }
   }
 
@@ -133,14 +138,18 @@ export function SelectionBar() {
         if (!item) return []
         return chips.map((c) => ({
           query: UPDATE_ITEM_FIELD,
-          variables: { project: data.projectId, item: item.itemId, field: c.fieldId, value: chipValue(c) },
+          variables: {
+            project: data.projectId,
+            item: item.itemId,
+            field: c.fieldId,
+            value: chipValue(c),
+          },
           label: item.title,
         }))
       }),
     )
     setChips([])
-    setQuery('')
-    setStep(null)
+    goTo(null)
     selection.clear()
   }
 
@@ -148,7 +157,7 @@ export function SelectionBar() {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (!step) {
-        setStep({ kind: 'root' })
+        goTo({ kind: 'root' })
         return
       }
       setActive((a) => Math.min(a + 1, rows.length - 1))
@@ -165,8 +174,8 @@ export function SelectionBar() {
       // Esc closes the palette before it gives up the selection — losing 40
       // ticked rows to a stray keypress is the worse failure.
       e.preventDefault()
-      if (step && step.kind !== 'root') setStep({ kind: 'root' })
-      else if (step) setStep(null)
+      if (step && step.kind !== 'root') goTo({ kind: 'root' })
+      else if (step) goTo(null)
       else selection.clear()
     }
   }
@@ -192,9 +201,12 @@ export function SelectionBar() {
           selected={selected}
           chips={chips}
           addChip={addChip}
-          close={() => setStep(null)}
+          close={() => goTo(null)}
           active={active}
           setActive={setActive}
+          draft={draft}
+          setDraft={setDraft}
+          focusInput={focusInput}
         />
       ) : null}
 
@@ -241,14 +253,14 @@ export function SelectionBar() {
           />
         </div>
 
-        <Button size="small" onClick={() => setStep({ kind: 'mark' })}>
+        <Button size="small" onClick={() => goTo({ kind: 'mark' })}>
           Mark ▾
         </Button>
         <Button
           size="small"
           variant="invisible"
           aria-label="More actions"
-          onClick={() => setStep({ kind: 'root' })}
+          onClick={() => goTo({ kind: 'root' })}
         >
           …
         </Button>
