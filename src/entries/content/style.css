@@ -235,7 +235,7 @@
   background: var(--bgColor-neutral-muted);
 }
 
-.rgp-bar-option[disabled] {
+.rgp-bar-option[aria-disabled='true'] {
   color: var(--fgColor-muted);
   cursor: default;
 }
