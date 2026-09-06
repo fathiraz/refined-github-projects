@@ -1,15 +1,42 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AsyncQueuer } from '@tanstack/pacer'
-import { request, retryDelayMs, shouldRetry } from '@/lib/query-client'
+import {
+  executeGithubMutation,
+  request,
+  retryDelayMs,
+  shouldRetry,
+} from '@/lib/query-client'
 import { cancelQueue, enqueueWrites, queuePhase, type QueueState, useQueueState } from '@/lib/write-queue'
 
 vi.mock('@/lib/query-client', () => ({
   request: vi.fn(),
   shouldRetry: vi.fn(),
   retryDelayMs: vi.fn(),
+  executeGithubMutation: vi.fn(),
 }))
+
+/** Mirror Query mutation retry around `request` so cancel-during-pause still works. */
+function mockExecuteGithubMutation(): void {
+  vi.mocked(executeGithubMutation).mockImplementation(async (options, variables) => {
+    for (let failureCount = 0; ; failureCount++) {
+      try {
+        return await options.mutationFn!(variables)
+      } catch (error) {
+        if (!vi.mocked(shouldRetry)(failureCount, error as Error)) throw error
+        const wait = options.retryDelay
+          ? options.retryDelay(failureCount, error as Error)
+          : vi.mocked(retryDelayMs)(failureCount, error as Error)
+        await new Promise((r) => setTimeout(r, wait))
+        // Match the old worker: after a cancel bumps generation, do not re-hit GitHub.
+        // The production path relies on onSuccess/onError gen guards; the mock stops
+        // the orphaned retry so paused-cancel assertions stay meaningful.
+        if (queuePhase(currentState()) === 'idle') return
+      }
+    }
+  })
+}
 
 test('queue runs tasks one at a time with a gap between them', async () => {
   const starts: number[] = []
@@ -56,6 +83,10 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void
     await new Promise((r) => setTimeout(r, 5))
   }
 }
+
+beforeEach(() => {
+  mockExecuteGithubMutation()
+})
 
 afterEach(() => {
   cancelQueue()

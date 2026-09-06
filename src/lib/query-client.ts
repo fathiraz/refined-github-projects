@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type MutationOptions } from '@tanstack/react-query'
 import { GithubError } from '@/lib/errors'
 import { sendMessage } from '@/lib/messages'
 
@@ -34,3 +34,20 @@ export const queryClient = new QueryClient({
     mutations: { retry: shouldRetry, retryDelay: retryDelayMs },
   },
 })
+
+/** Run a write through the mutation cache so retry / Retry-After live with queries. */
+export function executeGithubMutation<
+  TVariables,
+>(
+  options: MutationOptions<unknown, Error, TVariables>,
+  variables: TVariables,
+): Promise<unknown> {
+  return queryClient
+    .getMutationCache()
+    .build(queryClient, {
+      retry: shouldRetry,
+      retryDelay: retryDelayMs,
+      ...options,
+    })
+    .execute(variables)
+}

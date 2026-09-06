@@ -1,7 +1,7 @@
 import { AsyncQueuer } from '@tanstack/pacer'
 import { useSyncExternalStore } from 'react'
 import { UPDATE_ITEM_FIELD } from '@/lib/github'
-import { request, retryDelayMs, shouldRetry } from '@/lib/query-client'
+import { executeGithubMutation, request, retryDelayMs } from '@/lib/query-client'
 
 export interface WriteTask {
   projectId: string
@@ -110,37 +110,30 @@ export function errorLog(failures: readonly QueueFailure[]): string {
   return failures.map((f) => `${f.task.label}\t${f.message}`).join('\n')
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 const queuer = new AsyncQueuer<QueuedTask>(
   async (task) => {
     if (task.gen !== generation) return
     set({ current: task.label })
 
-    // Writes call `request` directly, so TanStack Query's retry never covers
-    // them. Same policy, applied here — `attempt` starts at 1 to match the
-    // read path's 1-based `failureCount` — and the wait is published so the
-    // card can count it down.
-    for (let attempt = 1; ; attempt++) {
-      if (task.gen !== generation) return
-      try {
-        await request(UPDATE_ITEM_FIELD, {
-          project: task.projectId,
-          item: task.itemId,
-          field: task.fieldId,
-          value: task.value,
-        })
-        set({ pausedUntil: null })
-        return
-      } catch (error) {
-        if (!shouldRetry(attempt, error)) throw error
-        const wait = retryDelayMs(attempt, error)
-        set({ pausedUntil: Date.now() + wait })
-        await sleep(wait)
-        if (task.gen !== generation) return
-        set({ pausedUntil: null })
-      }
-    }
+    await executeGithubMutation(
+      {
+        mutationKey: ['updateItemField'],
+        mutationFn: (t: QueuedTask) =>
+          request(UPDATE_ITEM_FIELD, {
+            project: t.projectId,
+            item: t.itemId,
+            field: t.fieldId,
+            value: t.value,
+          }),
+        retryDelay: (failureCount, error) => {
+          const wait = retryDelayMs(failureCount, error)
+          if (task.gen === generation) set({ pausedUntil: Date.now() + wait, current: task.label })
+          return wait
+        },
+      },
+      task,
+    )
+    if (task.gen === generation) set({ pausedUntil: null })
   },
   {
     // AGENTS.md §1 — never parallel, never faster than 500ms.
