@@ -101,9 +101,11 @@ const queuer = new AsyncQueuer<QueuedTask>(
     set({ current: task.label })
 
     // Writes call `request` directly, so TanStack Query's retry never covers
-    // them. Same policy, applied here, and the wait is published so the card
-    // can count it down.
-    for (let attempt = 0; ; attempt++) {
+    // them. Same policy, applied here — `attempt` starts at 1 to match the
+    // read path's 1-based `failureCount` — and the wait is published so the
+    // card can count it down.
+    for (let attempt = 1; ; attempt++) {
+      if (task.gen !== generation) return
       try {
         await request(UPDATE_ITEM_FIELD, {
           project: task.projectId,
@@ -118,6 +120,7 @@ const queuer = new AsyncQueuer<QueuedTask>(
         const wait = retryDelayMs(attempt, error)
         set({ pausedUntil: Date.now() + wait })
         await sleep(wait)
+        if (task.gen !== generation) return
         set({ pausedUntil: null })
       }
     }
@@ -143,6 +146,7 @@ const queuer = new AsyncQueuer<QueuedTask>(
 
 export function enqueueWrites(tasks: WriteTask[]): void {
   if (tasks.length === 0) return
+  if (!state.running) set({ ...IDLE })
   set({ total: state.total + tasks.length, running: true })
   for (const task of tasks) queuer.addItem({ ...task, gen: generation })
 }
