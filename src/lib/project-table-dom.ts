@@ -114,3 +114,32 @@ export function rowTitles(): Map<string, string> {
   }
   return out
 }
+
+/** GitHub renders the item's state as an octicon inside the title cell. Pin and
+ *  lock state are nowhere in the row markup, so the Mark step pairs those verbs
+ *  instead of counting them. A selected id with no row on screen — virtualised
+ *  away — is unknown, not open. */
+const CLOSED_ICONS =
+  '.octicon-issue-closed, .octicon-issue-closed-completed, .octicon-skip, .octicon-git-merge'
+const OPEN_ICONS = '.octicon-issue-opened, .octicon-git-pull-request, .octicon-issue-draft'
+
+export function issueStates(ids: ReadonlySet<string>): {
+  open: number
+  closed: number
+  unknown: number
+} {
+  let open = 0
+  let closed = 0
+  const counted = new Set<string>()
+
+  for (const row of projectRows()) {
+    const id = itemIdOf(row)
+    if (id === null || !ids.has(id) || counted.has(id)) continue
+    if (row.querySelector(CLOSED_ICONS)) closed++
+    else if (row.querySelector(OPEN_ICONS)) open++
+    else continue
+    counted.add(id)
+  }
+
+  return { open, closed, unknown: ids.size - open - closed }
+}

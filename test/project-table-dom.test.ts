@@ -7,6 +7,7 @@ import {
   headerGutterCell,
   headerRow,
   isGroupHeaderRow,
+  issueStates,
   itemIdOf,
   rowGutterCell,
   tableRoot,
@@ -139,4 +140,18 @@ test('rowTitles maps the issue number to the item title', () => {
 test('rowTitles skips a row with no linked issue', () => {
   document.body.innerHTML = `<div role="row"><div role="gridcell">draft</div></div>`
   expect(rowTitles().size).toBe(0)
+})
+
+test('reads open and closed off the row status icon, and admits what it cannot see', () => {
+  document.body.innerHTML = `
+    <div role="row"><div role="gridcell">
+      <a href="/o/r/issues/1"><svg class="octicon octicon-issue-opened"></svg>one</a>
+    </div></div>
+    <div role="row"><div role="gridcell">
+      <a href="/o/r/issues/2"><svg class="octicon octicon-issue-closed"></svg>two</a>
+    </div></div>
+    <div role="row"><div role="gridcell"><a href="/o/r/issues/3">three</a></div></div>`
+
+  // 4 is selected but not rendered — virtualised away, so it is unknown too.
+  expect(issueStates(new Set(['1', '2', '3', '4']))).toEqual({ open: 1, closed: 1, unknown: 2 })
 })
