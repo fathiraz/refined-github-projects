@@ -8,6 +8,7 @@ import {
   retryDelayMs,
   shouldRetry,
 } from '@/lib/query-client'
+import { UPDATE_ITEM_FIELD } from '@/lib/github'
 import { cancelQueue, enqueueWrites, queuePhase, type QueueState, useQueueState } from '@/lib/write-queue'
 
 vi.mock('@/lib/query-client', () => ({
@@ -100,13 +101,13 @@ afterEach(() => {
 test('a run started after a previous one settled does not accumulate its counts', async () => {
   vi.mocked(request).mockResolvedValue(undefined as never)
 
-  enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+  enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
   await waitFor(() => queuePhase(currentState()) === 'done')
   expect(currentState()).toMatchObject({ total: 1, done: 1, failed: 0, failures: [] })
 
   enqueueWrites([
-    { projectId: 'P', itemId: 'I2', fieldId: 'F', value: {}, label: 'two' },
-    { projectId: 'P', itemId: 'I3', fieldId: 'F', value: {}, label: 'three' },
+    { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I2', field: 'F', value: {} }, label: 'two' },
+    { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I3', field: 'F', value: {} }, label: 'three' },
   ])
   await waitFor(() => queuePhase(currentState()) === 'done')
 
@@ -123,7 +124,7 @@ test('cancelling during a retry wait resets state immediately and the orphaned r
   vi.mocked(shouldRetry).mockReturnValue(true)
   vi.mocked(retryDelayMs).mockReturnValue(50)
 
-  enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+  enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
 
   // Let the first attempt fail so the task is sitting inside its retry `sleep`.
   await waitFor(() => calls === 1)
@@ -141,7 +142,7 @@ test('cancelling during a retry wait resets state immediately and the orphaned r
 
   // A fresh run right after must be untouched by the cancelled one.
   vi.mocked(request).mockResolvedValue(undefined as never)
-  enqueueWrites([{ projectId: 'P', itemId: 'I2', fieldId: 'F', value: {}, label: 'two' }])
+  enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I2', field: 'F', value: {} }, label: 'two' }])
   await waitFor(() => queuePhase(currentState()) === 'done')
   expect(currentState()).toMatchObject({ total: 1, done: 1, failed: 0, failures: [] })
 })
@@ -150,7 +151,7 @@ test('a clean run clears its own card once the dismiss window closes', async () 
   vi.useFakeTimers()
   try {
     vi.mocked(request).mockResolvedValue(undefined as never)
-    enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
 
     // The task settles near-instantly (the mock resolves on the next
     // microtask), so the 5s dismiss window starts counting from here.
@@ -173,13 +174,13 @@ test("a run started inside the dismiss window survives the previous run's timer"
   vi.useFakeTimers()
   try {
     vi.mocked(request).mockResolvedValue(undefined as never)
-    enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
     await vi.advanceTimersByTimeAsync(1_000)
     expect(queuePhase(currentState())).toBe('done')
 
     // Second bulk edit, one second into the first run's 5s window.
     await vi.advanceTimersByTimeAsync(1_000)
-    enqueueWrites([{ projectId: 'P', itemId: 'I2', fieldId: 'F', value: {}, label: 'two' }])
+    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I2', field: 'F', value: {} }, label: 'two' }])
 
     // The first run's dismiss would fire in here. Left pending it calls
     // `cancelQueue`, which bumps the generation and discards this run's
@@ -197,7 +198,7 @@ test('a run with failures keeps its card so the failure list stays reachable', a
   try {
     vi.mocked(request).mockRejectedValue(new Error('403 Forbidden'))
     vi.mocked(shouldRetry).mockReturnValue(false)
-    enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
 
     await vi.advanceTimersByTimeAsync(1_000)
     expect(queuePhase(currentState())).toBe('partial')
@@ -210,4 +211,24 @@ test('a run with failures keeps its card so the failure list stays reachable', a
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('a run names itself so a rename card does not read "Bulk update"', async () => {
+  vi.mocked(request).mockResolvedValue(undefined as never)
+
+  enqueueWrites(
+    [{ query: 'mutation A { a }', variables: { id: 'X' }, label: 'one' }],
+    { title: 'Rename', verb: 'Renaming' },
+  )
+  await waitFor(() => queuePhase(currentState()) === 'done')
+
+  expect(vi.mocked(request)).toHaveBeenCalledWith('mutation A { a }', { id: 'X' })
+  expect(currentState()).toMatchObject({ title: 'Rename', verb: 'Renaming' })
+})
+
+test('an unnamed run falls back to the field-edit wording', async () => {
+  vi.mocked(request).mockResolvedValue(undefined as never)
+  enqueueWrites([{ query: 'mutation A { a }', variables: {}, label: 'one' }])
+  await waitFor(() => queuePhase(currentState()) === 'done')
+  expect(currentState()).toMatchObject({ title: 'Bulk update', verb: 'Updating' })
 })

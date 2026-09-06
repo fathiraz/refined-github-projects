@@ -37,7 +37,7 @@ export function QueueToast() {
         {live ? <span className="rgp-queue-spinner" /> : null}
         {phase === 'partial' ? <AlertIcon size={13} /> : null}
         {phase === 'done' ? <CheckCircleIcon size={13} /> : null}
-        <span className="rgp-queue-title">Bulk update · {s.total} items</span>
+        <span className="rgp-queue-title">{s.title} · {s.total} items</span>
         <span className="rgp-queue-count">
           {settled}/{s.total}
         </span>
@@ -61,7 +61,7 @@ export function QueueToast() {
       {phase === 'running' ? (
         <p className="rgp-queue-status">
           <span className="rgp-queue-pulse" />
-          Updating item {Math.min(settled + 1, s.total)} of {s.total}…
+          {s.verb} item {Math.min(settled + 1, s.total)} of {s.total}…
           {s.current ? ` (${s.current})` : ''}
         </p>
       ) : null}
@@ -83,8 +83,8 @@ export function QueueToast() {
           {open ? (
             <>
               <ul className="rgp-queue-failures">
-                {s.failures.map((f) => (
-                  <li key={`${f.task.itemId}:${f.task.fieldId}`}>
+                {s.failures.map((f, i) => (
+                  <li key={i}>
                     <span>{f.task.label}</span>
                     <span className="rgp-queue-error">{f.message}</span>
                   </li>

@@ -1,15 +1,19 @@
 import { AsyncQueuer } from '@tanstack/pacer'
 import { useSyncExternalStore } from 'react'
-import { UPDATE_ITEM_FIELD } from '@/lib/github'
 import { executeGithubMutation, request, retryDelayMs } from '@/lib/query-client'
 
 export interface WriteTask {
-  projectId: string
-  itemId: string
-  fieldId: string
-  value: Record<string, unknown>
+  query: string
+  variables: Record<string, unknown>
   /** Item title — the queue card names it in the status line and on failure. */
   label: string
+}
+
+/** How the card describes the run. Field edits keep the old wording; rename,
+ *  reorder and the mark verbs each name themselves. */
+export interface QueueRun {
+  title: string
+  verb: string
 }
 
 /** The run a task belongs to. A cancelled run's results stop counting. */
@@ -23,6 +27,8 @@ export interface QueueFailure {
 }
 
 export interface QueueState {
+  title: string
+  verb: string
   total: number
   done: number
   failed: number
@@ -36,7 +42,10 @@ export interface QueueState {
 
 export type QueuePhase = 'idle' | 'running' | 'paused' | 'partial' | 'done'
 
+const FIELD_EDIT: QueueRun = { title: 'Bulk update', verb: 'Updating' }
+
 const IDLE: QueueState = {
+  ...FIELD_EDIT,
   total: 0,
   done: 0,
   failed: 0,
@@ -117,14 +126,8 @@ const queuer = new AsyncQueuer<QueuedTask>(
 
     await executeGithubMutation(
       {
-        mutationKey: ['updateItemField'],
-        mutationFn: (t: QueuedTask) =>
-          request(UPDATE_ITEM_FIELD, {
-            project: t.projectId,
-            item: t.itemId,
-            field: t.fieldId,
-            value: t.value,
-          }),
+        mutationKey: ['writeTask'],
+        mutationFn: (t: QueuedTask) => request(t.query, t.variables),
         retryDelay: (failureCount, error) => {
           const wait = retryDelayMs(failureCount, error)
           if (task.gen === generation) set({ pausedUntil: Date.now() + wait, current: task.label })
@@ -154,12 +157,12 @@ const queuer = new AsyncQueuer<QueuedTask>(
   },
 )
 
-export function enqueueWrites(tasks: WriteTask[]): void {
+export function enqueueWrites(tasks: WriteTask[], run: QueueRun = FIELD_EDIT): void {
   if (tasks.length === 0) return
   // A dismiss still pending from the last run would fire mid-edit and take
   // this one's results with it.
   clearDismiss()
-  if (!state.running) set({ ...IDLE })
+  if (!state.running) set({ ...IDLE, ...run })
   set({ total: state.total + tasks.length, running: true })
   for (const task of tasks) queuer.addItem({ ...task, gen: generation })
 }
@@ -176,9 +179,10 @@ export function cancelQueue(): void {
   set({ ...IDLE })
 }
 
-/** Re-send only the ids that failed. */
+/** Re-send only the ids that failed, under the same run's name. */
 export function retryFailed(): void {
+  const { title, verb } = state
   const tasks = state.failures.map((f) => f.task)
   cancelQueue()
-  enqueueWrites(tasks)
+  enqueueWrites(tasks, { title, verb })
 }
