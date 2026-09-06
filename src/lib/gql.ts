@@ -1,9 +1,16 @@
+import ky from 'ky'
 import { GithubError, classifyHttpError } from '@/lib/errors'
 import type { GqlResult, SerializedGithubError } from '@/lib/messages'
 import { patStorage } from '@/lib/storage'
 
-const ENDPOINT = 'https://api.github.com/graphql'
 const TIMEOUT_MS = 30_000
+
+const api = ky.create({
+  prefix: 'https://api.github.com',
+  timeout: TIMEOUT_MS,
+  // Classify ourselves — keep Retry-After / rate-limit headers readable.
+  throwHttpErrors: false,
+})
 
 interface GraphQLBody {
   data?: unknown
@@ -34,15 +41,12 @@ export async function githubFetch(
 
   let res: Response
   try {
-    res = await fetch(ENDPOINT, {
-      method: 'POST',
+    res = await api.post('graphql', {
+      json: { query, variables },
       headers: {
         Authorization: `Bearer ${pat ?? ''}`,
-        'Content-Type': 'application/json',
         'GitHub-Feature-Request': 'ProjectV2',
       },
-      body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch (cause) {
     return { ok: false, error: serialize(new GithubError({ _tag: 'GithubNetworkError', cause })) }
