@@ -1,0 +1,30 @@
+src/ui/mark-step.tsx
+  s_1c7146661b5e5f::t_78911bdf0ea3e4 1-144
+src/entries/content/style.css
+  s_1c7146661b5e5f::t_0413812e4ea8be 312-333
+src/ui/palette.tsx
+  s_1c7146661b5e5f::t_67c07a26157c6f 99
+  s_1c7146661b5e5f::t_5314fa3de14172 256-257,266-269
+  s_1c7146661b5e5f::t_e3121f5b28efe7 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "0c4a19c05ca6e51a1b53981ff28ab0636a3db20f",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1c7146661b5e5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b1319fa-4505-4415-9c6e-fd41897f0323",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
