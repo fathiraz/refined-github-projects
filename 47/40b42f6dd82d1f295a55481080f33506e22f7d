@@ -1,0 +1,31 @@
+test/project-table-dom.test.ts
+  s_eb560aab8eee2f::t_19fa179159d35b 144-157
+  s_eb560aab8eee2f::t_8b0320041a3fc0 10
+test/mark-verbs.test.ts
+  s_eb560aab8eee2f::t_73483845d6004a 1-33
+src/lib/project-table-dom.ts
+  s_eb560aab8eee2f::t_2ca2b6d1618a72 117-145
+src/lib/mark-verbs.ts
+  s_eb560aab8eee2f::t_f6a67436ec0e6b 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "4740b42f6dd82d1f295a55481080f33506e22f7d",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_eb560aab8eee2f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a47aa359-ce10-4a9e-9271-036a8db1876d",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
