@@ -1,0 +1,18 @@
+src/lib/query-client.ts
+  h_4149ee38f70c87 1,37-53
+src/lib/write-queue.ts
+  h_4149ee38f70c87 4,118-136
+test/write-queue.test.ts
+  h_4149ee38f70c87 3,5-10,17,20-40,87-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "2a42a7431a48eba2df1f4189482d802f1b2b48ff",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
