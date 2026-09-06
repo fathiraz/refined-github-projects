@@ -3,25 +3,32 @@ import { Button } from '@primer/react'
 import { useEffect, useState } from 'react'
 import { cancelQueue, errorLog, queuePhase, retryFailed, useQueueState } from '@/lib/write-queue'
 
+// A fresh pause window needs a fresh countdown right on its first paint, not
+// up to 1s later once the interval below first fires. Keying this component
+// on `pausedUntil` at the call site remounts it per window, so the lazy
+// `useState` initializer — allowed to read the clock, unlike render or effect
+// bodies — is what seeds `now` correctly instead of a synchronous effect set.
+function PausedCountdown({ pausedUntil }: { pausedUntil: number }) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  const seconds = Math.max(0, Math.ceil((pausedUntil - now) / 1000))
+  return <p className="rgp-queue-callout">Rate limited — retrying in {seconds}s</p>
+}
+
 export function QueueToast() {
   const s = useQueueState()
   const [open, setOpen] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
   const phase = queuePhase(s)
-
-  // The countdown is the only thing that changes while we sit out a rate limit,
-  // so it drives its own repaint rather than the store re-broadcasting.
-  useEffect(() => {
-    if (s.pausedUntil === null) return
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [s.pausedUntil])
 
   if (phase === 'idle') return null
 
   const settled = s.done + s.failed
   const pct = Math.round((settled / s.total) * 100)
-  const seconds = s.pausedUntil ? Math.max(0, Math.ceil((s.pausedUntil - now) / 1000)) : 0
   const live = phase === 'running' || phase === 'paused'
 
   return (
@@ -59,8 +66,8 @@ export function QueueToast() {
         </p>
       ) : null}
 
-      {phase === 'paused' ? (
-        <p className="rgp-queue-callout">Rate limited — retrying in {seconds}s</p>
+      {phase === 'paused' && s.pausedUntil !== null ? (
+        <PausedCountdown key={s.pausedUntil} pausedUntil={s.pausedUntil} />
       ) : null}
 
       {phase === 'partial' ? (
