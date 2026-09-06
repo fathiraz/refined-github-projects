@@ -331,6 +331,114 @@ label.rgp-palette-field {
   padding: 4px 12px 8px;
 }
 
+/* 2e — Rename's tab row. Plain buttons, not UnderlineNav — see AGENTS.md task
+   9 notes; a five-item control inside a small palette panel doesn't need that
+   component's page-level nav machinery. */
+.rgp-rename-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid var(--borderColor-default);
+}
+
+.rgp-rename-tab {
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--fgColor-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rgp-rename-tab[aria-selected='true'] {
+  color: var(--fgColor-default);
+  border-bottom-color: var(--borderColor-accent-emphasis);
+  font-weight: 600;
+}
+
+.rgp-rename-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.rgp-rename-checks {
+  display: flex;
+  gap: 16px;
+  padding: 4px 12px;
+}
+
+.rgp-rename-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+
+.rgp-rename-token {
+  padding: 3px 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fgColor-muted);
+  font: 500 11px var(--fontStack-monospace, ui-monospace);
+  cursor: pointer;
+}
+
+.rgp-rename-token:hover {
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-default);
+}
+
+.rgp-rename-preview {
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.rgp-rename-preview-head {
+  padding: 8px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fgColor-muted);
+}
+
+.rgp-rename-preview-list {
+  max-height: 160px;
+  overflow: auto;
+  padding: 0 12px 8px;
+}
+
+.rgp-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+/* Unchanged rows stay visible, just dimmed, rather than being hidden. */
+.rgp-rename-noop {
+  opacity: 0.55;
+}
+
+.rgp-rename-old,
+.rgp-rename-new {
+  flex: 1 1 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rgp-rename-arrow {
+  flex: 0 0 auto;
+  color: var(--fgColor-muted);
+}
+
 /* 2h — live queue. Bottom-right, capped so it never overhangs a narrow window. */
 .rgp-queue {
   position: fixed;
