@@ -1,18 +1,19 @@
 import { Button } from '@primer/react'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useQuery } from '@tanstack/react-query'
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Chip,
+  type Step,
+  chipOfOption,
   chipValue,
   diffLine,
-  filterSuggestions,
-  isSettable,
-  type Suggestion,
-  suggestionsOf,
+  filterFields,
+  filterOptions,
+  isTyped,
 } from '@/lib/command-bar'
 import { fieldCollection, persistFields } from '@/lib/field-cache'
-import { fetchProjectFields, type ProjectField } from '@/lib/github'
+import { UPDATE_ITEM_FIELD, fetchProject, type ProjectField } from '@/lib/github'
 import {
   contextFromUrl,
   groupHeaderRows,
@@ -20,25 +21,26 @@ import {
   groupLabel,
   itemIdOf,
   projectRows,
-  rowTitles,
 } from '@/lib/project-table-dom'
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
+import { ACTIONS, PALETTE_ID, Palette, optionDomId } from '@/ui/palette'
 
-const PALETTE_ID = 'rgp-bar-listbox'
-
-/** Same key each option's `<button>` already renders with, so `aria-activedescendant`
- *  and the option's own `id` always agree on which DOM node is "active". */
-function optionDomId(s: Suggestion): string {
-  return `rgp-bar-option-${s.fieldId}:${s.optionId ?? 'none'}`
-}
+/** The bar's own view of "whichever step's rows are on screen" — mirrors
+ *  Palette's root/field-options render exactly (same filters, same order),
+ *  so the arrow keys track the same list the mouse does, keyed the same way
+ *  `optionDomId` is. */
+type Row =
+  | { key: string; kind: 'field'; field: ProjectField }
+  | { key: string; kind: 'action'; action: (typeof ACTIONS)[number] }
+  | { key: string; kind: 'option'; field: ProjectField; option: { id: string; name: string } }
 
 export function SelectionBar() {
   const selected = useSelection()
   const [chips, setChips] = useState<Chip[]>([])
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState(false)
+  const [step, setStep] = useState<Step | null>(null)
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const ctx = contextFromUrl(location.href)
@@ -47,7 +49,7 @@ export function SelectionBar() {
     queryKey: ['fields', ctx?.login, ctx?.number],
     enabled: ctx !== null,
     queryFn: async () => {
-      const res = await fetchProjectFields(ctx!.login, ctx!.number, ctx!.isOrg)
+      const res = await fetchProject(ctx!.login, ctx!.number, ctx!.isOrg)
       await persistFields(res.fields)
       return res
     },
@@ -63,58 +65,99 @@ export function SelectionBar() {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return
       e.preventDefault()
       inputRef.current?.focus()
-      setOpen(true)
+      setStep((s) => s ?? { kind: 'root' })
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [selected.size])
 
+  // A step change invalidates whatever was typed for the step it left, and
+  // hands focus back to the bar's own input — except into a typed field,
+  // whose own `<TextInput autoFocus>` should keep it.
+  useEffect(() => {
+    setQuery('')
+    setActive(0)
+    if (step && !(step.kind === 'field' && isTyped(step.field))) inputRef.current?.focus()
+  }, [step])
+
+  const items = data?.items ?? []
+  const byNumber = useMemo(() => new Map(items.map((i) => [String(i.number), i])), [items])
+
   if (selected.size === 0) return null
 
   const fields: ProjectField[] = data?.fields ?? cached ?? []
-  const matches = filterSuggestions(suggestionsOf(fields), query, chips)
 
-  function commit(s: Suggestion) {
-    if (!isSettable(s)) return
-    setChips([...chips, s])
-    setQuery('')
-    setActive(0)
-    inputRef.current?.focus()
+  function rowsFor(s: Step): Row[] {
+    if (s.kind === 'root') {
+      const fieldRows: Row[] = filterFields(fields, query, chips).map((field) => ({
+        key: field.id,
+        kind: 'field',
+        field,
+      }))
+      const actionRows: Row[] = ACTIONS.filter((a) =>
+        a.label.toLowerCase().includes(query.toLowerCase()),
+      ).map((action) => ({ key: action.kind, kind: 'action', action }))
+      return [...fieldRows, ...actionRows]
+    }
+    if (s.kind === 'field' && !isTyped(s.field)) {
+      return filterOptions(s.field.options, query).map((option) => ({
+        key: option.id,
+        kind: 'option',
+        field: s.field,
+        option,
+      }))
+    }
+    return []
+  }
+
+  const rows = step ? rowsFor(step) : []
+
+  function addChip(chip: Chip) {
+    setChips((prev) => [...prev, chip])
+  }
+
+  function commit(row: Row) {
+    if (row.kind === 'field') setStep({ kind: 'field', field: row.field })
+    else if (row.kind === 'action') setStep({ kind: row.action.kind })
+    else {
+      addChip(chipOfOption(row.field, row.option))
+      setStep({ kind: 'root' })
+    }
   }
 
   function apply() {
     if (!data || chips.length === 0) return
-    const titles = rowTitles()
     enqueueWrites(
-      [...selected].flatMap((issueNumber) => {
-        const itemId = data.itemIds.get(Number(issueNumber))
-        if (!itemId) return []
+      [...selected].flatMap((n) => {
+        const item = byNumber.get(n)
+        if (!item) return []
         return chips.map((c) => ({
-          projectId: data.projectId,
-          itemId,
-          fieldId: c.fieldId,
-          value: chipValue(c),
-          label: titles.get(issueNumber) ?? `#${issueNumber}`,
+          query: UPDATE_ITEM_FIELD,
+          variables: { project: data.projectId, item: item.itemId, field: c.fieldId, value: chipValue(c) },
+          label: item.title,
         }))
       }),
     )
     setChips([])
     setQuery('')
-    setOpen(false)
+    setStep(null)
     selection.clear()
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setOpen(true)
-      setActive(Math.min(active + 1, matches.length - 1))
+      if (!step) {
+        setStep({ kind: 'root' })
+        return
+      }
+      setActive((a) => Math.min(a + 1, rows.length - 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActive(Math.max(active - 1, 0))
+      setActive((a) => Math.max(a - 1, 0))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (open && matches[active]) commit(matches[active])
+      if (step && rows[active]) commit(rows[active])
       else apply()
     } else if (e.key === 'Backspace' && query === '' && chips.length > 0) {
       setChips(chips.slice(0, -1))
@@ -122,7 +165,8 @@ export function SelectionBar() {
       // Esc closes the palette before it gives up the selection — losing 40
       // ticked rows to a stray keypress is the worse failure.
       e.preventDefault()
-      if (open && matches.length > 0) setOpen(false)
+      if (step && step.kind !== 'root') setStep({ kind: 'root' })
+      else if (step) setStep(null)
       else selection.clear()
     }
   }
@@ -131,35 +175,27 @@ export function SelectionBar() {
   const loadedIds = projectRows()
     .map(itemIdOf)
     .filter((id): id is string => id !== null)
-  const projectIds = data ? [...data.itemIds.keys()].map(String) : []
+  const projectIds = items.map((i) => String(i.number))
   const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
 
   return (
     <div className="rgp-bar">
-      {open && matches.length > 0 ? (
-        <div id={PALETTE_ID} className="rgp-bar-palette" role="listbox" aria-label="Project fields">
-          <div className="rgp-bar-heading">{query ? `${matches.length} matches` : 'Set a field'}</div>
-          {matches.map((s, i) => (
-            <button
-              key={`${s.fieldId}:${s.optionId ?? 'none'}`}
-              id={optionDomId(s)}
-              type="button"
-              role="option"
-              aria-selected={i === active}
-              aria-disabled={s.optionId === null}
-              tabIndex={-1}
-              className="rgp-bar-option"
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => commit(s)}
-            >
-              <span>{s.optionName ?? s.fieldName}</span>
-              <span className="rgp-bar-option-hint">
-                {s.optionId === null ? 'not editable yet' : s.fieldName}
-              </span>
-            </button>
-          ))}
-        </div>
+      {step ? (
+        <Palette
+          step={step}
+          setStep={setStep}
+          query={query}
+          setQuery={setQuery}
+          fields={fields}
+          items={items}
+          projectId={data?.projectId}
+          selected={selected}
+          chips={chips}
+          addChip={addChip}
+          close={() => setStep(null)}
+          active={active}
+          setActive={setActive}
+        />
       ) : null}
 
       <div className="rgp-bar-row">
@@ -171,7 +207,7 @@ export function SelectionBar() {
           {chips.map((c) => (
             <span key={c.fieldId} className="rgp-chip">
               <span className="rgp-chip-field">{c.fieldName}</span>
-              <span>{c.optionName}</span>
+              <span>{c.display}</span>
               <button
                 type="button"
                 className="rgp-chip-x"
@@ -189,23 +225,33 @@ export function SelectionBar() {
             value={query}
             role="combobox"
             aria-label="Add a field"
-            aria-expanded={open}
+            aria-expanded={step !== null}
             aria-controls={PALETTE_ID}
-            aria-activedescendant={
-              open && matches[active] ? optionDomId(matches[active]) : undefined
-            }
+            aria-activedescendant={step && rows[active] ? optionDomId(rows[active].key) : undefined}
             placeholder={
               chips.length === 0 ? 'Type a field or value, or press ⌘K' : 'Add another field'
             }
             onChange={(e) => {
               setQuery(e.target.value)
-              setOpen(true)
+              setStep((s) => s ?? { kind: 'root' })
               setActive(0)
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => setStep((s) => s ?? { kind: 'root' })}
             onKeyDown={onKeyDown}
           />
         </div>
+
+        <Button size="small" onClick={() => setStep({ kind: 'mark' })}>
+          Mark ▾
+        </Button>
+        <Button
+          size="small"
+          variant="invisible"
+          aria-label="More actions"
+          onClick={() => setStep({ kind: 'root' })}
+        >
+          …
+        </Button>
 
         <kbd className="rgp-kbd">⌘K</kbd>
         <kbd className="rgp-kbd">Esc</kbd>

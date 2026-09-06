@@ -191,23 +191,64 @@
   white-space: nowrap;
 }
 
-/* Opens upward: the bar already sits on the bottom edge, so a downward panel
-   would render off-screen. */
-.rgp-bar-palette {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 8px);
+/* The palette sits in normal flow as `.rgp-bar`'s first child — that box is
+   pinned to the viewport bottom, so stacking the panel above the input row
+   (rather than `position: absolute`) is what grows it upward as steps drill
+   in, with no overlap math to keep in sync. */
+.rgp-palette {
+  width: var(--rgp-palette-w, 660px);
+  max-width: calc(100vw - 36px);
+  margin-bottom: 8px;
+  background: var(--overlay-bgColor, var(--bgColor-default));
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium, 6px);
+  overflow: hidden;
+  transform-origin: bottom left;
+  animation: rgp-palette-in 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.rgp-palette-field { --rgp-palette-w: 400px; }
+.rgp-palette-rename { --rgp-palette-w: 420px; }
+.rgp-palette-reorder,
+.rgp-palette-target { --rgp-palette-w: 380px; }
+.rgp-palette-mark,
+.rgp-palette-lock { --rgp-palette-w: 290px; }
+
+@keyframes rgp-palette-in {
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.rgp-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borderColor-default);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rgp-palette-back {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fgColor-muted);
+  cursor: pointer;
+}
+
+.rgp-palette-back:hover {
+  color: var(--fgColor-default);
+}
+
+.rgp-palette-list {
   max-height: 236px;
   overflow: auto;
   padding: 6px;
-  border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
-  background: var(--overlay-bgColor, var(--bgColor-default));
-  animation: rgp-in 160ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.rgp-bar-heading {
+.rgp-palette-group {
   padding: 4px 6px;
   font-size: 11px;
   font-weight: 600;
@@ -216,45 +257,56 @@
   color: var(--fgColor-muted);
 }
 
-.rgp-bar-option {
+.rgp-palette-row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 6px 12px; border: 0; background: transparent; cursor: pointer;
+  color: var(--fgColor-default); font: inherit; text-align: left;
+  transition: background-color 120ms ease-out;
+}
+.rgp-palette-row[aria-selected='true'],
+.rgp-palette-row:hover { background: var(--bgColor-neutral-muted); }
+.rgp-palette-chevron { margin-left: auto; color: var(--fgColor-muted); }
+
+.rgp-palette-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--fgColor-muted);
+}
+
+.rgp-palette-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rgp-palette-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bgColor-neutral-emphasis);
+}
+
+/* The label wrapping the value input on the typed-field step. Note this is
+   tag-qualified: the outer panel also carries the `.rgp-palette-field`
+   *modifier* class above (it sets `--rgp-palette-w`), and `label.` keeps this
+   layout rule from also landing on that `div`. */
+label.rgp-palette-field {
   display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fgColor-default);
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
   font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.rgp-bar-option[aria-selected='true'] {
-  background: var(--bgColor-neutral-muted);
-}
-
-.rgp-bar-option[aria-disabled='true'] {
-  color: var(--fgColor-muted);
-  cursor: default;
-}
-
-.rgp-bar-option-hint {
-  margin-left: auto;
-  font: 400 11px var(--fontStack-monospace, ui-monospace);
   color: var(--fgColor-muted);
 }
 
-@keyframes rgp-in {
-  from {
-    transform: translateY(6px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+.rgp-palette-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--borderColor-default);
 }
 
 /* 2h — live queue. Bottom-right, capped so it never overhangs a narrow window. */
@@ -470,10 +522,6 @@
     transition: none;
   }
 
-  .rgp-bar-palette {
-    animation: none;
-  }
-
   .rgp-queue-spinner {
     animation: none;
   }
@@ -482,4 +530,9 @@
     animation: none;
     opacity: 1;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rgp-palette { animation: none; }
+  .rgp-palette-row { transition: none; }
 }
