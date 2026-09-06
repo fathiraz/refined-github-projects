@@ -23,6 +23,7 @@ import {
 } from '@/lib/command-bar'
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { LockBody, markBody } from '@/ui/mark-step'
+import { reorderBody, targetBody } from '@/ui/reorder-step'
 import { RenameBody } from '@/ui/rename-step'
 
 /** Same id every row renders under, so `aria-activedescendant` on the bar's
@@ -254,8 +255,6 @@ export function Palette(props: PaletteProps) {
   const heading = step.kind === 'field' ? step.field.name : HEADINGS[step.kind]
   const back = step.kind === 'root' ? null : () => goTo(props, { kind: 'root' })
 
-  // Bodies for reorder/target land in this same switch — Task 10 adds them,
-  // this task also wires rename.
   function body(p: PaletteProps): ReactNode {
     switch (p.step.kind) {
       case 'root':
@@ -270,6 +269,10 @@ export function Palette(props: PaletteProps) {
         return <LockBody {...p} />
       case 'rename':
         return <RenameBody {...p} />
+      case 'reorder':
+        return reorderBody(p)
+      case 'target':
+        return targetBody(p, p.step)
       default:
         return null
     }

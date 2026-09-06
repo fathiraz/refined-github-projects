@@ -439,6 +439,43 @@ label.rgp-palette-field {
   color: var(--fgColor-muted);
 }
 
+/* 2f — reorder's root step: three static action rows, icon + title + a
+   one-line hint underneath, so the row needs top alignment instead of the
+   single-line rows' vertical centering. */
+.rgp-reorder-row {
+  align-items: flex-start;
+}
+.rgp-reorder-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+.rgp-reorder-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+.rgp-reorder-hint {
+  font-size: 11px;
+  color: var(--fgColor-muted);
+}
+
+/* 2f — reorder's Custom position step: Before/After toggle, then the search
+   box, then the candidate list (`.rgp-palette-list`/`.rgp-palette-row`, same
+   as the other pickers). */
+.rgp-target-toggle {
+  padding: 10px 12px 4px;
+}
+.rgp-target-search {
+  padding: 4px 12px 8px;
+}
+.rgp-target-scale {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
 /* 2h — live queue. Bottom-right, capped so it never overhangs a narrow window. */
 .rgp-queue {
   position: fixed;
