@@ -12,3 +12,7 @@ test('steps up through minutes, hours and days', () => {
   expect(relativeTime(NOW - 7_200_000, NOW)).toBe('2h ago')
   expect(relativeTime(NOW - 172_800_000, NOW)).toBe('2d ago')
 })
+
+test('survives a legacy stored record that has no checkedAt', () => {
+  expect(relativeTime(undefined as unknown as number, NOW)).toBe('just now')
+})

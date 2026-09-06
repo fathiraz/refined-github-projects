@@ -10,7 +10,10 @@ const UNITS: readonly [string, number][] = [
  *  `Intl.RelativeTimeFormat` equivalent renders "2 min. ago". */
 export function relativeTime(then: number, now: number = Date.now()): string {
   const elapsed = now - then
-  if (elapsed < 60_000) return 'just now'
+  // Negated rather than `elapsed < 60_000` so a NaN elapsed — a token record
+  // stored by an older build, before `checkedAt` existed — takes this branch
+  // instead of falling through to a `find` that matches nothing.
+  if (!(elapsed >= 60_000)) return 'just now'
   // Past the 60s cutoff the 'm' entry always matches, so the loop always
   // returns — no fallback needed after it.
   const [unit, ms] = UNITS.find(([, ms]) => elapsed >= ms)!
