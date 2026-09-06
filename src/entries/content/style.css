@@ -309,6 +309,28 @@ label.rgp-palette-field {
   border-top: 1px solid var(--borderColor-default);
 }
 
+/* 2g — mark's Lock step. The shell's own head bar already reads "Lock
+   conversations" (HEADINGS.lock); this heading restates it with the count. */
+.rgp-palette-lock-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rgp-palette-lock-warning {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-palette-lock-reasons {
+  padding: 4px 12px 8px;
+}
+
 /* 2h — live queue. Bottom-right, capped so it never overhangs a narrow window. */
 .rgp-queue {
   position: fixed;

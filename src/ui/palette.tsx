@@ -22,6 +22,7 @@ import {
   parseValue,
 } from '@/lib/command-bar'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { LockBody, markBody } from '@/ui/mark-step'
 
 /** Same id every row renders under, so `aria-activedescendant` on the bar's
  *  own input always agrees with whichever row is highlighted. Keyed on the
@@ -95,7 +96,7 @@ export interface PaletteProps {
  *  inline at the point of the transition instead of reacting to it after the
  *  fact. selection-bar.tsx defines its own equivalent for the transitions it
  *  triggers directly (Mark, …, Escape, Enter, Apply). */
-function goTo(props: PaletteProps, next: Step): void {
+export function goTo(props: PaletteProps, next: Step): void {
   props.setQuery('')
   props.setActive(0)
   props.setDraft('')
@@ -252,8 +253,8 @@ export function Palette(props: PaletteProps) {
   const heading = step.kind === 'field' ? step.field.name : HEADINGS[step.kind]
   const back = step.kind === 'root' ? null : () => goTo(props, { kind: 'root' })
 
-  // Bodies for mark/lock/rename/reorder/target land in this same switch —
-  // Tasks 8-10 add them, this task only wires root and field.
+  // Bodies for rename/reorder/target land in this same switch — Tasks 9-10
+  // add them, this task wires root, field, mark and lock.
   function body(p: PaletteProps): ReactNode {
     switch (p.step.kind) {
       case 'root':
@@ -262,6 +263,10 @@ export function Palette(props: PaletteProps) {
         return isTyped(p.step.field)
           ? typedFieldBody(p, p.step.field)
           : optionsFieldBody(p, p.step.field)
+      case 'mark':
+        return markBody(p)
+      case 'lock':
+        return <LockBody {...p} />
       default:
         return null
     }
