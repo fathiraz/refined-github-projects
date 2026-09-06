@@ -1,0 +1,26 @@
+test/rename-rules.test.ts
+  s_eb560aab8eee2f::t_4771afd56e5760 1-61
+src/lib/rename-rules.ts
+  s_eb560aab8eee2f::t_678d42fa3c8e94 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "e45cd6652b99fbd7dd23812af7ec815f1b490ea7",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_eb560aab8eee2f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a47aa359-ce10-4a9e-9271-036a8db1876d",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
