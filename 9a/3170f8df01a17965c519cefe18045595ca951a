@@ -1,0 +1,29 @@
+src/entries/content/style.css
+  s_1c7146661b5e5f::t_de43b207632ff9 334-441
+src/ui/rename-step.tsx
+  s_1c7146661b5e5f::t_00f60ab0ab6435 1-201
+src/ui/palette.tsx
+  s_1c7146661b5e5f::t_c67ff30b05651d 26
+  s_1c7146661b5e5f::t_425c01317e0c44 257-258,271-272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "9a3170f8df01a17965c519cefe18045595ca951a",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1c7146661b5e5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b1319fa-4505-4415-9c6e-fd41897f0323",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
