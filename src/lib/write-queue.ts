@@ -50,6 +50,17 @@ let state: QueueState = IDLE
 let generation = 0
 const listeners = new Set<() => void>()
 
+/** A clean run's card holds nothing the user can lose, so it clears itself.
+ *  Long enough to read "reload to see your changes" and reach the button. */
+const DISMISS_DONE_AFTER_MS = 5_000
+
+let dismissTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearDismiss(): void {
+  if (dismissTimer !== null) clearTimeout(dismissTimer)
+  dismissTimer = null
+}
+
 function set(patch: Partial<QueueState>): void {
   state = { ...state, ...patch }
   for (const fn of listeners) fn()
@@ -65,6 +76,11 @@ function settle(patch: Partial<QueueState>): void {
     current: running ? next.current : null,
     pausedUntil: running ? next.pausedUntil : null,
   })
+  // Only a clean run — `partial` waits for the user, because dismissing it
+  // discards the failure list, Retry Failed and Copy Error Log.
+  if (!running && next.failed === 0) {
+    dismissTimer = setTimeout(cancelQueue, DISMISS_DONE_AFTER_MS)
+  }
 }
 
 const queueStore = {
@@ -80,7 +96,8 @@ export function useQueueState(): QueueState {
 }
 
 /** Which card the user sees. `paused` outranks `running` because the wait is
- *  the thing they need to know about; `partial` never auto-dismisses. */
+ *  the thing they need to know about. A clean `done` clears itself after
+ *  `DISMISS_DONE_AFTER_MS`; `partial` never auto-dismisses. */
 export function queuePhase(s: QueueState): QueuePhase {
   if (s.total === 0) return 'idle'
   if (s.pausedUntil !== null) return 'paused'
@@ -146,6 +163,9 @@ const queuer = new AsyncQueuer<QueuedTask>(
 
 export function enqueueWrites(tasks: WriteTask[]): void {
   if (tasks.length === 0) return
+  // A dismiss still pending from the last run would fire mid-edit and take
+  // this one's results with it.
+  clearDismiss()
   if (!state.running) set({ ...IDLE })
   set({ total: state.total + tasks.length, running: true })
   for (const task of tasks) queuer.addItem({ ...task, gen: generation })
@@ -155,8 +175,11 @@ export function enqueueWrites(tasks: WriteTask[]): void {
  *  The mutation already on the wire still lands — GitHub has it — but bumping
  *  the generation stops its result counting against a run the user ended. */
 export function cancelQueue(): void {
+  clearDismiss()
   generation += 1
+  queuer.stop()
   queuer.clear()
+  queuer.start()
   set({ ...IDLE })
 }
 

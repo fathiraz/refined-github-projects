@@ -110,3 +110,69 @@ test('cancelling during a retry wait resets state immediately and the orphaned r
   await waitFor(() => queuePhase(currentState()) === 'done')
   expect(currentState()).toMatchObject({ total: 1, done: 1, failed: 0, failures: [] })
 })
+
+test('a clean run clears its own card once the dismiss window closes', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(request).mockResolvedValue(undefined as never)
+    enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+
+    // The task settles near-instantly (the mock resolves on the next
+    // microtask), so the 5s dismiss window starts counting from here.
+    await vi.advanceTimersByTimeAsync(100)
+    expect(queuePhase(currentState())).toBe('done')
+
+    // The user gets the whole window — long enough to read the line and
+    // reach Reload, so the card must still be there just under 5s.
+    await vi.advanceTimersByTimeAsync(4_400)
+    expect(queuePhase(currentState())).toBe('done')
+
+    await vi.advanceTimersByTimeAsync(600)
+    expect(queuePhase(currentState())).toBe('idle')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test("a run started inside the dismiss window survives the previous run's timer", async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(request).mockResolvedValue(undefined as never)
+    enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(queuePhase(currentState())).toBe('done')
+
+    // Second bulk edit, one second into the first run's 5s window.
+    await vi.advanceTimersByTimeAsync(1_000)
+    enqueueWrites([{ projectId: 'P', itemId: 'I2', fieldId: 'F', value: {}, label: 'two' }])
+
+    // The first run's dismiss would fire in here. Left pending it calls
+    // `cancelQueue`, which bumps the generation and discards this run's
+    // results — the card would vanish mid-edit.
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(queuePhase(currentState())).toBe('done')
+    expect(currentState()).toMatchObject({ total: 1, done: 1, failed: 0 })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a run with failures keeps its card so the failure list stays reachable', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(request).mockRejectedValue(new Error('403 Forbidden'))
+    vi.mocked(shouldRetry).mockReturnValue(false)
+    enqueueWrites([{ projectId: 'P', itemId: 'I1', fieldId: 'F', value: {}, label: 'one' }])
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(queuePhase(currentState())).toBe('partial')
+
+    // Dismissing this card discards `failures` — and with them Retry Failed
+    // and Copy Error Log — so it waits for the user, however long that is.
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(queuePhase(currentState())).toBe('partial')
+    expect(currentState().failures).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
