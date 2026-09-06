@@ -22,12 +22,16 @@ function mockExecuteGithubMutation(): void {
   vi.mocked(executeGithubMutation).mockImplementation(async (options, variables) => {
     for (let failureCount = 0; ; failureCount++) {
       try {
-        return await options.mutationFn!(variables)
+        return await options.mutationFn!(variables, undefined as never)
       } catch (error) {
         if (!vi.mocked(shouldRetry)(failureCount, error as Error)) throw error
-        const wait = options.retryDelay
-          ? options.retryDelay(failureCount, error as Error)
-          : vi.mocked(retryDelayMs)(failureCount, error as Error)
+        const delay = options.retryDelay
+        const wait =
+          typeof delay === 'function'
+            ? delay(failureCount, error as Error)
+            : typeof delay === 'number'
+              ? delay
+              : vi.mocked(retryDelayMs)(failureCount, error as Error)
         await new Promise((r) => setTimeout(r, wait))
         // Match the old worker: after a cancel bumps generation, do not re-hit GitHub.
         // The production path relies on onSuccess/onError gen guards; the mock stops
