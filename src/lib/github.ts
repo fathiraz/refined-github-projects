@@ -5,7 +5,7 @@ const FIELDS = `
   fields(first: 50) {
     nodes {
       ... on ProjectV2FieldCommon { id name dataType }
-      ... on ProjectV2SingleSelectField { options { id name } }
+      ... on ProjectV2SingleSelectField { options { id name color } }
       ... on ProjectV2IterationField {
         configuration { iterations { id title } }
       }
@@ -17,8 +17,8 @@ const FIELDS = `
       id
       content {
         __typename
-        ... on Issue { id number title }
-        ... on PullRequest { id number title }
+        ... on Issue { id number title repository { id nameWithOwner } }
+        ... on PullRequest { id number title repository { id nameWithOwner } }
       }
     }
   }`
@@ -87,11 +87,142 @@ export const UNLOCK_ISSUE = `
     }
   }`
 
+export const REPO_ASSIGNEES = `
+  query RgpRepoAssignees($owner: String!, $name: String!, $q: String!) {
+    repository(owner: $owner, name: $name) {
+      assignableUsers(first: 20, query: $q) { nodes { id login name } }
+    }
+  }`
+
+export const REPO_LABELS = `
+  query RgpRepoLabels($owner: String!, $name: String!, $q: String!) {
+    repository(owner: $owner, name: $name) {
+      labels(first: 20, query: $q) { nodes { id name color } }
+    }
+  }`
+
+export const REPO_ISSUE_TYPES = `
+  query RgpRepoIssueTypes($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) {
+      issueTypes(first: 20) { nodes { id name color isEnabled } }
+    }
+  }`
+
+/** Relationship pickers search across the whole account, not one repo — a
+ *  blocking issue routinely lives in another repository. */
+export const SEARCH_ISSUES = `
+  query RgpSearchIssues($q: String!) {
+    search(type: ISSUE, query: $q, first: 20) {
+      nodes {
+        ... on Issue { id number title repository { nameWithOwner } }
+      }
+    }
+  }`
+
+export const UPDATE_ISSUE_BODY = `
+  mutation RgpUpdateIssueBody($id: ID!, $body: String!) {
+    updateIssue(input: { id: $id, body: $body }) { issue { id } }
+  }`
+
+export const UPDATE_PR_BODY = `
+  mutation RgpUpdatePrBody($id: ID!, $body: String!) {
+    updatePullRequest(input: { pullRequestId: $id, body: $body }) { pullRequest { id } }
+  }`
+
+export const ADD_COMMENT = `
+  mutation RgpAddComment($id: ID!, $body: String!) {
+    addComment(input: { subjectId: $id, body: $body }) { clientMutationId }
+  }`
+
+export const ADD_ASSIGNEES = `
+  mutation RgpAddAssignees($id: ID!, $ids: [ID!]!) {
+    addAssigneesToAssignable(input: { assignableId: $id, assigneeIds: $ids }) {
+      clientMutationId
+    }
+  }`
+
+export const REMOVE_ASSIGNEES = `
+  mutation RgpRemoveAssignees($id: ID!, $ids: [ID!]!) {
+    removeAssigneesFromAssignable(input: { assignableId: $id, assigneeIds: $ids }) {
+      clientMutationId
+    }
+  }`
+
+export const ADD_LABELS = `
+  mutation RgpAddLabels($id: ID!, $ids: [ID!]!) {
+    addLabelsToLabelable(input: { labelableId: $id, labelIds: $ids }) { clientMutationId }
+  }`
+
+export const REMOVE_LABELS = `
+  mutation RgpRemoveLabels($id: ID!, $ids: [ID!]!) {
+    removeLabelsFromLabelable(input: { labelableId: $id, labelIds: $ids }) {
+      clientMutationId
+    }
+  }`
+
+/** Issue type rides on `updateIssue`, same as title and body. */
+export const UPDATE_ISSUE_TYPE = `
+  mutation RgpUpdateIssueType($id: ID!, $type: ID!) {
+    updateIssue(input: { id: $id, issueTypeId: $type }) { issue { id } }
+  }`
+
+/** `addBlockedBy(issueId: X, blockingIssueId: Y)` reads "X is blocked by Y".
+ *  A *blocking* chip is the same edge from the other end, so it swaps the two
+ *  arguments — there is no separate `addBlocking`. */
+export const ADD_BLOCKED_BY = `
+  mutation RgpAddBlockedBy($id: ID!, $blocker: ID!) {
+    addBlockedBy(input: { issueId: $id, blockingIssueId: $blocker }) { issue { id } }
+  }`
+
+export const REMOVE_BLOCKED_BY = `
+  mutation RgpRemoveBlockedBy($id: ID!, $blocker: ID!) {
+    removeBlockedBy(input: { issueId: $id, blockingIssueId: $blocker }) { issue { id } }
+  }`
+
+/** `replaceParent` makes this set-or-move rather than fail-if-parented. */
+export const ADD_SUB_ISSUE = `
+  mutation RgpAddSubIssue($parent: ID!, $child: ID!) {
+    addSubIssue(input: { issueId: $parent, subIssueId: $child, replaceParent: true }) {
+      issue { id }
+    }
+  }`
+
+export const REMOVE_SUB_ISSUE = `
+  mutation RgpRemoveSubIssue($parent: ID!, $child: ID!) {
+    removeSubIssue(input: { issueId: $parent, subIssueId: $child }) { issue { id } }
+  }`
+
+export const CREATE_ISSUE = `
+  mutation RgpCreateIssue(
+    $repo: ID!, $title: String!, $body: String, $assignees: [ID!], $labels: [ID!]
+  ) {
+    createIssue(input: {
+      repositoryId: $repo, title: $title, body: $body,
+      assigneeIds: $assignees, labelIds: $labels
+    }) { issue { id number } }
+  }`
+
+export const ADD_TO_PROJECT = `
+  mutation RgpAddToProject($project: ID!, $content: ID!) {
+    addProjectV2ItemById(input: { projectId: $project, contentId: $content }) {
+      item { id }
+    }
+  }`
+
+export interface FieldOption {
+  id: string
+  name: string
+  /** `GRAY | BLUE | GREEN | YELLOW | ORANGE | RED | PURPLE | PINK` on
+   *  single-select options; absent on iterations and on synthetic fields whose
+   *  options carry an API hex in `color` instead. */
+  color?: string
+}
+
 export interface ProjectField {
   id: string
   name: string
   dataType: string
-  options: { id: string; name: string }[]
+  options: FieldOption[]
 }
 
 /** One project row, in the project's own board order — the order
@@ -104,6 +235,12 @@ export interface ProjectItem {
   contentId: string
   title: string
   typename: 'Issue' | 'PullRequest'
+  /** `owner/name`. Labels, assignees and issue types are repo-scoped, so a
+   *  selection spanning repositories cannot resolve one set of option ids. */
+  repo: string
+  /** `createIssue` needs a repository node id, and so does every repo-scoped
+   *  picker query. */
+  repoId: string
 }
 
 interface FieldsResponse {
@@ -119,12 +256,18 @@ interface RawField {
   id: string
   name: string
   dataType: string
-  options?: { id: string; name: string }[]
+  options?: FieldOption[]
   configuration?: { iterations: { id: string; title: string }[] }
 }
 interface RawItem {
   id: string
-  content: { __typename: 'Issue' | 'PullRequest'; id: string; number: number; title: string } | null
+  content: {
+    __typename: 'Issue' | 'PullRequest'
+    id: string
+    number: number
+    title: string
+    repository: { id: string; nameWithOwner: string }
+  } | null
 }
 
 export async function fetchProject(
@@ -153,6 +296,8 @@ export async function fetchProject(
         contentId: node.content.id,
         title: node.content.title,
         typename: node.content.__typename,
+        repo: node.content.repository.nameWithOwner,
+        repoId: node.content.repository.id,
       })
     }
     cursor = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : null

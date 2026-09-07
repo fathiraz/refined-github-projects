@@ -4,6 +4,7 @@ import type { ProjectItem } from '@/lib/github'
 
 const item = (n: number, title: string): ProjectItem => ({
   itemId: `I${n}`, number: n, contentId: `G${n}`, title, typename: 'Issue',
+  repo: 'fathiraz/nistip', repoId: 'R_1',
 })
 const items = [item(1, 'Refresh token rotation'), item(2, 'Donation receipt PDF')]
 const rule = (patch: Partial<RuleState>): RuleState => ({ ...DEFAULT_RULE, ...patch })

@@ -18,7 +18,13 @@ function page(cursor: string | null, nodes: unknown[]) {
 
 const issue = (n: number) => ({
   id: `I${n}`,
-  content: { __typename: 'Issue', id: `GID${n}`, number: n, title: `t${n}` },
+  content: {
+    __typename: 'Issue',
+    id: `GID${n}`,
+    number: n,
+    title: `t${n}`,
+    repository: { id: 'R_1', nameWithOwner: 'fathiraz/nistip' },
+  },
 })
 
 beforeEach(() => vi.mocked(request).mockReset())
@@ -33,7 +39,14 @@ test('follows every items page and keeps board order', async () => {
   expect(vi.mocked(request)).toHaveBeenCalledTimes(2)
   expect(vi.mocked(request).mock.calls[1][1]).toMatchObject({ cursor: 'c1' })
   expect(res.items.map((i) => i.number)).toEqual([1, 2, 3])
-  expect(res.items[0]).toMatchObject({ itemId: 'I1', contentId: 'GID1', title: 't1', typename: 'Issue' })
+  expect(res.items[0]).toMatchObject({
+    itemId: 'I1',
+    contentId: 'GID1',
+    title: 't1',
+    typename: 'Issue',
+    repo: 'fathiraz/nistip',
+    repoId: 'R_1',
+  })
   expect(res.fields).toHaveLength(1)
 })
 

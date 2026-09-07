@@ -4,6 +4,7 @@ import type { ProjectItem } from '@/lib/github'
 
 const it = (n: number): ProjectItem => ({
   itemId: `I${n}`, number: n, contentId: `G${n}`, title: `t${n}`, typename: 'Issue',
+  repo: 'fathiraz/nistip', repoId: 'R_1',
 })
 const all = [it(1), it(2), it(3), it(4)]
 const sel = (...ns: number[]) => new Set(ns.map(String))
