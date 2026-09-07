@@ -1,8 +1,10 @@
 import { EyeClosedIcon, EyeIcon } from '@primer/octicons-react'
 import { BaseStyles, Button, FormControl, Spinner, TextInput } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { browser } from 'wxt/browser'
+import { queryClient } from '@/lib/query-client'
 import { PAT_URL } from '@/lib/scopes'
 import { useToken } from '@/lib/use-token'
 import { AccountRow } from '@/ui/token/account-row'
@@ -165,4 +167,8 @@ function Popup() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Popup />)
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={queryClient}>
+    <Popup />
+  </QueryClientProvider>,
+)

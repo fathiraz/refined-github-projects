@@ -1,6 +1,6 @@
 import { QueryClient, type MutationOptions } from '@tanstack/react-query'
 import { GithubError } from '@/lib/errors'
-import { sendMessage } from '@/lib/messages'
+import { sendMessage, type GqlResult } from '@/lib/messages'
 
 const MAX_ATTEMPTS = 3
 
@@ -18,14 +18,19 @@ export function retryDelayMs(attempt: number, error: unknown): number {
   return mandated + 1000 * 2 ** attempt * (0.8 + 0.4 * Math.random())
 }
 
+/** Errors-as-data become a real `GithubError` here, so `shouldRetry` and
+ *  `retryDelayMs` can inspect `_tag` and `retryAfter`. */
+export function unwrap<T>(res: GqlResult<T>): T {
+  if (!res.ok) throw new GithubError(res.error)
+  return res.data
+}
+
 /** Content-script side. Throws a real GithubError so retry policy can inspect it. */
 export async function request<T>(
   query: string,
   variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const res = await sendMessage('githubGraphql', { query, variables })
-  if (!res.ok) throw new GithubError(res.error)
-  return res.data as T
+  return unwrap(await sendMessage('githubGraphql', { query, variables })) as T
 }
 
 export const queryClient = new QueryClient({

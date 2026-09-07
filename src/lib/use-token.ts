@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { sendMessage, type TokenInfo } from '@/lib/messages'
 import { popupView, type PopupView } from '@/lib/popup-state'
+import { unwrap } from '@/lib/query-client'
 
 export interface UseToken {
   view: PopupView
@@ -18,73 +20,82 @@ export interface UseToken {
   cancelDisconnect: () => void
 }
 
+const TOKEN_STATUS = ['tokenStatus']
+
 export function useToken(): UseToken {
-  const [info, setInfo] = useState<TokenInfo | null>(null)
-  const [ready, setReady] = useState(false)
+  const client = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [token, setToken] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [showToken, setShowToken] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
-  useEffect(() => {
-    void sendMessage('getTokenStatus', undefined).then((status) => {
-      setInfo(status)
-      setReady(true)
-    })
-  }, [])
-
-  async function validate() {
-    setBusy(true)
-    setError(null)
-    const res = await sendMessage('validateToken', { token })
-    setBusy(false)
-    if (res.ok) {
-      setInfo(res.data)
-      setToken('')
-      setEditing(false)
-      setShowToken(false)
-      setConfirming(false)
-    } else {
-      setError(res.error.message)
-    }
-  }
-
-  async function disconnect() {
-    await sendMessage('clearToken', undefined)
-    setInfo(null)
+  function resetForm() {
     setToken('')
-    setError(null)
     setEditing(false)
     setShowToken(false)
     setConfirming(false)
   }
 
-  function changeToken() {
-    setEditing(true)
-    setToken('')
-    setError(null)
-    setShowToken(false)
-    setConfirming(false)
-  }
+  const status = useQuery({
+    queryKey: TOKEN_STATUS,
+    queryFn: () => sendMessage('getTokenStatus', undefined),
+  })
 
-  function editToken(value: string) {
-    setToken(value)
-    if (error) setError(null)
-  }
+  // `retry: false`: a token check is a foreground action the user is watching,
+  // and the shared client's rate-limit retry would leave the popup sitting on
+  // "Validating…" for the whole Retry-After window.
+  const validation = useMutation({
+    retry: false,
+    mutationFn: async () => unwrap(await sendMessage('validateToken', { token })),
+    onSuccess: (info) => {
+      client.setQueryData(TOKEN_STATUS, info)
+      resetForm()
+    },
+  })
+
+  const info = status.data ?? null
+  const error = validation.error?.message ?? null
 
   return {
-    view: popupView({ ready, info, editing, busy, error, confirming, token }),
+    view: popupView({
+      ready: !status.isPending,
+      info,
+      editing,
+      busy: validation.isPending,
+      error,
+      confirming,
+      token,
+    }),
     info,
     error,
     token,
     showToken,
-    editToken,
+    editToken: (value: string) => {
+      setToken(value)
+      // Typing clears a stale rejection, so `rejected` → `cold`.
+      if (validation.error) validation.reset()
+    },
     toggleReveal: () => setShowToken((v) => !v),
-    validate,
-    disconnect,
-    changeToken,
+    // `mutateAsync` rejects on failure; the message is already on screen via
+    // `validation.error`, so swallow it rather than surface an unhandled one.
+    validate: async () => {
+      await validation.mutateAsync().catch(() => {})
+    },
+    // Not a `useMutation`: `clearToken` only clears storage, and nothing reads
+    // an `isPending`/`error` for it — `PopupInput` has no disconnecting flag.
+    disconnect: async () => {
+      await sendMessage('clearToken', undefined)
+      client.setQueryData(TOKEN_STATUS, null)
+      validation.reset()
+      resetForm()
+    },
+    changeToken: () => {
+      setEditing(true)
+      setToken('')
+      validation.reset()
+      setShowToken(false)
+      setConfirming(false)
+    },
     askDisconnect: () => setConfirming(true),
     cancelDisconnect: () => setConfirming(false),
   }
