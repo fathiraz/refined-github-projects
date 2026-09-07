@@ -1,0 +1,26 @@
+src/ui/row-hovercard.tsx
+  s_f1e08d94a18eb6::t_dd3e7a492ac8f2 12
+  s_f1e08d94a18eb6::t_e7653468c390ac 3-11,14,16,32,37,44,53
+  s_f1e08d94a18eb6::t_99e5e6ce81ae96 90-107,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "6452133662ec409987524d5ff5feba87fea37721",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
