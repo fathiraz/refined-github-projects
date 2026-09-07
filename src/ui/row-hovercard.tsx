@@ -1,9 +1,19 @@
 import { IssueClosedIcon, IssueOpenedIcon, PersonIcon } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { persistFields } from '@/lib/field-cache'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
+import { fetchProject } from '@/lib/github'
 import { fetchItemDetails } from '@/lib/item-details'
-import { itemIdOf } from '@/lib/project-table-dom'
+import { contextFromUrl, itemIdOf } from '@/lib/project-table-dom'
 
 /** 400ms open delay avoids a card on every pass of the mouse; 150ms close
  *  grace survives the gap between the gutter cell and the card itself. */
@@ -19,18 +29,19 @@ const CLOSE_GRACE = 150
  */
 export function RowHovercard(): ReactNode {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const [itemId, setItemId] = useState<string | null>(null)
+  const [issueNumber, setIssueNumber] = useState<string | null>(null)
   const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const ctx = contextFromUrl(location.href)
 
   function open(el: HTMLElement, id: string) {
     clearTimeout(closeTimer.current)
     clearTimeout(openTimer.current)
     openTimer.current = setTimeout(() => {
       setAnchor(el)
-      setItemId(id)
+      setIssueNumber(id)
     }, OPEN_DELAY)
   }
 
@@ -39,7 +50,7 @@ export function RowHovercard(): ReactNode {
     clearTimeout(closeTimer.current)
     closeTimer.current = setTimeout(() => {
       setAnchor(null)
-      setItemId(null)
+      setIssueNumber(null)
       setPos(null)
     }, CLOSE_GRACE)
   }
@@ -76,6 +87,24 @@ export function RowHovercard(): ReactNode {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Shares selection-bar.tsx's exact query key so both components dedupe onto
+  // one network fetch, and so the row-number → real itemId lookup this card
+  // needs is just a cache read, not a second fetch of its own.
+  const { data: project } = useQuery({
+    queryKey: ['fields', ctx?.login, ctx?.number],
+    enabled: ctx !== null,
+    queryFn: async () => {
+      const res = await fetchProject(ctx!.login, ctx!.number, ctx!.isOrg)
+      await persistFields(res.fields)
+      return res
+    },
+  })
+
+  const itemId = useMemo(
+    () => project?.items.find((i) => String(i.number) === issueNumber)?.itemId ?? null,
+    [project, issueNumber],
+  )
+
   const { data } = useQuery({
     queryKey: ['itemDetails', itemId],
     queryFn: () => fetchItemDetails(itemId!),
@@ -95,7 +124,7 @@ export function RowHovercard(): ReactNode {
     })
   }, [anchor, data])
 
-  if (!anchor || !itemId || !pos) return null
+  if (!anchor || !issueNumber || !pos) return null
 
   return (
     <div
