@@ -1,0 +1,41 @@
+test/github-items.test.ts
+  s_f1e08d94a18eb6::t_f5537113368bbc 21-27
+  s_f1e08d94a18eb6::t_3523adbe6730ea 42-49
+test/field-colors.test.ts
+  s_f1e08d94a18eb6::t_8b4722e139f29e 1-31
+src/lib/field-colors.ts
+  s_f1e08d94a18eb6::t_3b8a0bdbf524f6 1-37
+src/lib/item-details.ts
+  s_f1e08d94a18eb6::t_33a85494ad800e 1-153
+test/reorder.test.ts
+  s_f1e08d94a18eb6::t_d48e1274f2464b 7
+src/lib/github.ts
+  s_f1e08d94a18eb6::t_a306f47ad43c9c 8,20-21
+  s_f1e08d94a18eb6::t_da1a699e0b8663 90-211
+  s_f1e08d94a18eb6::t_8fbd601b15ed99 212-220,225,238-243
+  s_f1e08d94a18eb6::t_75e2d42d6db1aa 299-300
+  s_f1e08d94a18eb6::t_5d11c2d04b1cef 259,264-270
+test/rename-rules.test.ts
+  s_f1e08d94a18eb6::t_69b7d5c538b4dd 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "ca75f062e3ad9fb6a70fef7fd577c00f9b82603e",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
