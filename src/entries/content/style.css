@@ -141,12 +141,23 @@
   color: var(--fgColor-default);
 }
 
+/* `FieldChipRow` wraps the chips (and, once one is open, its unfold panel) in
+   two divs of its own — `display: contents` on both means those wrappers add
+   no box, so the individual `.rgp-chip`s stay direct flex items of
+   `.rgp-bar-field` and the wrap-with-input behaviour above is unchanged.
+   `.rgp-chip-unfold`, when present, is the one child that keeps its box: its
+   own `flex: 1 1 100%` is what forces it onto a new line below everything
+   else in the bar. */
+.rgp-chiprow,
+.rgp-chips {
+  display: contents;
+}
+
 .rgp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   height: 22px;
-  padding: 0 4px 0 8px;
+  padding: 0 4px 0 0;
   border: 1px solid var(--borderColor-accent-muted);
   border-radius: 11px;
   background: var(--bgColor-accent-muted);
@@ -155,8 +166,36 @@
   white-space: nowrap;
 }
 
+.rgp-chip[data-open] {
+  border-color: var(--borderColor-accent-emphasis);
+  box-shadow: 0 0 0 1px var(--borderColor-accent-emphasis);
+}
+
+/* Wraps the dot, field name and value — reset to plain text so the chip
+   still reads as one pill, not a button inside a pill. */
+.rgp-chip-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 0 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .rgp-chip-field {
   color: var(--fgColor-muted);
+}
+
+.rgp-chip-unfold {
+  flex: 1 1 100%;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-default);
+  padding: 8px;
 }
 
 .rgp-chip-x {

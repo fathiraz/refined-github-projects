@@ -24,6 +24,7 @@ import {
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
+import { FieldChipRow } from '@/ui/field-chip-row'
 import { ACTIONS, BusyFlash, PALETTE_ID, Palette, optionDomId, paletteRows } from '@/ui/palette'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
@@ -92,6 +93,7 @@ export function SelectionBar() {
   if (selected.size === 0) return null
 
   const fields: ProjectField[] = data?.fields ?? cached ?? []
+  const selectedItems = items.filter((i) => selected.has(String(i.number)))
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {
@@ -212,20 +214,7 @@ export function SelectionBar() {
         <span className="rgp-bar-divider" />
 
         <div className="rgp-bar-field">
-          {chips.map((c) => (
-            <span key={c.fieldId} className="rgp-chip">
-              <span className="rgp-chip-field">{c.fieldName}</span>
-              <span>{c.display}</span>
-              <button
-                type="button"
-                className="rgp-chip-x"
-                aria-label={`Remove ${c.fieldName}`}
-                onClick={() => setChips(chips.filter((x) => x.fieldId !== c.fieldId))}
-              >
-                ×
-              </button>
-            </span>
-          ))}
+          <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
           <input
             ref={inputRef}
             type="text"
