@@ -1,0 +1,36 @@
+src/lib/query-client.ts
+  s_c942232e358a82::t_4dcba91f79c619 21-27,33
+  s_c942232e358a82::t_66d062a9125874 3
+src/lib/use-token.ts
+  s_c942232e358a82::t_1b5a0957321984 1-2,5,23-24,26,32,39-42,44-57,60-68,73-77,79-98
+src/entries/popup/main.tsx
+  s_c942232e358a82::t_82ad8999f71d1e 4,7
+  s_c942232e358a82::t_7e816b2d19541d 170-174
+src/entries/options/main.tsx
+  s_c942232e358a82::t_2d10df019f46f0 178-182
+  s_c942232e358a82::t_750e96340f9585 4,6
+test/retry-policy.test.ts
+  s_c942232e358a82::t_75dbe52aae5d9f 2
+  s_c942232e358a82::t_65b98460965f0a 20-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "7c1ca6f36da539233f7e044cefc9fc46046a1c97",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_c942232e358a82": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bff94e83-e84d-4927-b7b9-d8f0354da709",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
