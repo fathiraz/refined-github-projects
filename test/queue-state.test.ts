@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { errorLog, type QueueFailure, type QueueState, queuePhase } from '@/lib/write-queue'
 
 const base: QueueState = {
+  title: 'Bulk update',
+  verb: 'Updating',
   total: 0,
   done: 0,
   failed: 0,
@@ -12,7 +14,7 @@ const base: QueueState = {
 }
 
 const failure = (label: string, message: string): QueueFailure => ({
-  task: { projectId: 'P', itemId: 'I', fieldId: 'F', value: {}, label },
+  task: { query: 'query', variables: {}, label },
   message,
 })
 

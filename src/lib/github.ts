@@ -140,8 +140,9 @@ export async function fetchProject(
   // Paged, not capped: a 143-item project used to lose every row past 100 —
   // `items.get(n)` returned undefined and the write was dropped without a word.
   do {
-    const res = await request<FieldsResponse>(query, { login, number, cursor })
-    const project = (isOrg ? res.organization : res.user)?.projectV2
+    const res: FieldsResponse = await request<FieldsResponse>(query, { login, number, cursor })
+    const project: RawProject | null | undefined = (isOrg ? res.organization : res.user)
+      ?.projectV2
     if (!project) throw new Error(`Project ${login}/${number} not found`)
     head ??= project
     for (const node of project.items.nodes) {
