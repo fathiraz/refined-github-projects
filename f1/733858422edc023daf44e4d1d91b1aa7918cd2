@@ -1,0 +1,31 @@
+src/ui/reorder-step.tsx
+  s_f1e08d94a18eb6::t_dad3ebdd8b874e 116
+src/entries/content/style.css
+  s_f1e08d94a18eb6::t_b740f955de143c 253
+src/ui/rename-step.tsx
+  s_f1e08d94a18eb6::t_fb2773b188faf9 204
+  s_f1e08d94a18eb6::t_1395258b1f5070 137
+  s_f1e08d94a18eb6::t_c40174592597f5 42-46
+  s_f1e08d94a18eb6::t_62e222aa88b871 2-3,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "f1733858422edc023daf44e4d1d91b1aa7918cd2",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
