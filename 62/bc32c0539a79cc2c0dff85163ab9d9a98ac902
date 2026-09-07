@@ -1,0 +1,26 @@
+src/lib/github.ts
+  s_1c7146661b5e5f::t_ea0cac0935b2c6 143-145
+test/queue-state.test.ts
+  s_1c7146661b5e5f::t_e9728772638ccb 5-6,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "62bc32c0539a79cc2c0dff85163ab9d9a98ac902",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1c7146661b5e5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b1319fa-4505-4415-9c6e-fd41897f0323",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
