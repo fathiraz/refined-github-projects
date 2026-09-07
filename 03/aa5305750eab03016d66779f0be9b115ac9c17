@@ -1,0 +1,35 @@
+test/chords.test.ts
+  s_f1e08d94a18eb6::t_4d9212e604cf79 1-41
+src/ui/mark-step.tsx
+  s_f1e08d94a18eb6::t_638d2a952475bf 91,93-100,103
+  s_f1e08d94a18eb6::t_03c642179d08e7 22
+src/lib/chords.ts
+  s_f1e08d94a18eb6::t_a6ae92b75e87dc 1-51
+src/lib/mark-verbs.ts
+  s_f1e08d94a18eb6::t_41117e3afc9000 12-14
+  s_f1e08d94a18eb6::t_ec1b777eba3898 48-49,52-57,59-64,68-71
+src/ui/selection-bar.tsx
+  s_f1e08d94a18eb6::t_e65d2731bfebea 69-78,80
+  s_f1e08d94a18eb6::t_1c0d068afed1c0 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "03aa5305750eab03016d66779f0be9b115ac9c17",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "unknown"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
