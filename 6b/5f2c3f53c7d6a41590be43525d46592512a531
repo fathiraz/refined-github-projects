@@ -1,0 +1,26 @@
+test/item-details.test.ts
+  s_f1e08d94a18eb6::t_fdaaf6b5e920df 1-42
+src/lib/item-details.ts
+  s_f1e08d94a18eb6::t_bb6c19542a00b2 103-111,113,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "6b5f2c3f53c7d6a41590be43525d46592512a531",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
