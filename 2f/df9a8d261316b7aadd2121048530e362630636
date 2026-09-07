@@ -1,0 +1,28 @@
+src/ui/field-editor.tsx
+  s_f1e08d94a18eb6::t_9e77f928ffe26a 1-443
+src/ui/palette.tsx
+  s_f1e08d94a18eb6::t_a062a0afe4583c 1,16-17,20
+  s_f1e08d94a18eb6::t_209836d5be7435 306-309
+  s_f1e08d94a18eb6::t_cb06b82da65e4f 322-332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "2fdf9a8d261316b7aadd2121048530e362630636",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
