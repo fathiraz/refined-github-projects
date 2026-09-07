@@ -1,5 +1,5 @@
 import { defineBackground } from 'wxt/utils/define-background'
-import { gql, githubFetch } from '@/lib/gql'
+import { decode, gql, githubFetch } from '@/lib/gql'
 import { onMessage, type TokenInfo } from '@/lib/messages'
 import { patStorage, tokenMetaStorage } from '@/lib/storage'
 
@@ -13,7 +13,9 @@ export default defineBackground(() => {
     if (!fetched.ok) return fetched
 
     const raw = fetched.res.headers.get('x-oauth-scopes')
-    const body = (await fetched.res.json()) as { data?: { viewer?: { login?: string } } }
+    const body = await decode<{ viewer?: { login?: string } } | null>(fetched.res)
+    if (!body.ok) return body
+
     const info: TokenInfo = {
       login: body.data?.viewer?.login ?? '',
       scopes:
