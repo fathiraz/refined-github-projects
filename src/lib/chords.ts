@@ -1,0 +1,51 @@
+import type { Step } from '@/lib/command-bar'
+
+/** Only the four fields of a `KeyboardEvent` a chord depends on, plus whether
+ *  focus is in a text field — so this stays a pure function with a unit test. */
+export interface KeyboardEventLike {
+  key: string
+  metaKey: boolean
+  ctrlKey: boolean
+  shiftKey: boolean
+  inInput: boolean
+}
+
+/** Bare letters, per mockup 2e/2f/2g. `d` is Deep duplicate at a selection of
+ *  one and nothing above it — Delete is out of scope, and binding the riskiest
+ *  key to a verb that does not exist would be worse than leaving it dead. */
+const BARE: Record<string, Step> = {
+  r: { kind: 'rename' },
+  o: { kind: 'reorder' },
+  d: { kind: 'duplicate' },
+  c: { kind: 'mark' },
+  p: { kind: 'mark' },
+  l: { kind: 'lock' },
+}
+
+/** Combos, which fire even from inside the bar's own input. */
+const COMBO: Record<string, Step> = {
+  k: { kind: 'root' },
+  e: { kind: 'root' },
+  r: { kind: 'rename' },
+  j: { kind: 'reorder' },
+}
+
+export function chordFor(e: KeyboardEventLike, count: number): Step | null {
+  const key = e.key.toLowerCase()
+  const mod = e.metaKey || e.ctrlKey
+
+  if (mod) {
+    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J all act on one.
+    if (key === 'k' && !e.shiftKey) return COMBO.k
+    if (!e.shiftKey) return null
+    const step = COMBO[key]
+    return step && count > 0 ? step : null
+  }
+
+  if (e.inInput) return null
+  if (count === 0) return null
+  const step = BARE[key]
+  if (!step) return null
+  if (key === 'd' && count !== 1) return null
+  return step
+}

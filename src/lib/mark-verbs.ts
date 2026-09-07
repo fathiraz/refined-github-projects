@@ -9,6 +9,9 @@ export interface MarkRow {
   verb: MarkVerb
   label: string
   section: 'Status' | 'Visibility' | 'Conversation'
+  /** Mockup 2g's per-row chord hint — the same letter `chords.ts`'s bare `C` /
+   *  `P` / `L` opens this step on. */
+  kbd: 'C' | 'P' | 'L'
 }
 
 const QUERIES: Record<MarkVerb, string> = {
@@ -42,20 +45,30 @@ export function markRows(state: { open: number; closed: number; unknown: number 
   const rows: MarkRow[] = []
 
   if (state.unknown > 0) {
-    rows.push({ verb: 'close', label: 'Close issues', section: 'Status' })
-    rows.push({ verb: 'reopen', label: 'Reopen issues', section: 'Status' })
+    rows.push({ verb: 'close', label: 'Close issues', section: 'Status', kbd: 'C' })
+    rows.push({ verb: 'reopen', label: 'Reopen issues', section: 'Status', kbd: 'C' })
   } else {
     if (state.open > 0)
-      rows.push({ verb: 'close', label: `Close ${plural(state.open, 'open issue')}`, section: 'Status' })
+      rows.push({
+        verb: 'close',
+        label: `Close ${plural(state.open, 'open issue')}`,
+        section: 'Status',
+        kbd: 'C',
+      })
     if (state.closed > 0)
-      rows.push({ verb: 'reopen', label: `Reopen ${plural(state.closed, 'closed issue')}`, section: 'Status' })
+      rows.push({
+        verb: 'reopen',
+        label: `Reopen ${plural(state.closed, 'closed issue')}`,
+        section: 'Status',
+        kbd: 'C',
+      })
   }
 
   rows.push(
-    { verb: 'pin', label: 'Pin issues', section: 'Visibility' },
-    { verb: 'unpin', label: 'Unpin issues', section: 'Visibility' },
-    { verb: 'lock', label: 'Lock conversations', section: 'Conversation' },
-    { verb: 'unlock', label: 'Unlock conversations', section: 'Conversation' },
+    { verb: 'pin', label: 'Pin issues', section: 'Visibility', kbd: 'P' },
+    { verb: 'unpin', label: 'Unpin issues', section: 'Visibility', kbd: 'P' },
+    { verb: 'lock', label: 'Lock conversations', section: 'Conversation', kbd: 'L' },
+    { verb: 'unlock', label: 'Unlock conversations', section: 'Conversation', kbd: 'L' },
   )
   return rows
 }

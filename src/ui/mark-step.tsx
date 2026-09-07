@@ -19,7 +19,7 @@ import {
 import { issueStates } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites, type QueueRun } from '@/lib/write-queue'
-import { type PaletteProps, goTo, optionDomId } from '@/ui/palette'
+import { type PaletteProps, goTo, PaletteRow } from '@/ui/palette'
 
 const SECTIONS: MarkRow['section'][] = ['Status', 'Visibility', 'Conversation']
 
@@ -88,20 +88,19 @@ export function markBody(props: PaletteProps): ReactNode {
           <div key={section}>
             <div className="rgp-palette-group">{section}</div>
             {sectionRows.map((row) => (
-              <button
+              <PaletteRow
                 key={row.verb}
-                type="button"
-                id={optionDomId(row.verb)}
-                className="rgp-palette-row"
-                onClick={() =>
+                id={row.verb}
+                index={rows.indexOf(row)}
+                active={props.active}
+                setActive={props.setActive}
+                icon={<VerbIcon verb={row.verb} />}
+                label={row.label}
+                kbd={row.kbd}
+                onSelect={() =>
                   row.verb === 'lock' ? goTo(props, { kind: 'lock' }) : fire(props, row.verb)
                 }
-              >
-                <span className="rgp-palette-icon">
-                  <VerbIcon verb={row.verb} />
-                </span>
-                <span className="rgp-palette-label">{row.label}</span>
-              </button>
+              />
             ))}
           </div>
         )

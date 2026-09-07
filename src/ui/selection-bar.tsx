@@ -2,6 +2,7 @@ import { Button } from '@primer/react'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { chordFor } from '@/lib/chords'
 import {
   type Chip,
   type Step,
@@ -65,10 +66,18 @@ export function SelectionBar() {
   useEffect(() => {
     if (selected.size === 0) return
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return
+      const target = e.target as HTMLElement | null
+      const inInput =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable === true
+      const next = chordFor(
+        { key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, inInput },
+        selected.size,
+      )
+      if (!next) return
       e.preventDefault()
-      inputRef.current?.focus()
-      setStep((s) => s ?? { kind: 'root' })
+      goTo(next)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
