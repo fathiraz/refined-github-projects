@@ -17,6 +17,7 @@ import { Fragment, type ReactNode } from 'react'
 import { type Chip, type Step, filterFields, isTyped } from '@/lib/command-bar'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { DuplicateBody } from '@/ui/duplicate-step'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -340,6 +341,8 @@ export function Palette(props: PaletteProps) {
         return reorderBody(p)
       case 'target':
         return targetBody(p, p.step)
+      case 'duplicate':
+        return <DuplicateBody {...p} />
       default:
         return null
     }
