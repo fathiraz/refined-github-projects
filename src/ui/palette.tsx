@@ -1,4 +1,4 @@
-import { Button, Flash, TextInput } from '@primer/react'
+import { Flash } from '@primer/react'
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -13,20 +13,11 @@ import {
   SortAscIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import { Fragment, type CSSProperties, type ReactNode } from 'react'
-import {
-  type Chip,
-  chipOfOption,
-  chipOfValue,
-  type Step,
-  filterFields,
-  filterOptions,
-  isTyped,
-  parseValue,
-} from '@/lib/command-bar'
-import { optionSwatch } from '@/lib/field-colors'
+import { Fragment, type ReactNode } from 'react'
+import { type Chip, type Step, filterFields, isTyped } from '@/lib/command-bar'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
 import { RenameBody } from '@/ui/rename-step'
@@ -312,76 +303,10 @@ function rootBody(props: PaletteProps): ReactNode {
   )
 }
 
-/** Options field: click commits the chip and returns to root. */
-function optionsFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
-  const { query, active, setActive, addChip } = props
-  const matches = filterOptions(field.options, query)
-
-  return (
-    <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label={field.name}>
-      {matches.map((o, i) => (
-        <button
-          key={o.id}
-          type="button"
-          role="option"
-          id={optionDomId(o.id)}
-          aria-selected={i === active}
-          className="rgp-palette-row"
-          onMouseDown={(e) => e.preventDefault()}
-          onMouseEnter={() => setActive(i)}
-          onClick={() => {
-            addChip(chipOfOption(field, o))
-            goTo(props, { kind: 'root' })
-          }}
-        >
-          <span
-            className="rgp-palette-dot"
-            style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
-          />
-          <span className="rgp-palette-label">{o.name}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** Typed field: an input plus a footer, because there is nothing to click.
- *  Per mockup 2d, the Cancel/Apply footer exists only on this step, and Apply
- *  stays disabled until the value is applicable. */
-function typedFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
-  const { addChip, draft, setDraft } = props
-  const ok = parseValue(field, draft)
-  const commit = () => {
-    addChip(chipOfValue(field, draft.trim()))
-    goTo(props, { kind: 'root' })
-  }
-
-  return (
-    <>
-      <label className="rgp-palette-field">
-        <span>{field.name}</span>
-        <TextInput
-          autoFocus
-          type={
-            field.dataType === 'NUMBER' ? 'number' : field.dataType === 'DATE' ? 'date' : 'text'
-          }
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && ok) commit()
-          }}
-        />
-      </label>
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => goTo(props, { kind: 'root' })}>
-          Cancel
-        </Button>
-        <Button size="small" variant="primary" disabled={!ok} onClick={commit}>
-          Apply
-        </Button>
-      </div>
-    </>
-  )
+/** The items a field step's `FieldEditor` writes to — the repo scope and the
+ *  issue search's exclusion list both read from this. */
+function selectedItems(props: PaletteProps): ProjectItem[] {
+  return props.items.filter((i) => props.selected.has(String(i.number)))
 }
 
 export function Palette(props: PaletteProps) {
@@ -394,9 +319,17 @@ export function Palette(props: PaletteProps) {
       case 'root':
         return rootBody(p)
       case 'field':
-        return isTyped(p.step.field)
-          ? typedFieldBody(p, p.step.field)
-          : optionsFieldBody(p, p.step.field)
+        return (
+          <FieldEditor
+            field={p.step.field}
+            items={selectedItems(p)}
+            onCommit={(chip) => {
+              p.addChip(chip)
+              goTo(p, { kind: 'root' })
+            }}
+            onCancel={() => goTo(p, { kind: 'root' })}
+          />
+        )
       case 'mark':
         return markBody(p)
       case 'lock':
