@@ -257,14 +257,23 @@
   color: var(--fgColor-muted);
 }
 
+/* Every row now carries a hint under its label (Task 3), so the row aligns
+   to the icon's top edge, not its center — the same top-alignment reorder's
+   rows always needed. One row shape, one class: `.rgp-reorder-row` folded in
+   here instead of staying a separate modifier. */
 .rgp-palette-row {
-  display: flex; align-items: center; gap: 8px; width: 100%;
+  display: flex; align-items: flex-start; gap: 8px; width: 100%;
   padding: 6px 12px; border: 0; background: transparent; cursor: pointer;
   color: var(--fgColor-default); font: inherit; text-align: left;
   transition: background-color 120ms ease-out;
 }
 .rgp-palette-row[aria-selected='true'],
 .rgp-palette-row:hover { background: var(--bgColor-neutral-muted); }
+.rgp-palette-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
 .rgp-palette-chevron { margin-left: auto; color: var(--fgColor-muted); }
 
 .rgp-palette-icon {
@@ -280,12 +289,33 @@
   text-overflow: ellipsis;
 }
 
-.rgp-palette-dot {
+.rgp-palette-text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.rgp-palette-hint {
+  overflow: hidden;
+  color: var(--fgColor-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-palette-create { --rgp-palette-w: 560px; }
+.rgp-palette-duplicate { --rgp-palette-w: 460px; }
+
+.rgp-palette-dot,
+.rgp-chip-dot {
+  width: 10px;
+  height: 10px;
   flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
   border-radius: 50%;
-  background: var(--bgColor-neutral-emphasis);
+  background: var(--rgp-dot, var(--bgColor-neutral-emphasis));
 }
 
 /* The label wrapping the value input on the typed-field step. Note this is
@@ -436,28 +466,6 @@ label.rgp-palette-field {
 
 .rgp-rename-arrow {
   flex: 0 0 auto;
-  color: var(--fgColor-muted);
-}
-
-/* 2f — reorder's root step: three static action rows, icon + title + a
-   one-line hint underneath, so the row needs top alignment instead of the
-   single-line rows' vertical centering. */
-.rgp-reorder-row {
-  align-items: flex-start;
-}
-.rgp-reorder-row:disabled {
-  opacity: 0.5;
-  cursor: default;
-  pointer-events: none;
-}
-.rgp-reorder-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-}
-.rgp-reorder-hint {
-  font-size: 11px;
   color: var(--fgColor-muted);
 }
 

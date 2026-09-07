@@ -6,7 +6,7 @@ import { UPDATE_ITEM_POSITION } from '@/lib/github'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
-import { goTo, optionDomId, PALETTE_ID, type PaletteProps } from '@/ui/palette'
+import { goTo, optionDomId, PALETTE_ID, PaletteRow, type PaletteProps } from '@/ui/palette'
 
 /** Both reorder rows and the target picker fire through here — the only
  *  difference is whether `targetItemId` is set. Fires immediately, no
@@ -56,29 +56,27 @@ const ROWS = [
   },
 ]
 
-/** Reorder: three static action rows. All disabled while the project query
- *  hasn't resolved yet — the mockup's loading state. */
+/** Reorder: three static action rows, sharing the same row shape as the
+ *  palette root. All disabled while the project query hasn't resolved yet —
+ *  the mockup's loading state. */
 export function reorderBody(props: PaletteProps): ReactNode {
+  const { active, setActive } = props
   const disabled = props.items.length === 0
   return (
     <div className="rgp-palette-list">
-      {ROWS.map((row) => (
-        <button
+      {ROWS.map((row, i) => (
+        <PaletteRow
           key={row.key}
-          type="button"
-          id={optionDomId(row.key)}
-          className="rgp-palette-row rgp-reorder-row"
+          id={row.key}
+          index={i}
+          active={active}
+          setActive={setActive}
+          icon={<row.Icon size={14} />}
+          label={row.title}
+          hint={row.hint}
           disabled={disabled}
-          onClick={() => row.onClick(props)}
-        >
-          <span className="rgp-palette-icon">
-            <row.Icon size={14} />
-          </span>
-          <span className="rgp-reorder-text">
-            <span className="rgp-palette-label">{row.title}</span>
-            <span className="rgp-reorder-hint">{row.hint}</span>
-          </span>
-        </button>
+          onSelect={() => row.onClick(props)}
+        />
       ))}
     </div>
   )

@@ -3,14 +3,17 @@ import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CopyIcon,
+  type Icon,
   IterationsIcon,
   NumberIcon,
   PencilIcon,
+  PlusIcon,
   SingleSelectIcon,
   SortAscIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import type { ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import {
   type Chip,
   chipOfOption,
@@ -21,6 +24,8 @@ import {
   isTyped,
   parseValue,
 } from '@/lib/command-bar'
+import { optionSwatch } from '@/lib/field-colors'
+import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -51,13 +56,55 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   duplicate: 'Deep duplicate',
 }
 
-/** Rename and Reorder already have their own drill-down step — this is the
- *  Actions group at root that opens them. A second "…" panel listing the same
- *  two rows would be duplicate chrome, so the bar's `…` button opens root
- *  instead of a menu of its own. */
-export const ACTIONS = [
-  { kind: 'rename' as const, icon: PencilIcon, label: 'Rename titles' },
-  { kind: 'reorder' as const, icon: SortAscIcon, label: 'Reorder items' },
+export interface PaletteAction {
+  kind: Extract<Step['kind'], 'create' | 'duplicate' | 'rename' | 'reorder'>
+  icon: Icon
+  label: string
+  hint: string
+  /** Chord letter, rendered in the row's own `<kbd>` (Task 6 Step 6). */
+  kbd?: string
+  /** Selection-count gate. `min` defaults to **1** — a verb needs something to
+   *  act on — and `max` is unbounded unless set, so only the two rows with a
+   *  real ceiling say anything. */
+  min?: number
+  max?: number
+}
+
+/** Rename, Reorder, Deep duplicate and New issue already have their own
+ *  drill-down step — this is the Actions group at root that opens them. A
+ *  second "…" panel listing the same rows would be duplicate chrome, so the
+ *  bar's `…` button opens root instead of a menu of its own. */
+export const ACTIONS: PaletteAction[] = [
+  {
+    kind: 'create',
+    icon: PlusIcon,
+    label: 'New issue',
+    hint: 'Create an issue with project fields set',
+    min: 0,
+  },
+  {
+    kind: 'duplicate',
+    icon: CopyIcon,
+    label: 'Deep duplicate',
+    hint: 'Copy one item with its fields and links',
+    kbd: 'D',
+    // Mockup 2i: "available only at a selection of one".
+    max: 1,
+  },
+  {
+    kind: 'rename',
+    icon: PencilIcon,
+    label: 'Rename titles',
+    hint: 'Find, replace, prefix, suffix, template',
+    kbd: 'R',
+  },
+  {
+    kind: 'reorder',
+    icon: SortAscIcon,
+    label: 'Reorder items',
+    hint: 'Top, bottom or a custom position',
+    kbd: 'O',
+  },
 ]
 
 export interface PaletteProps {
@@ -145,60 +192,122 @@ function FieldIcon({ dataType }: { dataType: string }) {
   }
 }
 
-/** Root: `filterFields` for "Project fields", then the Actions group — same
- *  row markup, filtered by the same query so typing `ren` reaches Rename.
- *  Both groups share one index range so the bar's arrow-key `active` tracks
- *  the row actually under the pointer. */
+/** Each row carries the heading it sits under, so `rootBody` can emit a group
+ *  divider by comparing against the previous row instead of re-walking
+ *  `SECTIONS` and slicing. `Actions` is a section like the other three. */
+export type PaletteRowSpec =
+  | { kind: 'field'; section: Section; field: ProjectField }
+  | { kind: 'action'; section: 'Actions'; action: PaletteAction }
+
+/** The flat, ordered root list. `rowsFor` in selection-bar.tsx returns this so
+ *  the arrow keys and the mouse index the same array. */
+export function paletteRows(
+  fields: readonly ProjectField[],
+  query: string,
+  chips: readonly Chip[],
+  count: number,
+): PaletteRowSpec[] {
+  const all = [...NATIVE_FIELDS, ...fields]
+  const bySection = SECTIONS.flatMap((section) =>
+    filterFields(
+      all.filter((f) => sectionOf(f) === section),
+      query,
+      chips,
+    ).map((field) => ({ kind: 'field' as const, section, field })),
+  )
+  const q = query.toLowerCase()
+  const actions = ACTIONS.filter(
+    (a) =>
+      count >= (a.min ?? 1) &&
+      count <= (a.max ?? Number.POSITIVE_INFINITY) &&
+      a.label.toLowerCase().includes(q),
+  ).map((action) => ({ kind: 'action' as const, section: 'Actions' as const, action }))
+  // Fields need a selection to write to; at zero only the actions list.
+  return count === 0 ? actions : [...bySection, ...actions]
+}
+
+interface RowProps {
+  id: string
+  index: number
+  active: number
+  setActive: (i: number) => void
+  icon: ReactNode
+  label: string
+  hint?: string
+  /** Chord letter. `.rgp-kbd` already exists in `style.css` for the `⌘K`/`Esc`
+   *  hints — mockup 2e/2f/2g put the same treatment on action and mark rows. */
+  kbd?: string
+  /** Right-hand chevron on rows that drill down. */
+  chevron?: boolean
+  /** Reorder's three rows disable while the project query hasn't resolved. */
+  disabled?: boolean
+  onSelect: () => void
+}
+
+export function PaletteRow(p: RowProps) {
+  return (
+    <button
+      type="button"
+      role="option"
+      id={optionDomId(p.id)}
+      aria-selected={p.index === p.active}
+      className="rgp-palette-row"
+      disabled={p.disabled}
+      onMouseDown={(e) => e.preventDefault()}
+      onMouseEnter={() => p.setActive(p.index)}
+      onClick={p.onSelect}
+    >
+      <span className="rgp-palette-icon">{p.icon}</span>
+      <span className="rgp-palette-text">
+        <span className="rgp-palette-label">{p.label}</span>
+        {p.hint ? <span className="rgp-palette-hint">{p.hint}</span> : null}
+      </span>
+      {p.kbd ? <kbd className="rgp-kbd">{p.kbd}</kbd> : null}
+      {p.chevron ? <ChevronRightIcon size={12} className="rgp-palette-chevron" /> : null}
+    </button>
+  )
+}
+
+/** Root: the four mockup 2d sections in order, each `filterFields`-filtered,
+ *  then the Actions group gated by the selection count. One flat index range
+ *  across every group is what lets the bar's arrow-key `active` track the row
+ *  actually under the pointer. */
 function rootBody(props: PaletteProps): ReactNode {
-  const { fields, query, chips, active, setActive } = props
-  const fieldMatches = filterFields(fields, query, chips)
-  const actionMatches = ACTIONS.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()))
+  const { fields, query, chips, active, setActive, selected } = props
+  const rows = paletteRows(fields, query, chips, selected.size)
 
   return (
     <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label="Project fields">
-      {fieldMatches.length > 0 ? <div className="rgp-palette-group">Project fields</div> : null}
-      {fieldMatches.map((f, i) => (
-        <button
-          key={f.id}
-          type="button"
-          role="option"
-          id={optionDomId(f.id)}
-          aria-selected={i === active}
-          className="rgp-palette-row"
-          onMouseDown={(e) => e.preventDefault()}
-          onMouseEnter={() => setActive(i)}
-          onClick={() => goTo(props, { kind: 'field', field: f })}
-        >
-          <span className="rgp-palette-icon">
-            <FieldIcon dataType={f.dataType} />
-          </span>
-          <span className="rgp-palette-label">{f.name}</span>
-          <ChevronRightIcon size={12} className="rgp-palette-chevron" />
-        </button>
+      {rows.map((row, i) => (
+        <Fragment key={row.kind === 'field' ? row.field.id : row.action.kind}>
+          {row.section === rows[i - 1]?.section ? null : (
+            <div className="rgp-palette-group">{row.section}</div>
+          )}
+          <PaletteRow
+            id={row.kind === 'field' ? row.field.id : row.action.kind}
+            index={i}
+            active={active}
+            setActive={setActive}
+            icon={
+              row.kind === 'field' ? (
+                <FieldIcon dataType={row.field.dataType} />
+              ) : (
+                <row.action.icon size={14} />
+              )
+            }
+            label={row.kind === 'field' ? row.field.name : row.action.label}
+            hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
+            kbd={row.kind === 'action' ? row.action.kbd : undefined}
+            chevron={row.kind === 'field'}
+            onSelect={() =>
+              goTo(
+                props,
+                row.kind === 'field' ? { kind: 'field', field: row.field } : { kind: row.action.kind },
+              )
+            }
+          />
+        </Fragment>
       ))}
-      {actionMatches.length > 0 ? <div className="rgp-palette-group">Actions</div> : null}
-      {actionMatches.map((a, i) => {
-        const Icon = a.icon
-        const idx = fieldMatches.length + i
-        return (
-          <button
-            key={a.kind}
-            type="button"
-            role="option"
-            id={optionDomId(a.kind)}
-            aria-selected={idx === active}
-            className="rgp-palette-row"
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseEnter={() => setActive(idx)}
-            onClick={() => goTo(props, { kind: a.kind })}
-          >
-            <span className="rgp-palette-icon">
-              <Icon size={14} />
-            </span>
-            <span className="rgp-palette-label">{a.label}</span>
-          </button>
-        )
-      })}
     </div>
   )
 }
@@ -225,7 +334,10 @@ function optionsFieldBody(props: PaletteProps, field: ProjectField): ReactNode {
             goTo(props, { kind: 'root' })
           }}
         >
-          <span className="rgp-palette-dot" />
+          <span
+            className="rgp-palette-dot"
+            style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
+          />
           <span className="rgp-palette-label">{o.name}</span>
         </button>
       ))}

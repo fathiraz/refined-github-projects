@@ -7,7 +7,6 @@ import {
   type Step,
   chipOfOption,
   diffLine,
-  filterFields,
   filterOptions,
   isTyped,
 } from '@/lib/command-bar'
@@ -25,7 +24,7 @@ import {
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
-import { ACTIONS, BusyFlash, PALETTE_ID, Palette, optionDomId } from '@/ui/palette'
+import { ACTIONS, BusyFlash, PALETTE_ID, Palette, optionDomId, paletteRows } from '@/ui/palette'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
  *  Palette's root/field-options render exactly (same filters, same order),
@@ -96,15 +95,13 @@ export function SelectionBar() {
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {
-      const fieldRows: Row[] = filterFields(fields, query, chips).map((field) => ({
-        key: field.id,
-        kind: 'field',
-        field,
-      }))
-      const actionRows: Row[] = ACTIONS.filter((a) =>
-        a.label.toLowerCase().includes(query.toLowerCase()),
-      ).map((action) => ({ key: action.kind, kind: 'action', action }))
-      return [...fieldRows, ...actionRows]
+      // Mirrors palette.tsx's rootBody exactly — same sectioned, count-gated
+      // list — so the arrow keys and the mouse always index the same row.
+      return paletteRows(fields, query, chips, selected.size).map((row) =>
+        row.kind === 'field'
+          ? { key: row.field.id, kind: 'field', field: row.field }
+          : { key: row.action.kind, kind: 'action', action: row.action },
+      )
     }
     if (s.kind === 'field' && !isTyped(s.field)) {
       return filterOptions(s.field.options, query).map((option) => ({
