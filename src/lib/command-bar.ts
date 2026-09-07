@@ -1,4 +1,6 @@
-import type { ProjectField } from '@/lib/github'
+import { optionSwatch } from '@/lib/field-colors'
+import { editorOf, isMulti } from '@/lib/field-kinds'
+import type { FieldOption, ProjectField } from '@/lib/github'
 
 /** Where the palette is. `root` lists fields plus the two action rows; every
  *  other step is one drill-down deep, so `Esc`/back is always one hop home. */
@@ -10,6 +12,8 @@ export type Step =
   | { kind: 'rename' }
   | { kind: 'reorder' }
   | { kind: 'target'; action: 'before' | 'after' }
+  | { kind: 'create' }
+  | { kind: 'duplicate' }
 
 /** A resolved edit waiting on Apply. `optionId` is null for text, number and
  *  date fields, where `display` *is* the value being written. */
@@ -19,6 +23,14 @@ export interface Chip {
   dataType: string
   optionId: string | null
   display: string
+  /** Multi-value fields and Parent stage a direction, so `Labels + bug` and
+   *  `Labels − wip` can sit in the bar at once. Single-valued fields omit it. */
+  mode?: 'add' | 'remove'
+  /** The swatch's resolved CSS colour — already through `optionSwatch`, so it
+   *  is a Primer token for a project option and a `#rrggbb` for a label or
+   *  issue type. Resolving at construction is why no consumer has to test
+   *  which representation it holds. */
+  color?: string
 }
 
 /** A field the user types into rather than picks from. */
@@ -27,34 +39,40 @@ export function isTyped(f: ProjectField): boolean {
 }
 
 /** Every whitespace-separated term has to land in the field's name, so "st"
- *  finds Status. One chip per field, so a field already set drops out, and a
- *  field with neither options nor a typed editor never renders — it would be a
- *  dead row. */
+ *  finds Status. A multi-value field can hold several chips at once, so only
+ *  single-valued fields drop out once they're set. A field with no editor
+ *  never renders — it would be a dead row. */
 export function filterFields(
   fields: readonly ProjectField[],
   query: string,
   chips: readonly Chip[],
 ): ProjectField[] {
-  const taken = new Set(chips.map((c) => c.fieldId))
+  const taken = new Set(chips.filter((c) => !isMulti(c.dataType)).map((c) => c.fieldId))
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
   return fields.filter(
     (f) =>
-      (isTyped(f) || f.options.length > 0) &&
+      editorOf(f) !== 'none' &&
       !taken.has(f.id) &&
       terms.every((t) => f.name.toLowerCase().includes(t)),
   )
 }
 
-export function filterOptions(
-  options: readonly { id: string; name: string }[],
-  query: string,
-): { id: string; name: string }[] {
+export function filterOptions(options: readonly FieldOption[], query: string): FieldOption[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
   return options.filter((o) => terms.every((t) => o.name.toLowerCase().includes(t)))
 }
 
-export function chipOfOption(f: ProjectField, o: { id: string; name: string }): Chip {
-  return { fieldId: f.id, fieldName: f.name, dataType: f.dataType, optionId: o.id, display: o.name }
+export function chipOfOption(f: ProjectField, o: FieldOption, mode?: Chip['mode']): Chip {
+  return {
+    fieldId: f.id,
+    fieldName: f.name,
+    dataType: f.dataType,
+    optionId: o.id,
+    display: o.name,
+    // Resolved here, once, so the chip dot and the hovercard both just read it.
+    color: o.color === undefined ? undefined : optionSwatch(o.color),
+    mode,
+  }
 }
 
 export function chipOfValue(f: ProjectField, value: string): Chip {
@@ -73,29 +91,24 @@ export function parseValue(f: ProjectField, raw: string): boolean {
   return true
 }
 
-/** Each data type takes its own key on `ProjectV2FieldValue`. */
-export function chipValue(chip: Chip): Record<string, unknown> {
-  switch (chip.dataType) {
-    case 'ITERATION':
-      return { iterationId: chip.optionId }
-    case 'TEXT':
-      return { text: chip.display }
-    case 'NUMBER':
-      return { number: Number(chip.display) }
-    case 'DATE':
-      return { date: chip.display }
-    default:
-      return { singleSelectOptionId: chip.optionId }
-  }
-}
+/** Each data type takes its own key on `ProjectV2FieldValue`. Lives in
+ *  `field-kinds.ts` now — `filterFields` above needs `editorOf`/`isMulti` from
+ *  that file, so importing `chipValue` back the other way would close an
+ *  import cycle. Re-exported here since existing importers reach for it at
+ *  this path. */
+export { chipValue } from '@/lib/field-kinds'
 
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
-/** The line the Apply row reads: what changes, to how many rows, at what cost. */
+/** The line the Apply row reads: what changes, to how many rows, at what cost.
+ *  ponytail: the write count over-counts when an issue-only field meets a
+ *  selected pull request — the queue card's own total is authoritative. */
 export function diffLine(chips: readonly Chip[], items: number): string {
   if (chips.length === 0) return ''
-  const edits = chips.map((c) => `${c.fieldName} → ${c.display}`).join(', ')
+  const edits = chips
+    .map((c) => `${c.fieldName} ${c.mode === 'add' ? '+' : c.mode === 'remove' ? '−' : '→'} ${c.display}`)
+    .join(', ')
   return `${edits} on ${plural(items, 'item')} · ${plural(chips.length * items, 'write')}`
 }

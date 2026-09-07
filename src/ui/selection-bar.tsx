@@ -6,14 +6,14 @@ import {
   type Chip,
   type Step,
   chipOfOption,
-  chipValue,
   diffLine,
   filterFields,
   filterOptions,
   isTyped,
 } from '@/lib/command-bar'
 import { fieldCollection, persistFields } from '@/lib/field-cache'
-import { UPDATE_ITEM_FIELD, fetchProject, type ProjectField } from '@/lib/github'
+import { tasksForChip } from '@/lib/field-kinds'
+import { fetchProject, type ProjectField } from '@/lib/github'
 import {
   contextFromUrl,
   groupHeaderRows,
@@ -138,16 +138,7 @@ export function SelectionBar() {
       [...selected].flatMap((n) => {
         const item = byNumber.get(n)
         if (!item) return []
-        return chips.map((c) => ({
-          query: UPDATE_ITEM_FIELD,
-          variables: {
-            project: data.projectId,
-            item: item.itemId,
-            field: c.fieldId,
-            value: chipValue(c),
-          },
-          label: item.title,
-        }))
+        return chips.flatMap((c) => tasksForChip(c, item, data.projectId))
       }),
     )
     if (!started) {

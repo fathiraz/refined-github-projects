@@ -47,6 +47,8 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   rename: 'Rename',
   reorder: 'Reorder',
   target: 'Custom position',
+  create: 'New issue',
+  duplicate: 'Deep duplicate',
 }
 
 /** Rename and Reorder already have their own drill-down step — this is the
