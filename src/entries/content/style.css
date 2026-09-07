@@ -349,7 +349,8 @@
 .rgp-palette-duplicate { --rgp-palette-w: 460px; }
 
 .rgp-palette-dot,
-.rgp-chip-dot {
+.rgp-chip-dot,
+.rgp-hover-dot {
   width: 10px;
   height: 10px;
   flex: 0 0 auto;
@@ -749,4 +750,87 @@ label.rgp-palette-field {
 @media (prefers-reduced-motion: reduce) {
   .rgp-palette { animation: none; }
   .rgp-palette-row { transition: none; }
+}
+
+/* 1g row hovercard — anchored on RGP's own gutter cell, not GitHub's title
+   link, so it never races GitHub's own hovercard for the same anchor. */
+.rgp-hover {
+  position: absolute;
+  z-index: 100;
+  width: 320px;
+  max-width: calc(100vw - 36px);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 8px;
+  background: var(--bgColor-default);
+  box-shadow: var(--shadow-floating-large);
+  padding: 12px;
+  font-size: 12px;
+  animation: rgp-hover-in 150ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes rgp-hover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.rgp-hover-loading {
+  color: var(--fgColor-muted);
+}
+
+.rgp-hover-crumb {
+  overflow: hidden;
+  margin-bottom: 4px;
+  color: var(--fgColor-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-hover-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.rgp-hover-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+}
+
+.rgp-hover-row {
+  display: contents;
+}
+
+.rgp-hover-label {
+  color: var(--fgColor-muted);
+}
+
+.rgp-hover-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-hover-labels {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.rgp-hover-pill {
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rgp-hover { animation: none; }
 }

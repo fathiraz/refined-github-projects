@@ -19,6 +19,7 @@ import {
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
 import { QueueToast } from '@/ui/queue-toast'
+import { RowHovercard } from '@/ui/row-hovercard'
 import { SelectionBar } from '@/ui/selection-bar'
 import { TriCheckbox } from '@/ui/tri-checkbox'
 import './style.css'
@@ -110,6 +111,7 @@ export default defineContentScript({
           <BaseStyles>
             <SelectionBar />
             <QueueToast />
+            <RowHovercard />
           </BaseStyles>
         </ThemeProvider>
       </QueryClientProvider>,
