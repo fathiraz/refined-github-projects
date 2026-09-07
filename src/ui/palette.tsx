@@ -17,6 +17,7 @@ import { Fragment, type ReactNode } from 'react'
 import { type Chip, type Step, filterFields, isTyped } from '@/lib/command-bar'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { CreateIssueBody } from '@/ui/create-issue-step'
 import { DuplicateBody } from '@/ui/duplicate-step'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
@@ -343,6 +344,8 @@ export function Palette(props: PaletteProps) {
         return targetBody(p, p.step)
       case 'duplicate':
         return <DuplicateBody {...p} />
+      case 'create':
+        return <CreateIssueBody {...p} />
       default:
         return null
     }

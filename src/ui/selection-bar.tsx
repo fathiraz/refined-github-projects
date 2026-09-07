@@ -61,10 +61,10 @@ export function SelectionBar() {
 
   const { data: cached } = useLiveQuery((q) => q.from({ f: fieldCollection }))
 
-  // ⌘K is only ours while a selection is live — with nothing ticked the bar
-  // isn't on screen and GitHub keeps its own palette.
+  // ⌘K opens the palette even with nothing selected — New issue is reachable
+  // at zero selection, and chordFor already returns null for chords that need
+  // a selection they don't have.
   useEffect(() => {
-    if (selected.size === 0) return
     const onKey = (e: globalThis.KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       const inInput =
@@ -99,7 +99,9 @@ export function SelectionBar() {
     if (next && !(next.kind === 'field' && isTyped(next.field))) focusInput()
   }
 
-  if (selected.size === 0) return null
+  // Zero selection still renders once the palette is open — `step` already
+  // tracks that, so there is no need for a second "is it open" boolean.
+  if (selected.size === 0 && step === null) return null
 
   const fields: ProjectField[] = data?.fields ?? cached ?? []
   const selectedItems = items.filter((i) => selected.has(String(i.number)))
