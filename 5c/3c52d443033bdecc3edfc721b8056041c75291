@@ -1,0 +1,35 @@
+src/lib/field-kinds.ts
+  s_f1e08d94a18eb6::t_0a80471aa4a747 1-232
+src/ui/selection-bar.tsx
+  s_f1e08d94a18eb6::t_b0e3c1ac525ec6 141
+  s_f1e08d94a18eb6::t_ac5f5cb8859133 15-16
+src/ui/palette.tsx
+  s_f1e08d94a18eb6::t_7692583421505d 50-51
+test/field-kinds.test.ts
+  s_f1e08d94a18eb6::t_5e77f865a2f749 1-118
+src/lib/command-bar.ts
+  s_f1e08d94a18eb6::t_153d3c134d7343 1-3,15-16,26-33
+  s_f1e08d94a18eb6::t_d5aebdd14e8f3d 94-99,105-107,110-112
+  s_f1e08d94a18eb6::t_709f76ca258994 42-44,50,54,60,65-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "5c3c52d443033bdecc3edfc721b8056041c75291",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
