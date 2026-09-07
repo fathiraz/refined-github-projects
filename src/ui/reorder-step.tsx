@@ -113,6 +113,7 @@ export function targetBody(props: PaletteProps, step: Extract<Step, { kind: 'tar
         />
       </div>
       <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label="Custom position">
+        <div className="rgp-palette-group">All items</div>
         {candidates.map((item, i) => (
           <button
             key={item.itemId}

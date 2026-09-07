@@ -250,7 +250,7 @@
 .rgp-palette-reorder,
 .rgp-palette-target { --rgp-palette-w: 380px; }
 .rgp-palette-mark,
-.rgp-palette-lock { --rgp-palette-w: 290px; }
+.rgp-palette-lock { --rgp-palette-w: 280px; }
 
 @keyframes rgp-palette-in {
   from { opacity: 0; transform: scale(0.97) translateY(4px); }

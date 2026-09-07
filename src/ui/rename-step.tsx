@@ -1,5 +1,6 @@
 import { Button, Checkbox, Flash, FormControl, Select, TextInput } from '@primer/react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
+import { plural } from '@/lib/command-bar'
 import { UPDATE_ISSUE_TITLE, UPDATE_PR_TITLE } from '@/lib/github'
 import {
   DEFAULT_RULE,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/rename-rules'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
+import { surround } from '@/ui/field-editor'
 import { goTo, type PaletteProps } from '@/ui/palette'
 
 const TABS: { key: RenameTab; label: string }[] = [
@@ -37,10 +39,11 @@ export function RenameBody(props: PaletteProps): ReactNode {
   const picked = props.items.filter((i) => props.selected.has(String(i.number)))
   const { rows, error, changed } = previewRename(picked, rule)
 
-  // ponytail: appends at the end, not at the caret — caret insertion needs a ref,
-  // selectionStart/End and a setSelectionRange after paint. Templates are built
-  // left to right; revisit if users ask to inject a token mid-string.
-  const insert = (token: string) => setRule({ ...rule, template: rule.template + token })
+  const templateRef = useRef<HTMLInputElement>(null)
+  const insert = (token: string) => {
+    const el = templateRef.current
+    if (el) setRule({ ...rule, template: surround(el, token, '') })
+  }
 
   function fire(): void {
     const started = enqueueWrites(
@@ -131,6 +134,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
             <label className="rgp-palette-field">
               <span>Template</span>
               <TextInput
+                ref={templateRef}
                 value={rule.template}
                 onChange={(e) => setRule({ ...rule, template: e.target.value })}
               />
@@ -197,7 +201,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
           Cancel
         </Button>
         <Button size="small" variant="primary" disabled={changed === 0 || error !== null} onClick={fire}>
-          Rename {changed} items
+          Rename {plural(changed, 'item')}
         </Button>
       </div>
     </>
