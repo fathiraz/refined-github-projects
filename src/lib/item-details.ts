@@ -100,10 +100,19 @@ interface RawValue {
   field?: { id: string; name: string; dataType: string }
 }
 
+/** GitHub's built-in default fields (Title, Assignees, Labels, Milestone,
+ *  Repository, …) surface through the same value shapes as real custom
+ *  fields — `TITLE` rides on `ProjectV2ItemFieldTextValue` exactly like a
+ *  custom text field — but `updateProjectV2ItemFieldValue` rejects all of
+ *  them outside draft issues. `ItemDetails` already carries each of those
+ *  (`title`, `assignees`, `labels`, …) as its own typed property, so this
+ *  is a pure exclusion, not a second source of truth. */
+const CUSTOM_FIELD_TYPES = new Set(['TEXT', 'NUMBER', 'DATE', 'SINGLE_SELECT', 'ITERATION'])
+
 /** One value node collapses to one `{dataType, display, optionId}` triple.
- *  Nodes with no `field` are the union's unselected members and drop out. */
+ *  Nodes with no `field`, or whose field is one of GitHub's built-ins, drop out. */
 function flatten(node: RawValue): ItemFieldValue | null {
-  if (!node.field) return null
+  if (!node.field || !CUSTOM_FIELD_TYPES.has(node.field.dataType)) return null
   const display =
     node.name ?? node.title ?? node.text ?? node.date ?? (node.number?.toString() || '')
   if (display === '') return null
