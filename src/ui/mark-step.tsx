@@ -40,7 +40,7 @@ const RUN_LABELS: Record<MarkVerb, QueueRun> = {
 function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   const byNumber = new Map(props.items.map((i) => [String(i.number), i]))
   const picked = [...props.selected].flatMap((n) => byNumber.get(n) ?? [])
-  enqueueWrites(
+  const started = enqueueWrites(
     picked.map((item) => ({
       query: verbQuery(verb),
       variables: verb === 'lock' ? { id: item.contentId, reason } : { id: item.contentId },
@@ -48,6 +48,10 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
     })),
     RUN_LABELS[verb],
   )
+  if (!started) {
+    props.setBusy(true)
+    return
+  }
   props.close()
   selection.clear()
 }

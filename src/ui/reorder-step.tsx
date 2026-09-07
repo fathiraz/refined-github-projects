@@ -14,7 +14,7 @@ import { goTo, optionDomId, PALETTE_ID, type PaletteProps } from '@/ui/palette'
 function fire(props: PaletteProps, action: MoveAction, targetItemId: string | null = null): void {
   const byItemId = new Map(props.items.map((i) => [i.itemId, i]))
   const ops = reorderOps(props.items, props.selected, action, targetItemId)
-  enqueueWrites(
+  const started = enqueueWrites(
     ops.map((op) => ({
       query: UPDATE_ITEM_POSITION,
       variables: { project: props.projectId, item: op.itemId, after: op.afterId },
@@ -22,6 +22,10 @@ function fire(props: PaletteProps, action: MoveAction, targetItemId: string | nu
     })),
     { title: 'Move', verb: 'Moving' },
   )
+  if (!started) {
+    props.setBusy(true)
+    return
+  }
   props.close()
   selection.clear()
 }

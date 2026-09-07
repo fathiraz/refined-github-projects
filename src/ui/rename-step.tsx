@@ -43,7 +43,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
   const insert = (token: string) => setRule({ ...rule, template: rule.template + token })
 
   function fire(): void {
-    enqueueWrites(
+    const started = enqueueWrites(
       rows
         .filter((r) => r.changed)
         .map((r) => ({
@@ -53,6 +53,10 @@ export function RenameBody(props: PaletteProps): ReactNode {
         })),
       { title: 'Rename', verb: 'Renaming' },
     )
+    if (!started) {
+      props.setBusy(true)
+      return
+    }
     props.close()
     selection.clear()
   }

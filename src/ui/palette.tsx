@@ -1,4 +1,4 @@
-import { Button, TextInput } from '@primer/react'
+import { Button, Flash, TextInput } from '@primer/react'
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -89,19 +89,39 @@ export interface PaletteProps {
   /** Refocuses the bar's own `<input>`. Every transition except into a typed
    *  field hands focus back to it. */
   focusInput: () => void
+  /** Set once a `fire()`/`apply()` gets refused by `enqueueWrites` because a
+   *  differently-named run is already live. One flag, owned by the bar like
+   *  `active`/`draft`, shared by every step instead of each keeping its own. */
+  busy: boolean
+  setBusy: (busy: boolean) => void
+}
+
+/** Mockup 2i's own ceiling frame, verbatim — the one line every refused
+ *  `fire()`/`apply()` shows, defined once so it can't drift between steps. */
+export const BUSY_MESSAGE =
+  'A run is already in progress. Wait for one to finish before starting another.'
+
+export function BusyFlash() {
+  return (
+    <Flash variant="warning" className="rgp-busy">
+      {BUSY_MESSAGE}
+    </Flash>
+  )
 }
 
 /** Resets the per-step scratch state (query, highlighted row, typed-value
- *  draft) and refocuses the bar's input, then commits the transition. This
- *  is what used to be a `useEffect(() => ..., [step])` — React's lint calls
- *  out setting state synchronously inside an effect, so the reset now runs
- *  inline at the point of the transition instead of reacting to it after the
- *  fact. selection-bar.tsx defines its own equivalent for the transitions it
- *  triggers directly (Mark, …, Escape, Enter, Apply). */
+ *  draft, the busy flag) and refocuses the bar's input, then commits the
+ *  transition. This is what used to be a `useEffect(() => ..., [step])` —
+ *  React's lint calls out setting state synchronously inside an effect, so
+ *  the reset now runs inline at the point of the transition instead of
+ *  reacting to it after the fact. selection-bar.tsx defines its own
+ *  equivalent for the transitions it triggers directly (Mark, …, Escape,
+ *  Enter, Apply). */
 export function goTo(props: PaletteProps, next: Step): void {
   props.setQuery('')
   props.setActive(0)
   props.setDraft('')
+  props.setBusy(false)
   props.setStep(next)
   if (!(next.kind === 'field' && isTyped(next.field))) props.focusInput()
 }
@@ -288,6 +308,7 @@ export function Palette(props: PaletteProps) {
         ) : null}
         <span className="rgp-palette-heading">{heading}</span>
       </div>
+      {props.busy ? <BusyFlash /> : null}
       {body(props)}
     </div>
   )

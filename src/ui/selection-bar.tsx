@@ -25,7 +25,7 @@ import {
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
-import { ACTIONS, PALETTE_ID, Palette, optionDomId } from '@/ui/palette'
+import { ACTIONS, BusyFlash, PALETTE_ID, Palette, optionDomId } from '@/ui/palette'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
  *  Palette's root/field-options render exactly (same filters, same order),
@@ -43,6 +43,7 @@ export function SelectionBar() {
   const [step, setStep] = useState<Step | null>(null)
   const [active, setActive] = useState(0)
   const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = () => inputRef.current?.focus()
   const ctx = contextFromUrl(location.href)
@@ -84,6 +85,7 @@ export function SelectionBar() {
     setQuery('')
     setActive(0)
     setDraft('')
+    setBusy(false)
     setStep(next)
     if (next && !(next.kind === 'field' && isTyped(next.field))) focusInput()
   }
@@ -132,7 +134,7 @@ export function SelectionBar() {
 
   function apply() {
     if (!data || chips.length === 0) return
-    enqueueWrites(
+    const started = enqueueWrites(
       [...selected].flatMap((n) => {
         const item = byNumber.get(n)
         if (!item) return []
@@ -148,6 +150,10 @@ export function SelectionBar() {
         }))
       }),
     )
+    if (!started) {
+      setBusy(true)
+      return
+    }
     setChips([])
     goTo(null)
     selection.clear()
@@ -207,6 +213,8 @@ export function SelectionBar() {
           draft={draft}
           setDraft={setDraft}
           focusInput={focusInput}
+          busy={busy}
+          setBusy={setBusy}
         />
       ) : null}
 
@@ -283,6 +291,10 @@ export function SelectionBar() {
           ) : null}
         </div>
       ) : null}
+
+      {/* Palette already renders its own BusyFlash while a step is open —
+          this one covers Apply firing with the palette already closed. */}
+      {busy && !step ? <BusyFlash /> : null}
 
       {chips.length > 0 ? (
         <div className="rgp-bar-row">

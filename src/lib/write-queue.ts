@@ -4,9 +4,14 @@ import { executeGithubMutation, request, retryDelayMs } from '@/lib/query-client
 
 export interface WriteTask {
   query: string
-  variables: Record<string, unknown>
+  /** A thunk when this task's variables depend on an earlier task's result.
+   *  Safe because `concurrency: 1` makes the queue strictly FIFO — by the time
+   *  this is called, every task added before it has settled. */
+  variables: Record<string, unknown> | (() => Record<string, unknown>)
   /** Item title — the queue card names it in the status line and on failure. */
   label: string
+  /** Stash an id the next task's thunk reads. Chained runs only. */
+  onData?: (data: unknown) => void
 }
 
 /** How the card describes the run. Field edits keep the old wording; rename,
@@ -124,10 +129,11 @@ const queuer = new AsyncQueuer<QueuedTask>(
     if (task.gen !== generation) return
     set({ current: task.label })
 
-    await executeGithubMutation(
+    const result = await executeGithubMutation(
       {
         mutationKey: ['writeTask'],
-        mutationFn: (t: QueuedTask) => request(t.query, t.variables),
+        mutationFn: (t: QueuedTask) =>
+          request(t.query, typeof t.variables === 'function' ? t.variables() : t.variables),
         retryDelay: (failureCount, error) => {
           const wait = retryDelayMs(failureCount, error)
           if (task.gen === generation) set({ pausedUntil: Date.now() + wait, current: task.label })
@@ -137,6 +143,7 @@ const queuer = new AsyncQueuer<QueuedTask>(
       task,
     )
     if (task.gen === generation) set({ pausedUntil: null })
+    return result
   },
   {
     // AGENTS.md §1 — never parallel, never faster than 500ms.
@@ -144,8 +151,10 @@ const queuer = new AsyncQueuer<QueuedTask>(
     wait: 500,
     started: true,
     throwOnError: false,
-    onSuccess: (_result, task) => {
-      if (task.gen === generation) settle({ done: state.done + 1 })
+    onSuccess: (result, task) => {
+      if (task.gen !== generation) return
+      task.onData?.(result)
+      settle({ done: state.done + 1 })
     },
     onError: (error, task) => {
       if (task.gen !== generation) return
@@ -157,14 +166,19 @@ const queuer = new AsyncQueuer<QueuedTask>(
   },
 )
 
-export function enqueueWrites(tasks: WriteTask[], run: QueueRun = FIELD_EDIT): void {
-  if (tasks.length === 0) return
+/** Returns false when another run is already live. Two runs in one card would
+ *  report a duplicate as "Bulk update" — mockup 2i's own ceiling frame says
+ *  "Wait for one to finish before starting another", so that is what happens. */
+export function enqueueWrites(tasks: WriteTask[], run: QueueRun = FIELD_EDIT): boolean {
+  if (tasks.length === 0) return false
+  if (state.running && (state.title !== run.title || state.verb !== run.verb)) return false
   // A dismiss still pending from the last run would fire mid-edit and take
   // this one's results with it.
   clearDismiss()
   if (!state.running) set({ ...IDLE, ...run })
   set({ total: state.total + tasks.length, running: true })
   for (const task of tasks) queuer.addItem({ ...task, gen: generation })
+  return true
 }
 
 /** Cancel and dismiss are the same move: drop what's queued and clear the card.

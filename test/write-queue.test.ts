@@ -232,3 +232,34 @@ test('an unnamed run falls back to the field-edit wording', async () => {
   await waitFor(() => queuePhase(currentState()) === 'done')
   expect(currentState()).toMatchObject({ title: 'Bulk update', verb: 'Updating' })
 })
+
+test('feeds an earlier task result into a later task via a thunk', async () => {
+  const sent: Record<string, unknown>[] = []
+  vi.mocked(request).mockImplementation(async (_q, v) => {
+    sent.push(v as Record<string, unknown>)
+    return { createIssue: { issue: { id: 'I_new' } } } as never
+  })
+
+  let created = ''
+  enqueueWrites([
+    {
+      query: 'first',
+      variables: { title: 'x' },
+      label: 'x',
+      onData: (d) => {
+        created = (d as { createIssue: { issue: { id: string } } }).createIssue.issue.id
+      },
+    },
+    { query: 'second', variables: () => ({ content: created }), label: 'x' },
+  ])
+
+  await waitFor(() => queuePhase(currentState()) === 'done')
+  expect(sent[1]).toEqual({ content: 'I_new' })
+})
+
+test('refuses a second run while one is live, so the card never mislabels', () => {
+  vi.mocked(request).mockResolvedValue(undefined as never)
+  const t = { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }
+  expect(enqueueWrites([t], { title: 'Bulk update', verb: 'Updating' })).toBe(true)
+  expect(enqueueWrites([t], { title: 'Duplicate', verb: 'Duplicating' })).toBe(false)
+})
