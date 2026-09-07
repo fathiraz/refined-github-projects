@@ -1,0 +1,40 @@
+src/ui/duplicate-step.tsx
+  s_f1e08d94a18eb6::t_5617cf5c78d941 51,68,70,76,84,86-87
+  s_f1e08d94a18eb6::t_b29b919b8132e0 117,129
+  s_f1e08d94a18eb6::t_2b9392e61d16a5 17-18
+  s_f1e08d94a18eb6::t_10f882f6b2e427 1
+  s_f1e08d94a18eb6::t_c566f303cda26d 147,150,163-166
+  s_f1e08d94a18eb6::t_bec15c3b349b4a 2
+  s_f1e08d94a18eb6::t_a897d6354affcb 3-16,19-50,52-67,69,71-75,77-83,85,88-116,118-128,130-146,148-149,151-162,167-176
+src/ui/palette.tsx
+  s_f1e08d94a18eb6::t_badd413f25d120 20
+  s_f1e08d94a18eb6::t_69a8ea65be0afc 344-345
+test/duplicate-plan.test.ts
+  s_f1e08d94a18eb6::t_bcce30d6773fff 1-96
+src/lib/duplicate-plan.ts
+  s_f1e08d94a18eb6::t_2ea61c8d79417c 1-127
+src/entries/content/style.css
+  s_f1e08d94a18eb6::t_5c32cfa94da2da 351-431
+  s_f1e08d94a18eb6::t_e3e2fc98387b34 834
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "584088f1abbd56102b3ad32ad3d832153d2ffe50",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1e08d94a18eb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e3ae36a-b8a3-4306-bf29-857174548a7e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
