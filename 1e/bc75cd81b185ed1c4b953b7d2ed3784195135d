@@ -1,0 +1,30 @@
+src/lib/gql.ts
+  s_c942232e358a82::t_a9494e89b1ee51 13-28
+  s_c942232e358a82::t_5ac855baa31a2e 84-91,94,115-122
+  s_c942232e358a82::t_c0f2bb077c872f 60
+  s_c942232e358a82::t_b0d1a4afd9876e 123
+test/gql.test.ts
+  s_c942232e358a82::t_25852679dffccf 34-72
+  s_c942232e358a82::t_e335f3b634630b 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "1ebc75cd81b185ed1c4b953b7d2ed3784195135d",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_c942232e358a82": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bff94e83-e84d-4927-b7b9-d8f0354da709",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
