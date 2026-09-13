@@ -9,7 +9,15 @@ import {
   UPDATE_PR_TITLE,
 } from '@/lib/github'
 import type { ProjectItem } from '@/lib/github'
-import { NATIVE_FIELDS, chipKey, distinctRepos, editorOf, sectionOf, tasksForChip } from '@/lib/field-kinds'
+import {
+  NATIVE_FIELDS,
+  chipKey,
+  distinctRepos,
+  editorOf,
+  pushRecent,
+  sectionOf,
+  tasksForChip,
+} from '@/lib/field-kinds'
 
 const issue: ProjectItem = {
   itemId: 'I_item',
@@ -87,6 +95,24 @@ describe('field metadata', () => {
     expect(sectionOf(NATIVE_FIELDS[3])).toBe('Issue properties')
     expect(sectionOf(NATIVE_FIELDS[7])).toBe('Relationships')
     expect(sectionOf({ id: 'F_1', name: 'Status', dataType: 'SINGLE_SELECT', options: [] })).toBe('Project fields')
+  })
+
+  describe('recent fields', () => {
+    it('pins a recent field to Recent instead of its own section', () => {
+      const status = { id: 'F_1', name: 'Status', dataType: 'SINGLE_SELECT', options: [] }
+      expect(sectionOf(status)).toBe('Project fields')
+      expect(sectionOf(status, ['F_1'])).toBe('Recent')
+    })
+
+    it('puts the newest field first and caps the list at three', () => {
+      expect(pushRecent(['a', 'b'], ['c'])).toEqual(['c', 'a', 'b'])
+      expect(pushRecent(['a', 'b', 'c'], ['d'])).toEqual(['d', 'a', 'b'])
+      expect(pushRecent([], ['a', 'b', 'c', 'd'])).toHaveLength(3)
+    })
+
+    it('promotes a field already in the list without duplicating it', () => {
+      expect(pushRecent(['a', 'b'], ['b'])).toEqual(['b', 'a'])
+    })
   })
 
   it('gives every field an editor, and none to a field with no way to pick a value', () => {

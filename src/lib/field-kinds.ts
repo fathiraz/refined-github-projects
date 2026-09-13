@@ -91,16 +91,33 @@ export function isMulti(dataType: string): boolean {
  *  that could drift out of step with `editorOf`. */
 export const REPO_SCOPED: readonly Editor[] = ['user', 'label', 'issueType']
 
-/** Mockup 2d's fixed sections, in render order. */
-export type Section = 'Issue properties' | 'Project fields' | 'Relationships'
+/** Mockup 2d: "Recent holds the last three applied, pinned to the top." */
+const RECENT_LIMIT = 3
 
-export const SECTIONS: Section[] = ['Issue properties', 'Project fields', 'Relationships']
+/** Mockup 2d's four fixed sections, in render order. */
+export type Section = 'Recent' | 'Issue properties' | 'Project fields' | 'Relationships'
+
+export const SECTIONS: Section[] = [
+  'Recent',
+  'Issue properties',
+  'Project fields',
+  'Relationships',
+]
 
 const RELATIONSHIP = new Set(['RGP_PARENT', 'RGP_BLOCKED_BY', 'RGP_BLOCKING'])
 
-export function sectionOf(f: ProjectField): Section {
+/** A pinned field answers `'Recent'` and so stops matching its own section —
+ *  that is what keeps one field from rendering as two rows under one
+ *  `optionDomId`. */
+export function sectionOf(f: ProjectField, recent: readonly string[] = []): Section {
+  if (recent.includes(f.id)) return 'Recent'
   if (RELATIONSHIP.has(f.dataType)) return 'Relationships'
   return f.dataType.startsWith('RGP_') ? 'Issue properties' : 'Project fields'
+}
+
+/** Newest first, deduped, capped at `RECENT_LIMIT`. */
+export function pushRecent(recent: readonly string[], fieldIds: readonly string[]): string[] {
+  return [...new Set([...fieldIds, ...recent])].slice(0, RECENT_LIMIT)
 }
 
 /** Mockup 1a's hint column — the second line of every root row. */
