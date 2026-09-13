@@ -12,7 +12,7 @@ import {
   isTyped,
 } from '@/lib/command-bar'
 import { fieldCollection, persistFields } from '@/lib/field-cache'
-import { tasksForChip } from '@/lib/field-kinds'
+import { pushRecent, tasksForChip } from '@/lib/field-kinds'
 import { fetchProject, type ProjectField } from '@/lib/github'
 import {
   contextFromUrl,
@@ -45,6 +45,7 @@ export function SelectionBar() {
   const [active, setActive] = useState(0)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
+  const [recent, setRecent] = useState<readonly string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = () => inputRef.current?.focus()
   const ctx = contextFromUrl(location.href)
@@ -110,7 +111,7 @@ export function SelectionBar() {
     if (s.kind === 'root') {
       // Mirrors palette.tsx's rootBody exactly — same sectioned, count-gated
       // list — so the arrow keys and the mouse always index the same row.
-      return paletteRows(fields, query, chips, selected.size).map((row) =>
+      return paletteRows(fields, query, chips, selected.size, recent).map((row) =>
         row.kind === 'field'
           ? { key: row.field.id, kind: 'field', field: row.field }
           : { key: row.action.kind, kind: 'action', action: row.action },
@@ -155,6 +156,7 @@ export function SelectionBar() {
       setBusy(true)
       return
     }
+    setRecent(pushRecent(recent, chips.map((c) => c.fieldId)))
     setChips([])
     goTo(null)
     selection.clear()
@@ -207,6 +209,7 @@ export function SelectionBar() {
           projectId={data?.projectId}
           selected={selected}
           chips={chips}
+          recent={recent}
           addChip={addChip}
           close={() => goTo(null)}
           active={active}

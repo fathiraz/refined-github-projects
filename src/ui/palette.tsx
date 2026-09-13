@@ -112,6 +112,9 @@ export interface PaletteProps {
   /** Chips already staged — `filterFields` reads this as its third argument so
    *  a field already set drops out of the root list. */
   chips: Chip[]
+  /** Field ids of the last three applied, newest first — owned by the bar so
+   *  it survives `apply()` clearing the chips. */
+  recent: readonly string[]
   addChip: (chip: Chip) => void
   /** Fully dismisses the palette. Root/field don't need it (they only ever go
    *  back to root); the mark/lock/rename/reorder bodies added in later tasks
@@ -199,11 +202,12 @@ export function paletteRows(
   query: string,
   chips: readonly Chip[],
   count: number,
+  recent: readonly string[] = [],
 ): PaletteRowSpec[] {
   const all = [...NATIVE_FIELDS, ...fields]
   const bySection = SECTIONS.flatMap((section) =>
     filterFields(
-      all.filter((f) => sectionOf(f) === section),
+      all.filter((f) => sectionOf(f, recent) === section),
       query,
       chips,
     ).map((field) => ({ kind: 'field' as const, section, field })),
@@ -266,42 +270,48 @@ export function PaletteRow(p: RowProps) {
  *  across every group is what lets the bar's arrow-key `active` track the row
  *  actually under the pointer. */
 function rootBody(props: PaletteProps): ReactNode {
-  const { fields, query, chips, active, setActive, selected } = props
-  const rows = paletteRows(fields, query, chips, selected.size)
+  const { fields, query, chips, active, setActive, selected, recent } = props
+  const rows = paletteRows(fields, query, chips, selected.size, recent)
 
   return (
-    <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label="Project fields">
-      {rows.map((row, i) => (
-        <Fragment key={row.kind === 'field' ? row.field.id : row.action.kind}>
-          {row.section === rows[i - 1]?.section ? null : (
-            <div className="rgp-palette-group">{row.section}</div>
-          )}
-          <PaletteRow
-            id={row.kind === 'field' ? row.field.id : row.action.kind}
-            index={i}
-            active={active}
-            setActive={setActive}
-            icon={
-              row.kind === 'field' ? (
-                <FieldIcon dataType={row.field.dataType} />
-              ) : (
-                <row.action.icon size={14} />
-              )
-            }
-            label={row.kind === 'field' ? row.field.name : row.action.label}
-            hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
-            kbd={row.kind === 'action' ? row.action.kbd : undefined}
-            chevron={row.kind === 'field'}
-            onSelect={() =>
-              goTo(
-                props,
-                row.kind === 'field' ? { kind: 'field', field: row.field } : { kind: row.action.kind },
-              )
-            }
-          />
-        </Fragment>
-      ))}
-    </div>
+    <>
+      {/* Mockup 2d: "the hint explains it rather than hiding it". */}
+      {recent.length === 0 ? (
+        <div className="rgp-palette-note">Fields you edit appear under Recent for quick access.</div>
+      ) : null}
+      <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label="Project fields">
+        {rows.map((row, i) => (
+          <Fragment key={row.kind === 'field' ? row.field.id : row.action.kind}>
+            {row.section === rows[i - 1]?.section ? null : (
+              <div className="rgp-palette-group">{row.section}</div>
+            )}
+            <PaletteRow
+              id={row.kind === 'field' ? row.field.id : row.action.kind}
+              index={i}
+              active={active}
+              setActive={setActive}
+              icon={
+                row.kind === 'field' ? (
+                  <FieldIcon dataType={row.field.dataType} />
+                ) : (
+                  <row.action.icon size={14} />
+                )
+              }
+              label={row.kind === 'field' ? row.field.name : row.action.label}
+              hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
+              kbd={row.kind === 'action' ? row.action.kbd : undefined}
+              chevron={row.kind === 'field'}
+              onSelect={() =>
+                goTo(
+                  props,
+                  row.kind === 'field' ? { kind: 'field', field: row.field } : { kind: row.action.kind },
+                )
+              }
+            />
+          </Fragment>
+        ))}
+      </div>
+    </>
   )
 }
 

@@ -296,6 +296,16 @@
   color: var(--fgColor-muted);
 }
 
+/* Mockup 2d's empty-Recent hint — sits above the sections, not inside the
+   scrolling list, so it never scrolls away from the filter it explains. */
+.rgp-palette-note {
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fgColor-muted);
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
 /* Every row now carries a hint under its label (Task 3), so the row aligns
    to the icon's top edge, not its center — the same top-alignment reorder's
    rows always needed. One row shape, one class: `.rgp-reorder-row` folded in
