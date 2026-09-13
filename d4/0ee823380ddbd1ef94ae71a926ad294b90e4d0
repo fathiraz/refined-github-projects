@@ -1,0 +1,14 @@
+src/ui/row-hovercard.tsx
+  h_4149ee38f70c87 12,145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d40ee823380ddbd1ef94ae71a926ad294b90e4d0",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
