@@ -6,10 +6,12 @@ import { chordFor } from '@/lib/chords'
 import {
   type Chip,
   type Step,
+  PALETTE_ID,
   chipOfOption,
   diffLine,
   filterOptions,
   isTyped,
+  optionDomId,
 } from '@/lib/command-bar'
 import { fieldCollection, persistFields } from '@/lib/field-cache'
 import { pushRecent, tasksForChip } from '@/lib/field-kinds'
@@ -26,7 +28,7 @@ import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 import { FieldChipRow } from '@/ui/field-chip-row'
-import { ACTIONS, BusyFlash, PALETTE_ID, Palette, optionDomId, paletteRows } from '@/ui/palette'
+import { ACTIONS, BusyFlash, Palette, paletteRows } from '@/ui/palette'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
  *  Palette's root/field-options render exactly (same filters, same order),

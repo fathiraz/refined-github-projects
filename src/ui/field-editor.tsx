@@ -11,9 +11,11 @@ import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useDeferredValue, useRef, useState } from 'react'
 import {
   type Chip,
+  PALETTE_ID,
   chipOfOption,
   chipOfValue,
   filterOptions,
+  optionDomId,
   parseValue,
   plural,
 } from '@/lib/command-bar'
@@ -30,6 +32,18 @@ import {
 } from '@/lib/github'
 import { request } from '@/lib/query-client'
 
+/** Set only when the command bar's own `<input>` is what the user is typing
+ *  into — the options list then filters and highlights from the bar's state
+ *  instead of `FieldEditor`'s own `query`, which no `options` editor ever
+ *  sets (that editor has no input of its own). Its presence is also what
+ *  claims `PALETTE_ID`, so the chip row, duplicate and create-issue mounts
+ *  never emit a second element under the id `aria-controls` points at. */
+export interface BarControl {
+  query: string
+  active: number
+  setActive: (i: number) => void
+}
+
 export interface FieldEditorProps {
   field: ProjectField
   /** The items the value will be written to — the repo scope and the issue
@@ -39,6 +53,7 @@ export interface FieldEditorProps {
   initial?: Chip
   onCommit: (chip: Chip) => void
   onCancel: () => void
+  bar?: BarControl
 }
 
 /** Wrap the current selection, or insert the marker at the caret when nothing
@@ -120,7 +135,7 @@ async function fetchRepoOptions(
  * chip. Neither caller needs to know which editor kind is inside.
  */
 export function FieldEditor(props: FieldEditorProps): ReactNode {
-  const { field, items, initial, onCommit, onCancel } = props
+  const { field, items, initial, onCommit, onCancel, bar } = props
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState(initial?.display ?? '')
   const [mode, setMode] = useState<'add' | 'remove'>(initial?.mode ?? 'add')
@@ -169,15 +184,24 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   const ok = parseValue(field, draft)
 
   function renderOptions(): ReactNode {
-    const matches = filterOptions(field.options, query)
+    const matches = filterOptions(field.options, bar?.query ?? query)
     return (
-      <div className="rgp-palette-list" role="listbox" aria-label={field.name}>
-        {matches.map((o) => (
+      <div
+        id={bar ? PALETTE_ID : undefined}
+        className="rgp-palette-list"
+        role="listbox"
+        aria-label={field.name}
+      >
+        {matches.map((o, i) => (
           <button
             key={o.id}
             type="button"
             role="option"
+            id={optionDomId(o.id)}
+            aria-selected={i === bar?.active}
             className="rgp-palette-row"
+            onMouseDown={(e) => e.preventDefault()}
+            onMouseEnter={() => bar?.setActive(i)}
             onClick={() => commitOption(o)}
           >
             <span

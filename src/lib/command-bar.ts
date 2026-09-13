@@ -2,6 +2,18 @@ import { optionSwatch } from '@/lib/field-colors'
 import { editorOf, isMulti } from '@/lib/field-kinds'
 import type { FieldOption, ProjectField } from '@/lib/github'
 
+/** Same id every row renders under, so `aria-activedescendant` on the bar's
+ *  own input always agrees with whichever row is highlighted. Keyed on the
+ *  row's own id — `f.id`, `a.kind` or `o.id` — since `Suggestion`, the type it
+ *  used to destructure, is gone. */
+export function optionDomId(key: string): string {
+  return `rgp-bar-option-${key}`
+}
+
+/** The listbox id the bar's `aria-controls` points at — whichever of root's
+ *  or the field step's own row list is on screen. */
+export const PALETTE_ID = 'rgp-bar-listbox'
+
 /** Where the palette is. `root` lists fields plus the two action rows; every
  *  other step is one drill-down deep, so `Esc`/back is always one hop home. */
 export type Step =

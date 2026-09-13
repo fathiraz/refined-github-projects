@@ -1,12 +1,12 @@
 import { SegmentedControl, TextInput } from '@primer/react'
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from '@primer/octicons-react'
 import type { ReactNode } from 'react'
-import type { Step } from '@/lib/command-bar'
+import { type Step, PALETTE_ID, optionDomId } from '@/lib/command-bar'
 import { UPDATE_ITEM_POSITION } from '@/lib/github'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
-import { goTo, optionDomId, PALETTE_ID, PaletteRow, type PaletteProps } from '@/ui/palette'
+import { goTo, PaletteRow, type PaletteProps } from '@/ui/palette'
 
 /** Both reorder rows and the target picker fire through here — the only
  *  difference is whether `targetItemId` is set. Fires immediately, no

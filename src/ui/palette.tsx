@@ -14,7 +14,14 @@ import {
   TypographyIcon,
 } from '@primer/octicons-react'
 import { Fragment, type ReactNode } from 'react'
-import { type Chip, type Step, filterFields, isTyped } from '@/lib/command-bar'
+import {
+  type Chip,
+  type Step,
+  PALETTE_ID,
+  filterFields,
+  isTyped,
+  optionDomId,
+} from '@/lib/command-bar'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { CreateIssueBody } from '@/ui/create-issue-step'
@@ -23,18 +30,6 @@ import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
 import { RenameBody } from '@/ui/rename-step'
-
-/** Same id every row renders under, so `aria-activedescendant` on the bar's
- *  own input always agrees with whichever row is highlighted. Keyed on the
- *  row's own id — `f.id`, `a.kind` or `o.id` — since `Suggestion`, the type it
- *  used to destructure, is gone. */
-export function optionDomId(key: string): string {
-  return `rgp-bar-option-${key}`
-}
-
-/** The listbox id the bar's `aria-controls` points at — whichever of root's
- *  or the field step's own row list is on screen. */
-export const PALETTE_ID = 'rgp-bar-listbox'
 
 /** `field` is excluded on purpose — that step is headed by the field's own
  *  name, so an entry here would never be read. */
@@ -335,6 +330,7 @@ export function Palette(props: PaletteProps) {
           <FieldEditor
             field={p.step.field}
             items={selectedItems(p)}
+            bar={{ query: p.query, active: p.active, setActive: p.setActive }}
             onCommit={(chip) => {
               p.addChip(chip)
               goTo(p, { kind: 'root' })
