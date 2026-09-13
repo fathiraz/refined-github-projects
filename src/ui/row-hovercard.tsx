@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { Spinner } from '@primer/react'
 import { persistFields } from '@/lib/field-cache'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
 import { fetchProject } from '@/lib/github'
@@ -141,7 +142,7 @@ export function RowHovercard(): ReactNode {
       onPointerLeave={close}
     >
       {!data ? (
-        <div className="rgp-hover-loading">Loading…</div>
+        <div className="rgp-hover-loading"> <Spinner /> Loading…</div>
       ) : (
         <>
           {data.parent ? (
