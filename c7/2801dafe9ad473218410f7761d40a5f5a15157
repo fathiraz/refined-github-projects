@@ -1,0 +1,28 @@
+src/lib/field-kinds.ts
+  s_d44cdbdb119c5a::t_c2380f78bdb4d4 94-95,97-105,109-113,118-120
+  s_d44cdbdb119c5a::t_8a0f7c702ae3f5 121-122
+test/field-kinds.test.ts
+  s_d44cdbdb119c5a::t_4e7466bfa1c4a4 12-20
+  s_d44cdbdb119c5a::t_2b338ceb532122 100-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "c72801dafe9ad473218410f7761d40a5f5a15157",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d44cdbdb119c5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151f24eb-76de-401a-81ea-664d687d89d3",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
