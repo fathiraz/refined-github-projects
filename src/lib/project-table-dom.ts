@@ -89,7 +89,13 @@ export function groupHeaderRows(): HTMLElement[] {
 
 export function groupLabel(header: HTMLElement): string | null {
   const cell = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
-  return cell?.textContent?.trim() || null
+  if (!cell) return null
+  // The cell also holds the collapse button, item count, and (for iteration
+  // groups) an estimate badge and date range — GitHub wraps the group's own
+  // name in this span so it can sanitize user content, and it's the only
+  // reliable way to read just the name back out.
+  const name = cell.querySelector<HTMLElement>('[class*="sanitized-group-header-text"]')
+  return (name ?? cell).textContent?.trim() || null
 }
 
 /** The group header immediately above `row`, or null in an ungrouped view.

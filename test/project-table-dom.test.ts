@@ -90,6 +90,18 @@ test('a group header is a row with a cell but no columnheader and no item', () =
   expect(groupHeaderRows().map(groupLabel)).toEqual(['Sprint 40', 'Sprint 41'])
 })
 
+test('groupLabel reads only the sanitized name span, not the count/estimate/date siblings', () => {
+  document.body.innerHTML = `
+    <div role="row"><div role="cell">
+      <button><svg></svg></button>
+      <span class="sanitized-group-header-text-module__SanitizedHtml__DbNiO">Sprint 14</span>
+      <span data-component="CounterLabel">10</span>
+      <span data-component="Label">Estimate: 30</span>
+      <span>Sep 16 - Sep 29</span>
+    </div></div>`
+  expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe('Sprint 14')
+})
+
 test('a group owns the rows between it and the next group header', () => {
   document.body.innerHTML = TABLE
   const [first, second] = groupHeaderRows()
