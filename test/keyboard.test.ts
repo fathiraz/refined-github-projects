@@ -21,6 +21,15 @@ test('select-all and clear fire, and unhook cleanly', () => {
   expect(h.clear).toHaveBeenCalledTimes(1)
 })
 
+test('Escape is left to an open dialog, not spent clearing the selection', () => {
+  document.body.innerHTML = '<div role="dialog"></div>'
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  expect(h.clear).not.toHaveBeenCalled()
+  stop()
+})
+
 test("cmd+A inside a text field stays GitHub's", () => {
   document.body.innerHTML = '<input id="i">'
   const h = { selectAll: vi.fn(), clear: vi.fn() }

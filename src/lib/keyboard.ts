@@ -10,6 +10,10 @@ export function installShortcuts(h: { selectAll(): void; clear(): void }): () =>
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return
     if (e.key === 'Escape') {
+      // A Dialog owns Escape while it's open — Primer closes it itself, and
+      // clearing the selection here would strand the dialog with no item to
+      // show (DuplicateDialog's `!item` branch never resolves).
+      if (document.querySelector('[role="dialog"]')) return
       h.clear()
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
       e.preventDefault()
