@@ -1,6 +1,6 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest'
 import { AsyncQueuer } from '@tanstack/pacer'
 import {
   executeGithubMutation,
@@ -9,7 +9,7 @@ import {
   shouldRetry,
 } from '@/lib/query-client'
 import { UPDATE_ITEM_FIELD } from '@/lib/github'
-import { cancelQueue, enqueueWrites, queuePhase, type QueueState, useQueueState } from '@/lib/write-queue'
+import { cancelQueue, enqueueWrites, queuePhase, reportFailure, retryFailed, type QueueState, useQueueState } from '@/lib/write-queue'
 
 vi.mock('@/lib/query-client', () => ({
   request: vi.fn(),
@@ -262,4 +262,23 @@ test('refuses a second run while one is live, so the card never mislabels', () =
   const t = { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }
   expect(enqueueWrites([t], { title: 'Bulk update', verb: 'Updating' })).toBe(true)
   expect(enqueueWrites([t], { title: 'Duplicate', verb: 'Duplicating' })).toBe(false)
+})
+
+describe('reportFailure', () => {
+  it('lands a partial card for a failure with no request behind it', () => {
+    reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'not in this project')
+    const s = currentState()
+    expect(queuePhase(s)).toBe('partial')
+    expect(s.title).toBe('New issue')
+    expect(s.total).toBe(1)
+    expect(s.failed).toBe(1)
+    expect(s.failures[0].message).toBe('not in this project')
+    expect(s.failures[0].task.label).toBe('#121')
+  })
+
+  it('is skipped by Retry, which has no request to re-send', () => {
+    reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'not in this project')
+    retryFailed()
+    expect(currentState().total).toBe(0)
+  })
 })

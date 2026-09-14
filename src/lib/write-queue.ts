@@ -193,10 +193,25 @@ export function cancelQueue(): void {
   set({ ...IDLE })
 }
 
+/** A failure that never reached the wire. The create-issue flow can lose the
+ *  row it just created — a collapsed group, a filter that excludes it — and
+ *  Q13 says drop the pending writes and say so rather than discard them
+ *  silently. The empty `query` is the marker `retryFailed` reads: there is no
+ *  request to re-send. */
+export function reportFailure(run: QueueRun, label: string, message: string): void {
+  clearDismiss()
+  if (!state.running) set({ ...IDLE, ...run })
+  settle({
+    total: state.total + 1,
+    failed: state.failed + 1,
+    failures: [...state.failures, { task: { query: '', variables: {}, label }, message }],
+  })
+}
+
 /** Re-send only the ids that failed, under the same run's name. */
 export function retryFailed(): void {
   const { title, verb } = state
-  const tasks = state.failures.map((f) => f.task)
+  const tasks = state.failures.filter((f) => f.task.query !== '').map((f) => f.task)
   cancelQueue()
   enqueueWrites(tasks, { title, verb })
 }
