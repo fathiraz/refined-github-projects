@@ -202,6 +202,25 @@ export const CREATE_ISSUE = `
     }) { issue { id number } }
   }`
 
+/** The `ProjectV2Item` id for an issue that GitHub's own dialog just created.
+ *  `fetchProject` pages items 100 at a time with no by-number filter, so
+ *  walking issue → its project items is one round trip instead of many, and
+ *  it stays correct however far down the board the new row landed. */
+export const ISSUE_PROJECT_ITEM = `
+  query RgpIssueProjectItem($owner: String!, $name: String!, $number: Int!) {
+    repository(owner: $owner, name: $name) {
+      issue(number: $number) {
+        projectItems(first: 20) {
+          nodes {
+            id
+            project { id }
+          }
+        }
+      }
+    }
+  }
+`
+
 export const ADD_TO_PROJECT = `
   mutation RgpAddToProject($project: ID!, $content: ID!) {
     addProjectV2ItemById(input: { projectId: $project, contentId: $content }) {
