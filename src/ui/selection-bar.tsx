@@ -1,6 +1,4 @@
 import { Button } from '@primer/react'
-import { useLiveQuery } from '@tanstack/react-db'
-import { useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { chordFor } from '@/lib/chords'
 import {
@@ -13,11 +11,9 @@ import {
   isTyped,
   optionDomId,
 } from '@/lib/command-bar'
-import { fieldCollection, persistFields } from '@/lib/field-cache'
 import { pushRecent, tasksForChip } from '@/lib/field-kinds'
-import { fetchProject, type ProjectField } from '@/lib/github'
+import type { ProjectField } from '@/lib/github'
 import {
-  contextFromUrl,
   groupHeaderRows,
   groupItemIds,
   groupLabel,
@@ -26,6 +22,7 @@ import {
 } from '@/lib/project-table-dom'
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
+import { useProjectFields } from '@/lib/use-project-fields'
 import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
@@ -51,19 +48,7 @@ export function SelectionBar() {
   const [recent, setRecent] = useState<readonly string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = () => inputRef.current?.focus()
-  const ctx = contextFromUrl(location.href)
-
-  const { data } = useQuery({
-    queryKey: ['fields', ctx?.login, ctx?.number],
-    enabled: ctx !== null,
-    queryFn: async () => {
-      const res = await fetchProject(ctx!.login, ctx!.number, ctx!.isOrg)
-      await persistFields(res.fields)
-      return res
-    },
-  })
-
-  const { data: cached } = useLiveQuery((q) => q.from({ f: fieldCollection }))
+  const { projectId, fields, items: allItems } = useProjectFields()
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
   // at zero selection, and chordFor already returns null for chords that need
@@ -87,7 +72,7 @@ export function SelectionBar() {
     return () => document.removeEventListener('keydown', onKey)
   }, [selected.size])
 
-  const items = useMemo(() => data?.items ?? [], [data])
+  const items = allItems
   const byNumber = useMemo(() => new Map(items.map((i) => [String(i.number), i])), [items])
 
   // Resets the per-step scratch state (query, highlighted row, typed-value
@@ -107,7 +92,6 @@ export function SelectionBar() {
   // tracks that, so there is no need for a second "is it open" boolean.
   if (selected.size === 0 && step === null) return null
 
-  const fields: ProjectField[] = data?.fields ?? cached ?? []
   const selectedItems = items.filter((i) => selected.has(String(i.number)))
 
   function rowsFor(s: Step): Row[] {
@@ -147,12 +131,12 @@ export function SelectionBar() {
   }
 
   function apply() {
-    if (!data || chips.length === 0) return
+    if (!projectId || chips.length === 0) return
     const started = enqueueWrites(
       [...selected].flatMap((n) => {
         const item = byNumber.get(n)
         if (!item) return []
-        return chips.flatMap((c) => tasksForChip(c, item, data.projectId))
+        return chips.flatMap((c) => tasksForChip(c, item, projectId))
       }),
     )
     if (!started) {
@@ -209,7 +193,7 @@ export function SelectionBar() {
           setQuery={setQuery}
           fields={fields}
           items={items}
-          projectId={data?.projectId}
+          projectId={projectId}
           selected={selected}
           chips={chips}
           recent={recent}
@@ -232,7 +216,7 @@ export function SelectionBar() {
       {step?.kind === 'duplicate' ? (
         <DuplicateDialog
           item={selectedItems[0]}
-          projectId={data?.projectId}
+          projectId={projectId}
           onClose={() => goTo(null)}
         />
       ) : null}
@@ -315,7 +299,7 @@ export function SelectionBar() {
           >
             Clear
           </Button>
-          <Button size="small" variant="primary" disabled={!data} onClick={apply}>
+          <Button size="small" variant="primary" disabled={!projectId} onClick={apply}>
             Apply ⏎
           </Button>
         </div>
