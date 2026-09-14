@@ -20,11 +20,6 @@ const DIALOG = '[role="dialog"][class*="CreateIssueDialogContainer"]'
 const CONTAINER = '[class*="CreateIssueContainer"]'
 const METADATA_FOOTER = '[class*="MetadataFooter"]'
 
-/** The live region GitHub updates on every successful create. RGP reads only
- *  the fact that it changed, never its wording — and never touches the Create
- *  button itself, because a second listener on it risks a double create. */
-export const ANNOUNCEMENT = '[data-testid="issue-created-announcement"]'
-
 export function createIssueDialog(): HTMLElement | null {
   return document.querySelector<HTMLElement>(DIALOG)
 }

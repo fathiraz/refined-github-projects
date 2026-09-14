@@ -1,9 +1,8 @@
 import { ChevronDownIcon, ChevronRightIcon } from '@primer/octicons-react'
-import { useEffect, useState } from 'react'
+import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { type Chip, filterFields } from '@/lib/command-bar'
 import {
-  ANNOUNCEMENT,
   addItemGroup,
   applyFieldsToNewIssue,
   createIssueDialog,
@@ -19,21 +18,33 @@ import { FieldEditor } from '@/ui/field-editor'
  *  to one animation frame, because GitHub's React can wipe the slot without
  *  touching the container it lives in. Snapshots the table's rows the moment
  *  the dialog appears, so the post-create diff has a baseline that predates
- *  the create. */
-function useFieldsSlot(): HTMLElement | null {
+ *  the create.
+ *
+ *  GitHub tears down the whole dialog — announcement node included — on a
+ *  successful create without ever mutating that node in place, so there is no
+ *  "created" event to observe from inside it; the dialog's own removal is the
+ *  only reliable signal. `chipsRef` is read at the moment this same observer
+ *  sees the dialog go missing, before `FieldsSection` unmounts under it, which
+ *  is what keeps a staged chip from being silently dropped on a real create. */
+function useFieldsSlot(
+  chipsRef: MutableRefObject<Chip[]>,
+  projectId: string | undefined,
+): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     let scheduled = false
     const sync = () => {
       const dialog = createIssueDialog()
-      if (!dialog) {
-        setSlot(null)
-        return
-      }
       setSlot((prev) => {
-        if (prev === null) snapshotRows()
-        return ensureFieldsSlot(dialog)
+        if (dialog) {
+          if (prev === null) snapshotRows()
+          return ensureFieldsSlot(dialog)
+        }
+        if (prev !== null && projectId && chipsRef.current.length > 0) {
+          void applyFieldsToNewIssue(chipsRef.current, projectId)
+        }
+        return null
       })
     }
     sync()
@@ -51,26 +62,13 @@ function useFieldsSlot(): HTMLElement | null {
       observer.disconnect()
       stopGroupWatch()
     }
-  }, [])
+  }, [chipsRef, projectId])
 
   return slot
 }
 
-/** Fires `onCreated` each time GitHub announces a successful create. Reading
- *  the live region rather than the Create button is what keeps RGP out of the
- *  submit path — a second listener there risks a double create (Q7). */
-function useCreated(onCreated: () => void): void {
-  useEffect(() => {
-    const node = document.querySelector(ANNOUNCEMENT)
-    if (!node) return
-    const observer = new MutationObserver(onCreated)
-    observer.observe(node, { childList: true, subtree: true, characterData: true })
-    return () => observer.disconnect()
-  }, [onCreated])
-}
-
 interface SectionProps {
-  projectId: string
+  chipsRef: MutableRefObject<Chip[]>
 }
 
 /** Mockup 9b: one control per field type, whatever the schema returns —
@@ -80,7 +78,7 @@ interface SectionProps {
  *  fields. Mockup 9a's "three entry states" ships as two: blank, and the
  *  view's group reflected under the header. Converting a draft item is a
  *  follow-up (Q9/Q11). */
-function FieldsSection({ projectId }: SectionProps) {
+function FieldsSection({ chipsRef }: SectionProps) {
   const { fields } = useProjectFields()
   const [chips, setChips] = useState<Chip[]>([])
   const [open, setOpen] = useState<string | null>(null)
@@ -89,9 +87,11 @@ function FieldsSection({ projectId }: SectionProps) {
   // Q12: "Create more" keeps the chosen values. It does so by doing nothing —
   // the dialog stays open, so this component stays mounted and `chips` with
   // it. Closing the dialog unmounts it, and the next issue starts blank.
-  useCreated(() => {
-    void applyFieldsToNewIssue(chips, projectId)
-  })
+  // `chipsRef` mirrors `chips` for `useFieldsSlot`'s close handler, which runs
+  // in the parent and outlives this component's own unmount.
+  useEffect(() => {
+    chipsRef.current = chips
+  }, [chips, chipsRef])
 
   // `filterFields` with an empty query drops fields that have no editor.
   // `fields` is already project fields only — NATIVE_FIELDS (title, body,
@@ -156,8 +156,9 @@ function FieldsSection({ projectId }: SectionProps) {
  *  shares the one `QueryClient`, the one `ThemeProvider` and the one write
  *  queue (Q15). It renders nothing until GitHub's dialog is on screen. */
 export function CreateIssueFields() {
-  const slot = useFieldsSlot()
+  const chipsRef = useRef<Chip[]>([])
   const { projectId } = useProjectFields()
+  const slot = useFieldsSlot(chipsRef, projectId)
   if (!slot || !projectId) return null
-  return createPortal(<FieldsSection projectId={projectId} />, slot)
+  return createPortal(<FieldsSection chipsRef={chipsRef} />, slot)
 }
