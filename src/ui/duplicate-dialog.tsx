@@ -47,6 +47,13 @@ export interface DuplicateDialogProps {
   onClose: () => void
 }
 
+/** Without this, Primer's focus trap returns focus on close to whatever had
+ *  it on open — the bar's own search input, since the palette's row click
+ *  never steals it. That refocus fires the input's `onFocus`, which reopens
+ *  the palette right behind the dialog it just closed. Redirecting the trap's
+ *  return target to `document.body` breaks that loop. */
+const RETURN_FOCUS = { current: document.body }
+
 /** Mockup 1e: "the two-step wizard becomes one screen." A palette step is a
  *  dropdown, not a screen, so this is the one verb that gets a real Dialog.
  *  `onClose` is wired to Esc and the header's ✕ alike, and only ever drops
@@ -71,7 +78,13 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
 
   if (!item || isPending || !data || !live) {
     return (
-      <Dialog title="Deep duplicate" width="xlarge" height="auto" onClose={onClose}>
+      <Dialog
+        title="Deep duplicate"
+        width="xlarge"
+        height="auto"
+        onClose={onClose}
+        returnFocusRef={RETURN_FOCUS}
+      >
         <div className="rgp-dup-loading">
           <Spinner size="small" />
         </div>
@@ -112,6 +125,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
       width="xlarge"
       height="auto"
       onClose={onClose}
+      returnFocusRef={RETURN_FOCUS}
     >
       <div className="rgp-dup-dialog">
         {busy ? <BusyFlash /> : null}

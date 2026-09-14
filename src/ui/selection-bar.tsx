@@ -86,7 +86,12 @@ export function SelectionBar() {
     setDraft('')
     setBusy(false)
     setStep(next)
-    if (next && !(next.kind === 'field' && isTyped(next.field))) focusInput()
+    // The dialog manages its own focus (Primer's Dialog auto-focuses on
+    // mount). Focusing the bar's input here would make it the trap's
+    // return-focus target — closing the dialog would then land focus back on
+    // this input, whose own onFocus reopens the palette right behind it.
+    if (next && next.kind !== 'duplicate' && !(next.kind === 'field' && isTyped(next.field)))
+      focusInput()
   }
 
   // Zero selection still renders once the palette is open — `step` already
