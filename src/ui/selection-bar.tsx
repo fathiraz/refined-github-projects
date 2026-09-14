@@ -27,6 +27,7 @@ import {
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
+import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
 import { ACTIONS, BusyFlash, Palette, paletteRows } from '@/ui/palette'
 
@@ -200,7 +201,7 @@ export function SelectionBar() {
 
   return (
     <div className="rgp-bar">
-      {step ? (
+      {step && step.kind !== 'duplicate' ? (
         <Palette
           step={step}
           setStep={setStep}
@@ -221,6 +222,18 @@ export function SelectionBar() {
           focusInput={focusInput}
           busy={busy}
           setBusy={setBusy}
+        />
+      ) : null}
+
+      {/* Mockup 1e: one screen, not a panel stacked on the bar. The bar stays
+          visible behind it and keeps the selection — Esc closes the dialog
+          only, because Primer's focus trap means Esc never reaches the bar's
+          own `onKeyDown`. */}
+      {step?.kind === 'duplicate' ? (
+        <DuplicateDialog
+          item={selectedItems[0]}
+          projectId={data?.projectId}
+          onClose={() => goTo(null)}
         />
       ) : null}
 

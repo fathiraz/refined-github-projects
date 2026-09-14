@@ -450,6 +450,16 @@
   padding: 24px 12px;
 }
 
+/* The Dialog supplies the frame, the title and the scroll region; this is
+   only the column rhythm its children sit in. No transition here, so there is
+   nothing for a prefers-reduced-motion guard to cover. */
+.rgp-dup-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
 .rgp-palette-dot,
 .rgp-chip-dot,
 .rgp-hover-dot {

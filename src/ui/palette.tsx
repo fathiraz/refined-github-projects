@@ -25,7 +25,6 @@ import {
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { CreateIssueBody } from '@/ui/create-issue-step'
-import { DuplicateBody } from '@/ui/duplicate-step'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -348,8 +347,6 @@ export function Palette(props: PaletteProps) {
         return reorderBody(p)
       case 'target':
         return targetBody(p, p.step)
-      case 'duplicate':
-        return <DuplicateBody {...p} />
       case 'create':
         return <CreateIssueBody {...p} />
       default:
