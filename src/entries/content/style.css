@@ -947,3 +947,67 @@ label.rgp-palette-field {
 @media (prefers-reduced-motion: reduce) {
   .rgp-hover { animation: none; }
 }
+
+/* RGP's section inside GitHub's own create-issue dialog. It renders outside
+   <BaseStyles>, but GitHub's page is Primer too, so these custom properties
+   resolve against its theme — which is what makes the section match the
+   dialog around it in both colour modes. */
+.rgp-ci-section {
+  margin: 8px 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium, 6px);
+  background: var(--bgColor-muted);
+}
+
+.rgp-ci-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fgColor-muted);
+  cursor: pointer;
+}
+
+.rgp-ci-note {
+  padding: 0 12px 8px;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+/* Mockup 9b: four fields or forty, the section is the same height, so the
+   dialog's own Create button never moves. */
+.rgp-ci-list {
+  max-height: 168px;
+  overflow-y: auto;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.rgp-ci-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--fgColor-default);
+  cursor: pointer;
+}
+
+.rgp-ci-row:hover {
+  background: var(--bgColor-neutral-muted);
+}
+
+.rgp-ci-value {
+  color: var(--fgColor-muted);
+}

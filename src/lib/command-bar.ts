@@ -24,7 +24,6 @@ export type Step =
   | { kind: 'rename' }
   | { kind: 'reorder' }
   | { kind: 'target'; action: 'before' | 'after' }
-  | { kind: 'create' }
   | { kind: 'duplicate' }
 
 /** A resolved edit waiting on Apply. `optionId` is null for text, number and

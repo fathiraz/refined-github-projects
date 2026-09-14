@@ -22,9 +22,9 @@ import {
   isTyped,
   optionDomId,
 } from '@/lib/command-bar'
+import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
-import { CreateIssueBody } from '@/ui/create-issue-step'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -39,12 +39,11 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   rename: 'Rename',
   reorder: 'Reorder',
   target: 'Custom position',
-  create: 'New issue',
   duplicate: 'Deep duplicate',
 }
 
 export interface PaletteAction {
-  kind: Extract<Step['kind'], 'create' | 'duplicate' | 'rename' | 'reorder'>
+  kind: 'create' | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder'>
   icon: Icon
   label: string
   hint: string
@@ -295,12 +294,18 @@ function rootBody(props: PaletteProps): ReactNode {
               hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
               kbd={row.kind === 'action' ? row.action.kbd : undefined}
               chevron={row.kind === 'field'}
-              onSelect={() =>
-                goTo(
-                  props,
-                  row.kind === 'field' ? { kind: 'field', field: row.field } : { kind: row.action.kind },
-                )
-              }
+              onSelect={() => {
+                if (row.kind === 'field') {
+                  goTo(props, { kind: 'field', field: row.field })
+                } else if (row.action.kind === 'create') {
+                  // Mockup 9a: GitHub's dialog is the create flow. This row's
+                  // whole job is to put the user in front of it.
+                  focusAddItem()
+                  props.close()
+                } else {
+                  goTo(props, { kind: row.action.kind })
+                }
+              }}
             />
           </Fragment>
         ))}
@@ -347,8 +352,6 @@ export function Palette(props: PaletteProps) {
         return reorderBody(p)
       case 'target':
         return targetBody(p, p.step)
-      case 'create':
-        return <CreateIssueBody {...p} />
       default:
         return null
     }

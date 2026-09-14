@@ -11,6 +11,7 @@ import {
   isTyped,
   optionDomId,
 } from '@/lib/command-bar'
+import { focusAddItem } from '@/lib/create-issue-dom'
 import { pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 import {
@@ -123,8 +124,12 @@ export function SelectionBar() {
 
   function commit(row: Row) {
     if (row.kind === 'field') goTo({ kind: 'field', field: row.field })
-    else if (row.kind === 'action') goTo({ kind: row.action.kind })
-    else {
+    else if (row.kind === 'action') {
+      if (row.action.kind === 'create') {
+        focusAddItem()
+        goTo(null)
+      } else goTo({ kind: row.action.kind })
+    } else {
       addChip(chipOfOption(row.field, row.option))
       goTo({ kind: 'root' })
     }

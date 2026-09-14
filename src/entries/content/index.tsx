@@ -18,6 +18,7 @@ import {
 } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
+import { CreateIssueFields } from '@/ui/create-issue-fields'
 import { QueueToast } from '@/ui/queue-toast'
 import { RowHovercard } from '@/ui/row-hovercard'
 import { SelectionBar } from '@/ui/selection-bar'
@@ -120,6 +121,7 @@ export default defineContentScript({
         <ThemeProvider colorMode="auto">
           <BaseStyles>
             <SelectionBar />
+            <CreateIssueFields />
             <QueueToast />
             <RowHovercard />
           </BaseStyles>
