@@ -1,12 +1,14 @@
-import { expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import {
   contextFromUrl,
   groupHeaderRows,
   groupItemIds,
   groupLabel,
+  groupLabelAbove,
   headerGutterCell,
   headerRow,
   isGroupHeaderRow,
+  issueRefOf,
   issueStates,
   itemIdOf,
   rowGutterCell,
@@ -154,4 +156,38 @@ test('reads open and closed off the row status icon, and admits what it cannot s
 
   // 4 is selected but not rendered — virtualised away, so it is unknown too.
   expect(issueStates(new Set(['1', '2', '3', '4']))).toEqual({ open: 1, closed: 1, unknown: 2 })
+})
+
+describe('issueRefOf', () => {
+  it('reads owner, repo and number from the same href itemIdOf reads', () => {
+    document.body.innerHTML = `
+      <div role="row"><div role="gridcell">
+        <a href="/fathiraz/ghpira/issues/121">Ship it</a>
+      </div></div>`
+    const row = document.querySelector<HTMLElement>('[role="row"]')!
+    expect(issueRefOf(row)).toEqual({ owner: 'fathiraz', name: 'ghpira', number: 121 })
+  })
+
+  it('returns null for a row with no issue link', () => {
+    document.body.innerHTML = `<div role="row"><div role="gridcell">Draft</div></div>`
+    expect(issueRefOf(document.querySelector<HTMLElement>('[role="row"]')!)).toBeNull()
+  })
+})
+
+describe('groupLabelAbove', () => {
+  it('names the nearest group header above the row', () => {
+    document.body.innerHTML = `
+      <div role="row"><div role="cell"><button><svg></svg></button>Sprint 13</div></div>
+      <div role="row"><div role="gridcell"><a href="/o/r/issues/1">a</a></div></div>
+      <div role="row"><div role="cell"><button><svg></svg></button>Sprint 14</div></div>
+      <div role="row"><div role="gridcell"><a href="/o/r/issues/2">b</a></div></div>`
+    const rows = document.querySelectorAll<HTMLElement>('[role="row"]')
+    expect(groupLabelAbove(rows[3])).toBe('Sprint 14')
+    expect(groupLabelAbove(rows[1])).toBe('Sprint 13')
+  })
+
+  it('returns null in an ungrouped view', () => {
+    document.body.innerHTML = `<div role="row"><div role="gridcell"><a href="/o/r/issues/1">a</a></div></div>`
+    expect(groupLabelAbove(document.querySelector<HTMLElement>('[role="row"]')!)).toBeNull()
+  })
 })

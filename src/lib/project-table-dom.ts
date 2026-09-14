@@ -7,6 +7,21 @@ export function itemIdOf(row: HTMLElement): string | null {
   return href?.match(/\/issues\/(\d+)/)?.[1] ?? null
 }
 
+export interface IssueRef {
+  owner: string
+  name: string
+  number: number
+}
+
+/** The whole `/owner/repo/issues/121` href, where `itemIdOf` takes only the
+ *  number. `ISSUE_PROJECT_ITEM` needs all three parts, and the row's own link
+ *  is the only place on the page that carries the repo. */
+export function issueRefOf(row: HTMLElement): IssueRef | null {
+  const href = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.getAttribute('href')
+  const m = href?.match(/\/([^/]+)\/([^/]+)\/issues\/(\d+)/)
+  return m ? { owner: m[1], name: m[2], number: Number(m[3]) } : null
+}
+
 export function projectRows(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[role="row"]')).filter(
     (r) => r.querySelector('[role="gridcell"]') !== null,
@@ -75,6 +90,16 @@ export function groupHeaderRows(): HTMLElement[] {
 export function groupLabel(header: HTMLElement): string | null {
   const cell = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
   return cell?.textContent?.trim() || null
+}
+
+/** The group header immediately above `row`, or null in an ungrouped view.
+ *  `groupItemIds` walks the same relationship from the header down; this walks
+ *  it up, which is what a row picked out of the table needs. */
+export function groupLabelAbove(row: HTMLElement): string | null {
+  const above = groupHeaderRows().filter(
+    (h) => (h.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  )
+  return above.length > 0 ? groupLabel(above[above.length - 1]) : null
 }
 
 /** Rows are virtualised, so this only ever reports what is currently loaded —
