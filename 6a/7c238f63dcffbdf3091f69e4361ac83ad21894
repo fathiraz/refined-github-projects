@@ -1,0 +1,28 @@
+src/ui/create-issue-fields.tsx
+  s_d44cdbdb119c5a::t_7bc4dcc6d9f978 81
+  s_d44cdbdb119c5a::t_6af18592aace53 90-94
+  s_d44cdbdb119c5a::t_edb47ee68c1e8a 159,161
+  s_d44cdbdb119c5a::t_8e91d2bf64db63 2,21-32,40-47,65,71
+  s_d44cdbdb119c5a::t_cdc32e74c4ec03 163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "6a7c238f63dcffbdf3091f69e4361ac83ad21894",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d44cdbdb119c5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151f24eb-76de-401a-81ea-664d687d89d3",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
