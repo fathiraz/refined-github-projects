@@ -1,0 +1,26 @@
+test/keyboard.test.ts
+  s_d44cdbdb119c5a::t_55d2ce2cb1d008 24-32
+src/lib/keyboard.ts
+  s_d44cdbdb119c5a::t_03599f8367ae4c 13-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "ef72fb88648a9d5c2e88caeb8a7f21fcc1c06a28",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d44cdbdb119c5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151f24eb-76de-401a-81ea-664d687d89d3",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
