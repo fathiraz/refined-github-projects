@@ -1,7 +1,7 @@
 import { Button, Checkbox, Dialog, FormControl, Spinner, TextInput } from '@primer/react'
 import { CheckIcon } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { type DuplicateChoices, defaultChoices, duplicateTasks } from '@/lib/duplicate-plan'
 import { NATIVE_FIELDS } from '@/lib/field-kinds'
@@ -75,6 +75,28 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   // Seed from the fetched details the first time they arrive; further
   // re-renders (e.g. after firing with "Create more") keep the user's edits.
   const live = choices ?? (data ? defaultChoices(data) : null)
+
+  // GitHub's own page bundles its own copy of Primer React, whose Escape
+  // handling shares the same `document` and can call `preventDefault()`
+  // first — Primer's `useOnEscapePress` then skips ours entirely, since it
+  // no-ops once the event already has `defaultPrevented` set. A capture-phase
+  // listener always runs before any bubble-phase listener, GitHub's included,
+  // regardless of which one registered first. `stopPropagation` is what
+  // keeps this from reaching `installShortcuts`'s bubble-phase listener
+  // (src/lib/keyboard.ts): calling `onClose` here unmounts the dialog
+  // synchronously, before the event dispatch even reaches the bubble phase,
+  // which would otherwise make that listener's own "a dialog is open, leave
+  // Escape to it" guard see no dialog and clear the selection underneath it.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [onClose])
 
   if (!item || isPending || !data || !live) {
     return (
