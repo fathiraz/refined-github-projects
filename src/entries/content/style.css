@@ -81,6 +81,17 @@
   background: var(--overlay-bgColor, var(--bgColor-default));
 }
 
+/* Our own Primer portal root (see content/index.tsx) — a body-level sibling
+   of `.rgp-bar`, one step above it so ActionMenu/Overlay content from our own
+   tree always paints in front of it, never behind. */
+.rgp-portal-root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 101;
+}
+
 .rgp-bar-row {
   display: flex;
   align-items: center;

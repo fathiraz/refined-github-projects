@@ -1,5 +1,5 @@
 import '@/lib/customelements-polyfill'
-import { BaseStyles } from '@primer/react'
+import { BaseStyles, registerPortalRoot } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -102,6 +102,16 @@ export default defineContentScript({
         mountRows()
       })
     }).observe(document.body, { childList: true, subtree: true })
+
+    // Primer's <ActionMenu>/<Overlay> portal into `#__primerPortalRoot__` by
+    // id — GitHub's own Primer-built page already owns that id, buried inside
+    // its own stacking context, which sits under `.rgp-bar`'s z-index there.
+    // Register our own root, a body-level sibling of `.rgp-bar`, before any
+    // Primer overlay in this tree mounts, so ours is the one they find.
+    const portalRoot = document.createElement('div')
+    portalRoot.className = 'rgp-portal-root'
+    document.body.append(portalRoot)
+    registerPortalRoot(portalRoot)
 
     const host = document.createElement('div')
     document.body.append(host)
