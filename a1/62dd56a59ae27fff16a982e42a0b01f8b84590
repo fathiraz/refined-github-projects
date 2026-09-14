@@ -1,0 +1,28 @@
+src/lib/write-queue.ts
+  s_d44cdbdb119c5a::t_c924cf3efe686c 196-210,214
+test/write-queue.test.ts
+  s_d44cdbdb119c5a::t_3cc218e8787a2a 266-284
+  s_d44cdbdb119c5a::t_43ed75d4e2b6d3 12
+  s_d44cdbdb119c5a::t_bd48ef23408b26 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "a162dd56a59ae27fff16a982e42a0b01f8b84590",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d44cdbdb119c5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151f24eb-76de-401a-81ea-664d687d89d3",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
