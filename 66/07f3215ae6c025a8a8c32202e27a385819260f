@@ -1,0 +1,26 @@
+src/ui/duplicate-dialog.tsx
+  s_d44cdbdb119c5a::t_36a05708b6bafa 4
+  s_d44cdbdb119c5a::t_b2ff3eee0e9179 84-89,92-95
+  s_d44cdbdb119c5a::t_98f91570ebe5f5 79-83,90-91,96-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "6607f3215ae6c025a8a8c32202e27a385819260f",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d44cdbdb119c5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151f24eb-76de-401a-81ea-664d687d89d3",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
