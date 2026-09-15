@@ -53,6 +53,11 @@ function useFieldsSlot(
     function tryApply() {
       if (applyingRef.current) return
       if (!projectId || chipsRef.current.length === 0) return
+      // Only cleared once an apply actually starts — leaving it set while
+      // `applyingRef` guards a prior in-flight apply lets the next sync()
+      // tick retry once that apply finishes, instead of a fast second
+      // "Create more" create silently losing its click evidence.
+      clearCreateClick()
       applyingRef.current = true
       void applyFieldsToNewIssue(chipsRef.current, projectId).finally(() => {
         applyingRef.current = false
@@ -74,7 +79,6 @@ function useFieldsSlot(
         clicked: createWasClicked(),
       })
       if (decision === 'apply') {
-        clearCreateClick()
         tryApply()
       }
 
