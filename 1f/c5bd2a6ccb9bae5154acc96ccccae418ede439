@@ -1,0 +1,31 @@
+test/create-issue-dom.test.ts
+  s_d44cdbdb119c5a::t_50f96cd88aedad 2-14
+  s_d44cdbdb119c5a::t_da3d1ba6ec6b12 133-205
+src/ui/create-issue-fields.tsx
+  s_d44cdbdb119c5a::t_acd5653c927b57 8-9,11-12,17,25,27-41,48,64-74,76-82,95,99
+src/lib/create-issue-dom.ts
+  s_d44cdbdb119c5a::t_b71d2b5cc72e5b 201-206,227-229
+  s_d44cdbdb119c5a::t_27fe3482eefe58 108-111
+  s_d44cdbdb119c5a::t_7efd094674b773 124-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "1fc5bd2a6ccb9bae5154acc96ccccae418ede439",
+  "prompts": {},
+  "humans": {
+    "h_4149ee38f70c87": {
+      "author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d44cdbdb119c5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151f24eb-76de-401a-81ea-664d687d89d3",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Fathiraz Arthuro <arthurofathiraz@gmail.com>"
+    }
+  }
+}
