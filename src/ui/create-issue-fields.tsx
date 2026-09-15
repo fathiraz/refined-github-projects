@@ -5,11 +5,16 @@ import { type Chip, filterFields } from '@/lib/command-bar'
 import {
   addItemGroup,
   applyFieldsToNewIssue,
+  clearAddItemGroup,
+  clearCreateClick,
   createIssueDialog,
+  createWasClicked,
+  decideApply,
   ensureFieldsSlot,
   newRowRef,
   snapshotRows,
   watchAddItemGroup,
+  watchCreateClick,
 } from '@/lib/create-issue-dom'
 import { useProjectFields } from '@/lib/use-project-fields'
 import { FieldEditor } from '@/ui/field-editor'
@@ -17,25 +22,30 @@ import { FieldEditor } from '@/ui/field-editor'
 /** Tracks GitHub's dialog and hands back the slot to render into. Mirrors the
  *  content script's own mount loop: re-check on every body mutation, coalesced
  *  to one animation frame, because GitHub's React can wipe the slot without
- *  touching the container it lives in. Snapshots the table's rows the moment
- *  the dialog appears, so the post-create diff has a baseline that predates
- *  the create.
+ *  touching the container it lives in.
  *
- *  GitHub tears down the whole dialog — announcement node included — on a
- *  successful create without ever mutating that node in place, so there is no
- *  "created" event to observe from inside it. With "Create more" ticked the
- *  dialog never closes between issues, either, so the dialog's own removal
- *  can't be the only signal: this same observer also applies as soon as a new
- *  row appears while the dialog is still open, guarded against re-entrancy so
- *  a slow apply isn't started twice for the same row. `chipsRef` is read at
- *  the moment either trigger fires, before `FieldsSection` unmounts under it,
- *  which is what keeps a staged chip from being silently dropped on create. */
+ *  GitHub tears down the whole dialog on a successful create without ever
+ *  mutating anything in place first, so there is no "created" event to
+ *  observe from inside it. `decideApply` stands in for one, fed by a passive
+ *  click listener on the Create button (never touching the event, so this
+ *  never sits in GitHub's submit path — Q7) and the dialog's own open/closed
+ *  transition. With "Create more" ticked the dialog never closes between
+ *  issues, so the dialog's own removal can't be the only signal: the same
+ *  check also applies as soon as a new row appears while the dialog is still
+ *  open, guarded against re-entrancy so a slow apply isn't started twice for
+ *  the same row, and against a row that appears for reasons unrelated to this
+ *  session's own click. `chipsRef` is read at the moment either trigger
+ *  fires, before `FieldsSection` unmounts under it, which is what keeps a
+ *  staged chip from being silently dropped on create. Every side effect lives
+ *  in `sync()` itself, not in `setSlot`'s updater — React does not guarantee a
+ *  state updater runs exactly once. */
 function useFieldsSlot(
   chipsRef: MutableRefObject<Chip[]>,
   projectId: string | undefined,
 ): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const applyingRef = useRef(false)
+  const openRef = useRef(false)
 
   useEffect(() => {
     let scheduled = false
@@ -43,7 +53,6 @@ function useFieldsSlot(
     function tryApply() {
       if (applyingRef.current) return
       if (!projectId || chipsRef.current.length === 0) return
-      if (!newRowRef()) return
       applyingRef.current = true
       void applyFieldsToNewIssue(chipsRef.current, projectId).finally(() => {
         applyingRef.current = false
@@ -52,15 +61,25 @@ function useFieldsSlot(
 
     const sync = () => {
       const dialog = createIssueDialog()
-      setSlot((prev) => {
-        if (dialog) {
-          if (prev === null) snapshotRows()
-          tryApply()
-          return ensureFieldsSlot(dialog)
-        }
-        if (prev !== null) tryApply()
-        return null
+      const hadDialog = openRef.current
+      const hasDialog = dialog !== null
+
+      if (hasDialog && !hadDialog) snapshotRows()
+      if (!hasDialog && hadDialog) clearAddItemGroup()
+
+      const decision = decideApply({
+        hadDialog,
+        hasDialog,
+        hasNewRow: newRowRef() !== null,
+        clicked: createWasClicked(),
       })
+      if (decision === 'apply') {
+        clearCreateClick()
+        tryApply()
+      }
+
+      openRef.current = hasDialog
+      setSlot(hasDialog ? ensureFieldsSlot(dialog!) : null)
     }
     sync()
     const observer = new MutationObserver(() => {
@@ -73,9 +92,11 @@ function useFieldsSlot(
     })
     observer.observe(document.body, { childList: true, subtree: true })
     const stopGroupWatch = watchAddItemGroup()
+    const stopClickWatch = watchCreateClick()
     return () => {
       observer.disconnect()
       stopGroupWatch()
+      stopClickWatch()
     }
   }, [chipsRef, projectId])
 

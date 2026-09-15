@@ -1,5 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createIssueDialog, ensureFieldsSlot, newRowRef, snapshotRows } from '@/lib/create-issue-dom'
+import {
+  addItemGroup,
+  clearAddItemGroup,
+  clearCreateClick,
+  createIssueDialog,
+  createWasClicked,
+  decideApply,
+  ensureFieldsSlot,
+  newRowRef,
+  snapshotRows,
+  watchAddItemGroup,
+  watchCreateClick,
+} from '@/lib/create-issue-dom'
 
 /** The live dialog, minus everything RGP never touches. Hashes differ from
  *  the ones captured in the browser on purpose: GitHub regenerates them on
@@ -116,5 +128,78 @@ describe('newRowRef', () => {
     expect(newRowRef()).toBeNull()
     mountRows([122])
     expect(newRowRef()?.number).toBe(122)
+  })
+})
+
+describe('decideApply', () => {
+  it('never applies without evidence the Create button was clicked', () => {
+    expect(decideApply({ hadDialog: true, hasDialog: false, hasNewRow: false, clicked: false })).toBe('none')
+    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: true, clicked: false })).toBe('none')
+  })
+
+  it('never applies just because the dialog appeared', () => {
+    expect(decideApply({ hadDialog: false, hasDialog: true, hasNewRow: false, clicked: true })).toBe('none')
+  })
+
+  it('applies once a new row appears while "Create more" keeps the dialog open', () => {
+    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: true, clicked: true })).toBe('apply')
+  })
+
+  it('waits for the new row before applying while the dialog is still open', () => {
+    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: false, clicked: true })).toBe('none')
+  })
+
+  it('applies once the dialog closes after a click, even with no row yet', () => {
+    expect(decideApply({ hadDialog: true, hasDialog: false, hasNewRow: false, clicked: true })).toBe('apply')
+  })
+
+  it('never applies when there was never a dialog to begin with', () => {
+    expect(decideApply({ hadDialog: false, hasDialog: false, hasNewRow: false, clicked: true })).toBe('none')
+  })
+})
+
+describe('watchCreateClick / createWasClicked / clearCreateClick', () => {
+  it('records a click on the Create button, including a click on a child element', () => {
+    mountDialog()
+    const stop = watchCreateClick()
+    const button = document.querySelector('[data-testid="create-issue-button"]')!
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(createWasClicked()).toBe(true)
+    stop()
+  })
+
+  it('ignores a click anywhere else in the dialog', () => {
+    mountDialog()
+    clearCreateClick()
+    const stop = watchCreateClick()
+    document.querySelector('h1')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(createWasClicked()).toBe(false)
+    stop()
+  })
+
+  it('clears on demand, so the next click is evidence only for the next row', () => {
+    mountDialog()
+    const stop = watchCreateClick()
+    document
+      .querySelector('[data-testid="create-issue-button"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    clearCreateClick()
+    expect(createWasClicked()).toBe(false)
+    stop()
+  })
+})
+
+describe('clearAddItemGroup', () => {
+  it('resets the reflected group note, so a later ungrouped session shows none', () => {
+    document.body.innerHTML = `
+      <div role="row"><div role="rowheader"><button></button>Sprint 13</div></div>
+      <div role="row"><div role="gridcell"><input role="combobox" /></div></div>`
+    const stop = watchAddItemGroup()
+    const input = document.querySelector('input[role="combobox"]')!
+    input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    expect(addItemGroup()).toBe('Sprint 13')
+    clearAddItemGroup()
+    expect(addItemGroup()).toBeNull()
+    stop()
   })
 })

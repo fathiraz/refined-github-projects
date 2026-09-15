@@ -105,6 +105,10 @@ export function watchAddItemGroup(): () => void {
   return () => document.removeEventListener('focusin', onFocus, true)
 }
 
+export function clearAddItemGroup(): void {
+  group = null
+}
+
 /** GitHub's own inline `Add item` row is the only creation entry point left;
  *  the palette's `New issue` row just hands the user to it. Returns false when
  *  the view has no such row, so the caller can leave the palette open rather
@@ -115,6 +119,64 @@ export function focusAddItem(): boolean {
   input.scrollIntoView({ block: 'center' })
   input.focus()
   return true
+}
+
+/** Evidence the Create button was actually pressed, not Cancel or Escape — a
+ *  passive capture-phase listener that never calls `preventDefault` or
+ *  `stopPropagation`, so it carries none of the double-create risk Q7 rules
+ *  out for a listener that intercepts. Cleared the moment it's consumed, so
+ *  "Create more"'s Nth click is only evidence for the Nth row. */
+let createClicked = false
+
+export function watchCreateClick(): () => void {
+  const onClick = (e: MouseEvent) => {
+    const el = e.target as HTMLElement | null
+    if (el?.closest('[data-testid="create-issue-button"]')) createClicked = true
+  }
+  document.addEventListener('click', onClick, true)
+  return () => document.removeEventListener('click', onClick, true)
+}
+
+export function createWasClicked(): boolean {
+  return createClicked
+}
+
+export function clearCreateClick(): void {
+  createClicked = false
+}
+
+export type ApplyDecision = 'none' | 'apply'
+
+/**
+ * Whether applying the staged fields is worth attempting right now, pulled
+ * out as a pure function so this state machine — which cost three separate
+ * live-QA regressions in Task 7 (dialog-close timing, "Create more"'s
+ * mid-session row, and a false failure report on Cancel) — is covered by the
+ * test suite instead of another manual browser walk.
+ *
+ * `clicked` is evidence the Create button was actually pressed: without it,
+ * closing the dialog via Cancel or Escape must never attempt an apply, and a
+ * row that appears mid-session for some unrelated reason must never be
+ * attributed to a click meant for a different issue.
+ */
+export function decideApply(input: {
+  hadDialog: boolean
+  hasDialog: boolean
+  hasNewRow: boolean
+  clicked: boolean
+}): ApplyDecision {
+  if (!input.clicked) return 'none'
+  if (input.hasDialog) {
+    // Still open: only "Create more" reaches here, and only once the new row
+    // is actually visible — the next mutation frame catches it otherwise, so
+    // there is no need to poll here.
+    return input.hadDialog && input.hasNewRow ? 'apply' : 'none'
+  }
+  // Just closed: the row may not have rendered yet (a plain single create) —
+  // apply unconditionally and let applyFieldsToNewIssue's own waitForNewRow()
+  // poll for it, instead of gating on a synchronous check that would
+  // silently drop the pending writes.
+  return input.hadDialog ? 'apply' : 'none'
 }
 
 export const CREATE_RUN: QueueRun = { title: 'New issue', verb: 'Applying fields' }
@@ -136,6 +198,12 @@ export async function applyFieldsToNewIssue(
     reportFailure(CREATE_RUN, 'New issue', "The new issue didn't appear in this view — fields not applied.")
     return
   }
+  // Re-arm immediately: every exit from here down has already consumed this
+  // row, and "Create more"'s next diff needs a baseline that includes it.
+  // Re-arming only after a successful enqueue left every earlier failure
+  // path (resolve error, wrong project) re-finding the same row on the next
+  // mutation frame, looping the ISSUE_PROJECT_ITEM query against it.
+  snapshotRows()
 
   const label = `#${ref.number}`
   let itemId = ''
@@ -156,8 +224,7 @@ export async function applyFieldsToNewIssue(
     return
   }
 
-  enqueueWrites(projectFieldTasks(itemId, projectId, chips, label), CREATE_RUN)
-  // Re-arm for "Create more": the row just consumed is now part of the
-  // baseline, so the next create is the next thing that isn't.
-  snapshotRows()
+  if (!enqueueWrites(projectFieldTasks(itemId, projectId, chips, label), CREATE_RUN)) {
+    reportFailure(CREATE_RUN, label, 'Another run is still in progress — fields not applied.')
+  }
 }
