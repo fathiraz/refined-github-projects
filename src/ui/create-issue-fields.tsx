@@ -7,6 +7,7 @@ import {
   applyFieldsToNewIssue,
   createIssueDialog,
   ensureFieldsSlot,
+  newRowRef,
   snapshotRows,
   watchAddItemGroup,
 } from '@/lib/create-issue-dom'
@@ -22,28 +23,42 @@ import { FieldEditor } from '@/ui/field-editor'
  *
  *  GitHub tears down the whole dialog — announcement node included — on a
  *  successful create without ever mutating that node in place, so there is no
- *  "created" event to observe from inside it; the dialog's own removal is the
- *  only reliable signal. `chipsRef` is read at the moment this same observer
- *  sees the dialog go missing, before `FieldsSection` unmounts under it, which
- *  is what keeps a staged chip from being silently dropped on a real create. */
+ *  "created" event to observe from inside it. With "Create more" ticked the
+ *  dialog never closes between issues, either, so the dialog's own removal
+ *  can't be the only signal: this same observer also applies as soon as a new
+ *  row appears while the dialog is still open, guarded against re-entrancy so
+ *  a slow apply isn't started twice for the same row. `chipsRef` is read at
+ *  the moment either trigger fires, before `FieldsSection` unmounts under it,
+ *  which is what keeps a staged chip from being silently dropped on create. */
 function useFieldsSlot(
   chipsRef: MutableRefObject<Chip[]>,
   projectId: string | undefined,
 ): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const applyingRef = useRef(false)
 
   useEffect(() => {
     let scheduled = false
+
+    function tryApply() {
+      if (applyingRef.current) return
+      if (!projectId || chipsRef.current.length === 0) return
+      if (!newRowRef()) return
+      applyingRef.current = true
+      void applyFieldsToNewIssue(chipsRef.current, projectId).finally(() => {
+        applyingRef.current = false
+      })
+    }
+
     const sync = () => {
       const dialog = createIssueDialog()
       setSlot((prev) => {
         if (dialog) {
           if (prev === null) snapshotRows()
+          tryApply()
           return ensureFieldsSlot(dialog)
         }
-        if (prev !== null && projectId && chipsRef.current.length > 0) {
-          void applyFieldsToNewIssue(chipsRef.current, projectId)
-        }
+        if (prev !== null) tryApply()
         return null
       })
     }
