@@ -61,6 +61,13 @@ export const UPDATE_ITEM_POSITION = `
     ) { clientMutationId }
   }`
 
+/** Removes the item from the project only: the issue or pull request itself stays.
+ *  `$item` is the project item id (`ProjectItem.itemId`), never the content id. */
+export const DELETE_ITEM = `
+  mutation RgpDeleteItem($project: ID!, $item: ID!) {
+    deleteProjectV2Item(input: { projectId: $project, itemId: $item }) { deletedItemId }
+  }`
+
 export const CLOSE_ISSUE = `
   mutation RgpCloseIssue($id: ID!) { closeIssue(input: { issueId: $id }) { issue { id } } }`
 

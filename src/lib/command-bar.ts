@@ -25,6 +25,7 @@ export type Step =
   | { kind: 'reorder' }
   | { kind: 'target'; action: 'before' | 'after' }
   | { kind: 'duplicate' }
+  | { kind: 'delete' }
 
 /** A resolved edit waiting on Apply. `optionId` is null for text, number and
  *  date fields, where `display` *is* the value being written. */

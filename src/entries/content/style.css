@@ -513,6 +513,52 @@ label.rgp-palette-field {
   padding: 4px 12px 8px;
 }
 
+/* Delete's confirm step. Danger and subtle tokens only; nothing transitions. */
+.rgp-palette-delete { --rgp-palette-w: 380px; }
+
+.rgp-delete {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.rgp-delete-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rgp-delete-list {
+  margin: 0;
+  padding: 6px 6px 6px 24px;
+  font-size: 12px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-muted);
+}
+
+.rgp-delete-list li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-delete-note,
+.rgp-delete-warn {
+  margin: 0;
+  font-size: 12px;
+}
+
+.rgp-delete-note { color: var(--fgColor-muted); }
+.rgp-delete-warn { font-weight: 600; color: var(--fgColor-danger); }
+
+/* The shell's own foot bar spans the panel edge to edge, so it cancels the
+   body's side padding. */
+.rgp-delete .rgp-palette-foot { margin: 0 -12px; }
+
 /* 2e — Rename's tab row. Plain buttons, not UnderlineNav — see AGENTS.md task
    9 notes; a five-item control inside a small palette panel doesn't need that
    component's page-level nav machinery. */

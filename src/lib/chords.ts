@@ -11,8 +11,8 @@ export interface KeyboardEventLike {
 }
 
 /** Bare letters, per mockup 2e/2f/2g. `d` is Deep duplicate at a selection of
- *  one and nothing above it — Delete is out of scope, and binding the riskiest
- *  key to a verb that does not exist would be worse than leaving it dead. */
+ *  one and Delete above it; `chordFor` makes that split. `Delete` is the
+ *  confirm step's own key and works at any count. */
 const BARE: Record<string, Step> = {
   r: { kind: 'rename' },
   o: { kind: 'reorder' },
@@ -20,6 +20,7 @@ const BARE: Record<string, Step> = {
   c: { kind: 'mark' },
   p: { kind: 'mark' },
   l: { kind: 'lock' },
+  delete: { kind: 'delete' },
 }
 
 /** Combos, which fire even from inside the bar's own input. */
@@ -28,6 +29,7 @@ const COMBO: Record<string, Step> = {
   e: { kind: 'root' },
   r: { kind: 'rename' },
   j: { kind: 'reorder' },
+  backspace: { kind: 'delete' },
 }
 
 export function chordFor(e: KeyboardEventLike, count: number): Step | null {
@@ -35,9 +37,11 @@ export function chordFor(e: KeyboardEventLike, count: number): Step | null {
   const mod = e.metaKey || e.ctrlKey
 
   if (mod) {
-    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J all act on one.
+    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/⌫ all act on one.
     if (key === 'k' && !e.shiftKey) return COMBO.k
     if (!e.shiftKey) return null
+    // ⌘⇧⌫ is also "delete to the start of the line" in a text field.
+    if (key === 'backspace' && e.inInput) return null
     const step = COMBO[key]
     return step && count > 0 ? step : null
   }
@@ -46,6 +50,6 @@ export function chordFor(e: KeyboardEventLike, count: number): Step | null {
   if (count === 0) return null
   const step = BARE[key]
   if (!step) return null
-  if (key === 'd' && count !== 1) return null
+  if (key === 'd' && count > 1) return { kind: 'delete' }
   return step
 }
