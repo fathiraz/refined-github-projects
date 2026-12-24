@@ -1,7 +1,15 @@
 import { AlertIcon, CheckCircleIcon, XIcon } from '@primer/octicons-react'
 import { Button } from '@primer/react'
 import { useEffect, useState } from 'react'
-import { cancelQueue, errorLog, queuePhase, retryFailed, useQueueState } from '@/lib/write-queue'
+import {
+  canRetry,
+  cancelQueue,
+  errorLog,
+  queuePhase,
+  queueTitle,
+  retryFailed,
+  useQueueState,
+} from '@/lib/write-queue'
 
 // A fresh pause window needs a fresh countdown right on its first paint, not
 // up to 1s later once the interval below first fires. Keying this component
@@ -37,7 +45,7 @@ export function QueueToast() {
         {live ? <span className="rgp-queue-spinner" /> : null}
         {phase === 'partial' ? <AlertIcon size={13} /> : null}
         {phase === 'done' ? <CheckCircleIcon size={13} /> : null}
-        <span className="rgp-queue-title">{s.title} · {s.total} items</span>
+        <span className="rgp-queue-title">{queueTitle(s)}</span>
         <span className="rgp-queue-count">
           {settled}/{s.total}
         </span>
@@ -91,9 +99,11 @@ export function QueueToast() {
                 ))}
               </ul>
               <div className="rgp-queue-actions">
-                <Button size="small" onClick={retryFailed}>
-                  Retry Failed
-                </Button>
+                {canRetry(s) ? (
+                  <Button size="small" onClick={retryFailed}>
+                    Retry Failed
+                  </Button>
+                ) : null}
                 <Button
                   size="small"
                   variant="invisible"

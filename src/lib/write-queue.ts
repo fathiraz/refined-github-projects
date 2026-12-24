@@ -1,6 +1,8 @@
 import { AsyncQueuer } from '@tanstack/pacer'
 import { useSyncExternalStore } from 'react'
-import { executeGithubMutation, request, retryDelayMs } from '@/lib/query-client'
+import { plural } from '@/lib/command-bar'
+import { isRateLimit } from '@/lib/errors'
+import { executeGithubMutation, queryClient, request, retryDelayMs } from '@/lib/query-client'
 
 export interface WriteTask {
   query: string
@@ -64,6 +66,20 @@ let state: QueueState = IDLE
 let generation = 0
 const listeners = new Set<() => void>()
 
+/** Epoch ms before which no write may go out: the end of the latest rate-limit
+ *  window GitHub gave us. It describes the server, not a run, so Cancel leaves
+ *  it alone — a new run started right after Cancel still has to wait it out. */
+let blockedUntil = 0
+
+/** Test seam: the window outlives Cancel by design, so a suite drops it itself. */
+export function resetRateLimitHold(): void {
+  blockedUntil = 0
+}
+
+/** Writes that reached the wire, as opposed to ones Cancel stopped before they
+ *  were sent. Only the first can have changed anything on GitHub. */
+const sent = new WeakSet<QueuedTask>()
+
 /** A clean run's card holds nothing the user can lose, so it clears itself.
  *  Long enough to read "reload to see your changes" and reach the button. */
 const DISMISS_DONE_AFTER_MS = 5_000
@@ -80,8 +96,15 @@ function set(patch: Partial<QueueState>): void {
   for (const fn of listeners) fn()
 }
 
-/** Bump a settle counter and work out whether the run is still live. */
-function settle(patch: Partial<QueueState>): void {
+/** The project the palette and the selection bar read (`use-project-fields`,
+ *  the hovercard) is stale once a write lands: mark it so it is read again. */
+function refetchProject(): void {
+  void queryClient.invalidateQueries({ queryKey: ['fields'] })
+}
+
+/** Bump a settle counter and work out whether the run is still live.
+ *  `wrote` is false for a failure that never had a request behind it. */
+function settle(patch: Partial<QueueState>, wrote = true): void {
   const next = { ...state, ...patch }
   const running = next.done + next.failed < next.total
   set({
@@ -90,11 +113,11 @@ function settle(patch: Partial<QueueState>): void {
     current: running ? next.current : null,
     pausedUntil: running ? next.pausedUntil : null,
   })
+  if (running) return
+  if (wrote) refetchProject()
   // Only a clean run — `partial` waits for the user, because dismissing it
   // discards the failure list, Retry Failed and Copy Error Log.
-  if (!running && next.failed === 0) {
-    dismissTimer = setTimeout(cancelQueue, DISMISS_DONE_AFTER_MS)
-  }
+  if (next.failed === 0) dismissTimer = setTimeout(cancelQueue, DISMISS_DONE_AFTER_MS)
 }
 
 const queueStore = {
@@ -124,26 +147,82 @@ export function errorLog(failures: readonly QueueFailure[]): string {
   return failures.map((f) => `${f.task.label}\t${f.message}`).join('\n')
 }
 
+/** The card's heading: what the run is, and how many items it covers. */
+export function queueTitle(s: QueueState): string {
+  return `${s.title} · ${plural(s.total, 'item')}`
+}
+
+/** A failure has a request behind it unless `reportFailure` recorded it. */
+const hasRequest = (f: QueueFailure): boolean => f.task.query !== ''
+
+/** Retry Failed only has something to send when a failure has a request behind it. */
+export function canRetry(s: QueueState): boolean {
+  return s.failures.some(hasRequest)
+}
+
+/** True from the first queued write until the run settles or is cancelled. */
+export function isQueueLive(): boolean {
+  return state.running
+}
+
+/** `beforeunload` handler: leaving mid-run strands the writes still queued, so the browser is
+ *  asked to confirm. It shows its own wording; an empty `returnValue` is what makes older ones ask. */
+export function unloadGuard(e: BeforeUnloadEvent): void {
+  if (!isQueueLive()) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+// Armed here rather than in an entry point, so no page that has a queue can forget it. Only the
+// content script imports this module; the guard stays inert until a run is live.
+if (typeof window !== 'undefined') window.addEventListener('beforeunload', unloadGuard)
+
+/** Sit out a rate-limit window an earlier write opened. `blockedUntil` is read again on every
+ *  wake, because Cancel may have ended this run while the worker slept. */
+async function waitOutRateLimit(task: QueuedTask): Promise<void> {
+  while (task.gen === generation && Date.now() < blockedUntil) {
+    set({ pausedUntil: blockedUntil, current: task.label })
+    await new Promise((resolve) => setTimeout(resolve, blockedUntil - Date.now()))
+  }
+}
+
+/** A write Cancel abandoned has now landed or failed. The refetch Cancel started may have read
+ *  the project before that, so read again. A write Cancel stopped before sending changed nothing. */
+function abandoned(task: QueuedTask): void {
+  if (sent.has(task)) refetchProject()
+}
+
 const queuer = new AsyncQueuer<QueuedTask>(
   async (task) => {
     if (task.gen !== generation) return
+    await waitOutRateLimit(task)
+    if (task.gen !== generation) return
     set({ current: task.label })
 
-    const result = await executeGithubMutation(
+    return executeGithubMutation(
       {
         mutationKey: ['writeTask'],
-        mutationFn: (t: QueuedTask) =>
-          request(t.query, typeof t.variables === 'function' ? t.variables() : t.variables),
+        mutationFn: (t: QueuedTask) => {
+          // TanStack calls this again after each retry wait. Cancel may have ended the run
+          // meanwhile, and a Cancelled run must never send another write.
+          if (t.gen !== generation) return Promise.resolve(undefined)
+          sent.add(t)
+          if (state.pausedUntil !== null) set({ pausedUntil: null }) // the wait is over
+          return request(t.query, typeof t.variables === 'function' ? t.variables() : t.variables)
+        },
+        // TanStack asks for the delay before it decides whether to retry, so this runs for the
+        // attempt that gives up too: a third 403 still leaves GitHub's window open for the next write.
         retryDelay: (failureCount, error) => {
           const wait = retryDelayMs(failureCount, error)
-          if (task.gen === generation) set({ pausedUntil: Date.now() + wait, current: task.label })
+          if (isRateLimit(error)) {
+            blockedUntil = Math.max(blockedUntil, Date.now() + wait)
+            if (task.gen === generation) set({ pausedUntil: blockedUntil, current: task.label })
+          }
           return wait
         },
       },
       task,
     )
-    if (task.gen === generation) set({ pausedUntil: null })
-    return result
   },
   {
     // AGENTS.md §1 — never parallel, never faster than 500ms.
@@ -152,12 +231,18 @@ const queuer = new AsyncQueuer<QueuedTask>(
     started: true,
     throwOnError: false,
     onSuccess: (result, task) => {
-      if (task.gen !== generation) return
+      if (task.gen !== generation) {
+        abandoned(task)
+        return
+      }
       task.onData?.(result)
       settle({ done: state.done + 1 })
     },
     onError: (error, task) => {
-      if (task.gen !== generation) return
+      if (task.gen !== generation) {
+        abandoned(task)
+        return
+      }
       settle({
         failed: state.failed + 1,
         failures: [...state.failures, { task, message: error.message }],
@@ -183,14 +268,18 @@ export function enqueueWrites(tasks: WriteTask[], run: QueueRun = FIELD_EDIT): b
 
 /** Cancel and dismiss are the same move: drop what's queued and clear the card.
  *  The mutation already on the wire still lands — GitHub has it — but bumping
- *  the generation stops its result counting against a run the user ended. */
+ *  the generation stops its result counting against a run the user ended, and
+ *  stops it being sent again if it was waiting out a rate limit. */
 export function cancelQueue(): void {
+  const live = state.running
   clearDismiss()
   generation += 1
   queuer.stop()
   queuer.clear()
   queuer.start()
   set({ ...IDLE })
+  // Dismissing a settled card changes nothing; stopping a live run leaves the project stale.
+  if (live) refetchProject()
 }
 
 /** A failure that never reached the wire. The create-issue flow can lose the
@@ -201,17 +290,20 @@ export function cancelQueue(): void {
 export function reportFailure(run: QueueRun, label: string, message: string): void {
   clearDismiss()
   if (!state.running) set({ ...IDLE, ...run })
-  settle({
-    total: state.total + 1,
-    failed: state.failed + 1,
-    failures: [...state.failures, { task: { query: '', variables: {}, label }, message }],
-  })
+  settle(
+    {
+      total: state.total + 1,
+      failed: state.failed + 1,
+      failures: [...state.failures, { task: { query: '', variables: {}, label }, message }],
+    },
+    false,
+  )
 }
 
-/** Re-send only the ids that failed, under the same run's name. */
+/** Re-send only the ids that failed on the wire, under the same run's name. */
 export function retryFailed(): void {
   const { title, verb } = state
-  const tasks = state.failures.filter((f) => f.task.query !== '').map((f) => f.task)
+  const tasks = state.failures.filter(hasRequest).map((f) => f.task)
   cancelQueue()
   enqueueWrites(tasks, { title, verb })
 }

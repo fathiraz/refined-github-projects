@@ -1,11 +1,23 @@
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, describe, expect, it, test, vi } from 'vitest'
+import { GithubError } from '@/lib/errors'
 import { decode, githubFetch, gql } from '@/lib/gql'
+import { onMessage, sendMessage } from '@/lib/messages'
+import { shouldRetry } from '@/lib/query-client'
 import { patStorage } from '@/lib/storage'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = realFetch
+  vi.restoreAllMocks()
 })
+
+/** Every console method, silenced, so a test can read what would have been logged. */
+function consoleCalls(): () => unknown[][] {
+  const spies = (['debug', 'error', 'info', 'log', 'warn'] as const).map((m) =>
+    vi.spyOn(console, m).mockImplementation(() => {}),
+  )
+  return () => spies.flatMap((s) => s.mock.calls)
+}
 
 test('returns ok:false with retryAfter on 403 instead of throwing', async () => {
   await patStorage.setValue('t')
@@ -69,4 +81,88 @@ test('an explicit token overrides the stored PAT', async () => {
 
   await githubFetch('query Q { viewer { login } }', {}, 'explicit-pat')
   expect(seen).toBe('Bearer explicit-pat')
+})
+
+// A placeholder, never a real credential.
+const TOKEN = 'ghp_EXAMPLE0000'
+
+describe('the token stays local', () => {
+  const failures: [string, () => Response][] = [
+    [
+      'a network error',
+      () => {
+        throw new TypeError('Failed to fetch')
+      },
+    ],
+    ['a 401', () => new Response('', { status: 401 })],
+    [
+      'a 403 with Retry-After',
+      () => new Response('', { status: 403, headers: { 'retry-after': '60' } }),
+    ],
+    ['a GraphQL error', () => Response.json({ errors: [{ message: 'Field does not exist' }] })],
+  ]
+
+  it.each(failures)(
+    'the token never appears in a log or a result on %s',
+    async (_name, respond) => {
+      await patStorage.setValue(TOKEN)
+      const urls: string[] = []
+      globalThis.fetch = (async (req: Request) => {
+        urls.push(req.url)
+        return respond()
+      }) as unknown as typeof fetch
+      const logged = consoleCalls()
+
+      // The stored token (every bulk write) and an explicit one (validateToken).
+      const results = [
+        await gql('query Q { viewer { login } }', {}),
+        await githubFetch('query Q { viewer { login } }', {}, TOKEN),
+      ]
+
+      expect(JSON.stringify(results)).not.toContain(TOKEN)
+      expect(JSON.stringify(logged())).not.toContain(TOKEN)
+      expect(urls).toEqual(['https://api.github.com/graphql', 'https://api.github.com/graphql'])
+    },
+  )
+
+  it('the token never appears in a log or a result through messaging', async () => {
+    const logged = consoleCalls()
+    const off = onMessage('validateToken', () => ({
+      ok: true as const,
+      data: { login: 'example-user', scopes: null, checkedAt: 0 },
+    }))
+    const reply = await sendMessage('validateToken', { token: TOKEN })
+    off()
+
+    expect(reply).toMatchObject({ ok: true })
+    expect(JSON.stringify(reply)).not.toContain(TOKEN)
+    expect(JSON.stringify(logged())).not.toContain(TOKEN)
+  })
+})
+
+test('a request that hangs for 30 seconds fails as a network error, once, and is not retried', async () => {
+  await patStorage.setValue('t')
+  vi.useFakeTimers()
+  try {
+    let sent = 0
+    globalThis.fetch = (() => {
+      sent++
+      return new Promise(() => {})
+    }) as unknown as typeof fetch
+    let settled: Awaited<ReturnType<typeof gql>> | undefined
+    const pending = gql('query Q { viewer { login } }', {}).then((r) => (settled = r))
+
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(settled).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(2)
+    await pending
+
+    expect(settled?.ok).toBe(false)
+    if (!settled || settled.ok) throw new Error('expected a failure')
+    expect(settled.error._tag).toBe('GithubNetworkError')
+    expect(sent).toBe(1)
+    expect(shouldRetry(0, new GithubError(settled.error))).toBe(false)
+  } finally {
+    vi.useRealTimers()
+  }
 })

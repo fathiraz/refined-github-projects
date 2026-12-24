@@ -1,12 +1,8 @@
 import { QueryClient, type MutationOptions } from '@tanstack/react-query'
-import { GithubError } from '@/lib/errors'
+import { GithubError, isRateLimit } from '@/lib/errors'
 import { sendMessage, type GqlResult } from '@/lib/messages'
 
 const MAX_ATTEMPTS = 3
-
-function isRateLimit(error: unknown): error is GithubError {
-  return error instanceof GithubError && error._tag === 'GithubRateLimitError'
-}
 
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   return isRateLimit(error) && failureCount < MAX_ATTEMPTS - 1

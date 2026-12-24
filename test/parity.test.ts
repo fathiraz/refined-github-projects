@@ -343,6 +343,7 @@ const INVENTORY: readonly string[] = [
   'sw-wake-retry',
   'token-connected-status',
   'token-form-states',
+  'token-no-relay-or-telemetry',
   'token-nudge-no-token',
   'token-rejected-feedback',
   'token-reveal-toggle',
