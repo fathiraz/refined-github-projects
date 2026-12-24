@@ -21,6 +21,9 @@ export interface WriteTask {
 export interface QueueRun {
   title: string
   verb: string
+  /** Moving or removing the same items twice is not a retry. While an exclusive
+   *  run is live a second start is refused, where two field edits would join. */
+  exclusive?: boolean
 }
 
 /** The run a task belongs to. A cancelled run's results stop counting. */
@@ -253,14 +256,17 @@ const queuer = new AsyncQueuer<QueuedTask>(
 
 /** Returns false when another run is already live. Two runs in one card would
  *  report a duplicate as "Bulk update" — mockup 2i's own ceiling frame says
- *  "Wait for one to finish before starting another", so that is what happens. */
+ *  "Wait for one to finish before starting another", so that is what happens.
+ *  An exclusive run is refused even by a live run of its own name. */
 export function enqueueWrites(tasks: WriteTask[], run: QueueRun = FIELD_EDIT): boolean {
   if (tasks.length === 0) return false
-  if (state.running && (state.title !== run.title || state.verb !== run.verb)) return false
+  if (state.running && (run.exclusive || state.title !== run.title || state.verb !== run.verb)) {
+    return false
+  }
   // A dismiss still pending from the last run would fire mid-edit and take
   // this one's results with it.
   clearDismiss()
-  if (!state.running) set({ ...IDLE, ...run })
+  if (!state.running) set({ ...IDLE, title: run.title, verb: run.verb })
   set({ total: state.total + tasks.length, running: true })
   for (const task of tasks) queuer.addItem({ ...task, gen: generation })
   return true

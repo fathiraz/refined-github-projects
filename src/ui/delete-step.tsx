@@ -9,8 +9,8 @@ import {
   TYPED_CONFIRM_FROM,
   deleteConfirmed,
   snapshotDelete,
-  snapshotStale,
 } from '@/lib/delete-plan'
+import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 import { type PaletteProps, goTo } from '@/ui/palette'

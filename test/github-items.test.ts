@@ -50,6 +50,16 @@ test('follows every items page and keeps board order', async () => {
   expect(res.fields).toHaveLength(1)
 })
 
+// Pages come in board order, which someone else can change between two requests, so an
+// item can arrive on both. A write per entry would send it twice.
+test('keeps an item once when a shifting page returns it on two pages', async () => {
+  vi.mocked(request)
+    .mockResolvedValueOnce(page('c1', [issue(1), issue(2)]) as never)
+    .mockResolvedValueOnce(page(null, [issue(2), issue(3)]) as never)
+  const res = await fetchProject('me', 1, false)
+  expect(res.items.map((i) => i.itemId)).toEqual(['I1', 'I2', 'I3'])
+})
+
 test('drops redacted items (content null)', async () => {
   vi.mocked(request).mockResolvedValueOnce(page(null, [issue(1), { id: 'I9', content: null }]) as never)
   const res = await fetchProject('me', 1, false)

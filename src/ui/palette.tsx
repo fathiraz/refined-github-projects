@@ -1,5 +1,6 @@
 import { Flash } from '@primer/react'
 import {
+  ArrowRightIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -32,6 +33,7 @@ import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
 import { RenameBody } from '@/ui/rename-step'
+import { TransferBody } from '@/ui/transfer-step'
 
 /** `field` is excluded on purpose — that step is headed by the field's own
  *  name, so an entry here would never be read. */
@@ -43,11 +45,12 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   reorder: 'Reorder',
   target: 'Custom position',
   duplicate: 'Deep duplicate',
+  transfer: 'Transfer',
   delete: 'Delete',
 }
 
 export interface PaletteAction {
-  kind: 'create' | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'delete'>
+  kind: 'create' | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'transfer' | 'delete'>
   icon: Icon
   label: string
   hint: string
@@ -60,7 +63,7 @@ export interface PaletteAction {
   max?: number
 }
 
-/** Rename, Reorder, Deep duplicate, Delete and New issue already have their own
+/** Rename, Reorder, Deep duplicate, Transfer, Delete and New issue already have their own
  *  drill-down step — this is the Actions group at root that opens them. A
  *  second "…" panel listing the same rows would be duplicate chrome, so the
  *  bar's `…` button opens root instead of a menu of its own. */
@@ -94,6 +97,13 @@ export const ACTIONS: PaletteAction[] = [
     label: 'Reorder items',
     hint: 'Top, bottom or a custom position',
     kbd: 'O',
+  },
+  {
+    kind: 'transfer',
+    icon: ArrowRightIcon,
+    label: 'Transfer issues',
+    hint: 'Move issues to another repository',
+    kbd: 'T',
   },
   {
     kind: 'delete',
@@ -242,6 +252,8 @@ interface RowProps {
   chevron?: boolean
   /** Reorder's three rows disable while the project query hasn't resolved. */
   disabled?: boolean
+  /** A list driven from a search box keeps its rows out of the Tab order. */
+  tabIndex?: number
   onSelect: () => void
 }
 
@@ -254,6 +266,7 @@ export function PaletteRow(p: RowProps) {
       aria-selected={p.index === p.active}
       className="rgp-palette-row"
       disabled={p.disabled}
+      tabIndex={p.tabIndex}
       onMouseDown={(e) => e.preventDefault()}
       onMouseEnter={() => p.setActive(p.index)}
       onClick={p.onSelect}
@@ -363,6 +376,8 @@ export function Palette(props: PaletteProps) {
         return reorderBody(p)
       case 'target':
         return targetBody(p, p.step)
+      case 'transfer':
+        return <TransferBody {...p} />
       case 'delete':
         return <DeleteBody {...p} />
       default:
