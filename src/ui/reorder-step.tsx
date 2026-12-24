@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from '@primer/octicons-rea
 import type { ReactNode } from 'react'
 import { type Step, PALETTE_ID, optionDomId } from '@/lib/command-bar'
 import { UPDATE_ITEM_POSITION } from '@/lib/github'
+import { itemKey } from '@/lib/project-table-dom'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
@@ -89,7 +90,7 @@ export function targetBody(props: PaletteProps, step: Extract<Step, { kind: 'tar
   const { items, selected, query, setQuery, active, setActive } = props
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
   const candidates = items
-    .filter((i) => !selected.has(String(i.number)))
+    .filter((i) => !selected.has(itemKey(i)))
     .filter((i) => terms.every((t) => i.title.toLowerCase().includes(t)))
 
   return (

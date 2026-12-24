@@ -50,8 +50,31 @@ test('follows every items page and keeps board order', async () => {
   expect(res.fields).toHaveLength(1)
 })
 
-test('drops draft items that carry no content', async () => {
+test('drops redacted items (content null)', async () => {
   vi.mocked(request).mockResolvedValueOnce(page(null, [issue(1), { id: 'I9', content: null }]) as never)
+  const res = await fetchProject('me', 1, false)
+  expect(res.items.map((i) => i.itemId)).toEqual(['I1'])
+})
+
+// GraphQL gives a draft issue `content: { __typename: 'DraftIssue' }` and none of the
+// Issue/PullRequest fields, so reading its repository used to throw and take the
+// whole board down with it.
+test('skips a draft issue without throwing, and keeps the items around it in order', async () => {
+  vi.mocked(request).mockResolvedValueOnce(
+    page(null, [
+      issue(1),
+      { id: 'D1', content: { __typename: 'DraftIssue' } },
+      issue(2),
+    ]) as never,
+  )
+  const res = await fetchProject('me', 1, false)
+  expect(res.items.map((i) => i.itemId)).toEqual(['I1', 'I2'])
+})
+
+test('skips content of a type it does not know', async () => {
+  vi.mocked(request).mockResolvedValueOnce(
+    page(null, [issue(1), { id: 'X1', content: { __typename: 'SomethingNew' } }]) as never,
+  )
   const res = await fetchProject('me', 1, false)
   expect(res.items.map((i) => i.itemId)).toEqual(['I1'])
 })

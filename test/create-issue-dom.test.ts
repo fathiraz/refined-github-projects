@@ -105,6 +105,16 @@ describe('newRowRef', () => {
     expect(newRowRef()).toEqual({ owner: 'fathiraz', name: 'ghpira', number: 121 })
   })
 
+  it('treats the same number in another repository as a new row', () => {
+    mountRows([12])
+    snapshotRows()
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div role="row"><div role="gridcell"><a href="/fathiraz/other/issues/12">i12</a></div></div>',
+    )
+    expect(newRowRef()).toEqual({ owner: 'fathiraz', name: 'other', number: 12 })
+  })
+
   it('returns null while nothing new has landed', () => {
     mountRows([118, 119])
     snapshotRows()

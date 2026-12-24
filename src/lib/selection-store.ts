@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 let current: ReadonlySet<string> = new Set()
+let project: string | null = null
 const listeners = new Set<() => void>()
 
 function emit(next: ReadonlySet<string>): void {
@@ -19,8 +20,20 @@ export const selection = {
     for (const id of ids) if (on) next.add(id); else next.delete(id)
     if (next.size !== current.size) emit(next)
   },
+  /** A click on a row, group or header box. The direction is decided here, from
+   *  the ids as they are now — a group may have loaded more rows since the box
+   *  last drew. */
+  toggleMany(ids: readonly string[]): void {
+    selection.setMany(ids, triState(ids, current) !== 'all')
+  },
   clear(): void {
     if (current.size > 0) emit(new Set())
+  },
+  /** A selection belongs to one project: moving to another drops it. */
+  scope(key: string | null): void {
+    if (key === project) return
+    project = key
+    selection.clear()
   },
 }
 

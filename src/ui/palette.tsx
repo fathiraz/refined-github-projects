@@ -25,6 +25,7 @@ import {
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { itemKey } from '@/lib/project-table-dom'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -317,7 +318,7 @@ function rootBody(props: PaletteProps): ReactNode {
 /** The items a field step's `FieldEditor` writes to — the repo scope and the
  *  issue search's exclusion list both read from this. */
 function selectedItems(props: PaletteProps): ProjectItem[] {
-  return props.items.filter((i) => props.selected.has(String(i.number)))
+  return props.items.filter((i) => props.selected.has(itemKey(i)))
 }
 
 export function Palette(props: PaletteProps) {

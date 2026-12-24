@@ -11,6 +11,8 @@ import {
   issueRefOf,
   issueStates,
   itemIdOf,
+  itemKey,
+  projectKey,
   rowGutterCell,
   tableRoot,
   widenGutter,
@@ -23,12 +25,58 @@ function row(html: string): HTMLElement {
   return el
 }
 
-test('reads the issue number from the href', () => {
-  expect(itemIdOf(row('<a href="/o/r/issues/77">t</a>'))).toBe('77')
+test('keys an issue row by repository and number', () => {
+  expect(itemIdOf(row('<a href="/o/r/issues/77">t</a>'))).toBe('o/r#77')
 })
 
 test('returns null for a draft row with no issue link', () => {
   expect(itemIdOf(row('<span>Draft</span>'))).toBeNull()
+})
+
+describe('item identity', () => {
+  it('keys an item by repository and number, lowercased', () => {
+    expect(itemKey({ repo: 'Example-Org/Example-Repo', number: 12 })).toBe(
+      'example-org/example-repo#12',
+    )
+  })
+
+  it('gives the same number in two repositories two different keys', () => {
+    const a = itemIdOf(row('<a href="/example-org/repo-a/issues/12">a</a>'))
+    const b = itemIdOf(row('<a href="/example-org/repo-b/issues/12">b</a>'))
+    expect(a).toBe('example-org/repo-a#12')
+    expect(b).toBe('example-org/repo-b#12')
+    expect(a).not.toBe(b)
+  })
+
+  it('reads the same key off a row link and off an API item', () => {
+    const fromRow = itemIdOf(
+      row('<a href="https://github.com/Example-Org/Example-Repo/issues/12">t</a>'),
+    )
+    expect(fromRow).toBe(itemKey({ repo: 'example-org/example-repo', number: 12 }))
+  })
+
+  it('does not key a pull request row', () => {
+    expect(itemIdOf(row('<a href="/o/r/pull/5">a pull request</a>'))).toBeNull()
+  })
+})
+
+describe('projectKey', () => {
+  it('is one key for every view of a project', () => {
+    expect(projectKey('https://github.com/users/Example/projects/1')).toBe('users/example/1')
+    expect(projectKey('https://github.com/users/example/projects/1/views/3?layout=table')).toBe(
+      'users/example/1',
+    )
+  })
+
+  it('tells projects, and users from orgs, apart', () => {
+    const user = projectKey('https://github.com/users/example/projects/1')
+    expect(projectKey('https://github.com/users/example/projects/2')).not.toBe(user)
+    expect(projectKey('https://github.com/orgs/example/projects/1')).not.toBe(user)
+  })
+
+  it('is null off a project page', () => {
+    expect(projectKey('https://github.com/example/repo')).toBeNull()
+  })
 })
 
 test('parses user and org project urls', () => {
@@ -105,8 +153,42 @@ test('groupLabel reads only the sanitized name span, not the count/estimate/date
 test('a group owns the rows between it and the next group header', () => {
   document.body.innerHTML = TABLE
   const [first, second] = groupHeaderRows()
-  expect(groupItemIds(first)).toEqual(['11', '12'])
-  expect(groupItemIds(second)).toEqual(['13'])
+  expect(groupItemIds(first)).toEqual(['o/r#11', 'o/r#12'])
+  expect(groupItemIds(second)).toEqual(['o/r#13'])
+})
+
+// An item row carries a gridcell whatever it holds. A pull request or a draft
+// has no /issues/ link, which used to make it look like a group header: it got a
+// stray group checkbox and split its real group in two.
+const MIXED = `
+  <div role="row"><div role="cell"><button><svg></svg></button>Sprint 40</div></div>
+  <div role="row"><div role="gridcell"><div draggable="true">1</div></div>
+    <div role="rowheader"><a href="/o/r/issues/11">an issue</a></div></div>
+  <div role="row"><div role="gridcell"><div draggable="true">2</div></div>
+    <div role="rowheader"><a href="/o/r/pull/5">a pull request</a></div></div>
+  <div role="row"><div role="gridcell"><div draggable="true">3</div></div>
+    <div role="rowheader"><span>A draft item</span></div></div>
+  <div role="row"><div role="gridcell"><div draggable="true">4</div></div>
+    <div role="rowheader"><a href="/o/r/issues/12">an issue</a></div></div>
+  <div role="row"><div role="cell"><button><svg></svg></button>Sprint 41</div></div>
+  <div role="row"><div role="gridcell"><div draggable="true">5</div></div>
+    <div role="rowheader"><a href="/o/r/issues/13">an issue</a></div></div>`
+
+test('the inline add-item row is not a group header', () => {
+  document.body.innerHTML = '<div role="row"><div role="cell"><input role="combobox" /></div></div>'
+  expect(isGroupHeaderRow(document.querySelector('[role="row"]')!)).toBe(false)
+})
+
+test('a pull request or draft row is not a group header', () => {
+  document.body.innerHTML = MIXED
+  expect(groupHeaderRows().map(groupLabel)).toEqual(['Sprint 40', 'Sprint 41'])
+})
+
+test('rows after a pull request or draft stay in the same group', () => {
+  document.body.innerHTML = MIXED
+  const [first, second] = groupHeaderRows()
+  expect(groupItemIds(first)).toEqual(['o/r#11', 'o/r#12'])
+  expect(groupItemIds(second)).toEqual(['o/r#13'])
 })
 
 test('the column header row is neither a group nor an item row', () => {
@@ -133,7 +215,7 @@ test('a header row with a leading gutter cell is still not a group header', () =
 
 import { rowTitles } from '@/lib/project-table-dom'
 
-test('rowTitles maps the issue number to the item title', () => {
+test('rowTitles maps the item key to the item title', () => {
   document.body.innerHTML = `
     <div role="row">
       <div role="gridcell"></div>
@@ -145,8 +227,8 @@ test('rowTitles maps the issue number to the item title', () => {
     </div>`
   expect(rowTitles()).toEqual(
     new Map([
-      ['42', 'Donation receipt PDF'],
-      ['43', 'Refund flow'],
+      ['o/r#42', 'Donation receipt PDF'],
+      ['o/r#43', 'Refund flow'],
     ]),
   )
 })
@@ -167,7 +249,11 @@ test('reads open and closed off the row status icon, and admits what it cannot s
     <div role="row"><div role="gridcell"><a href="/o/r/issues/3">three</a></div></div>`
 
   // 4 is selected but not rendered — virtualised away, so it is unknown too.
-  expect(issueStates(new Set(['1', '2', '3', '4']))).toEqual({ open: 1, closed: 1, unknown: 2 })
+  expect(issueStates(new Set(['o/r#1', 'o/r#2', 'o/r#3', 'o/r#4']))).toEqual({
+    open: 1,
+    closed: 1,
+    unknown: 2,
+  })
 })
 
 describe('issueRefOf', () => {

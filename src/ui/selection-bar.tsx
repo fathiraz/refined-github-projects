@@ -19,6 +19,7 @@ import {
   groupItemIds,
   groupLabel,
   itemIdOf,
+  itemKey,
   projectRows,
 } from '@/lib/project-table-dom'
 import { scopeSummary } from '@/lib/selection-scope'
@@ -74,7 +75,7 @@ export function SelectionBar() {
   }, [selected.size])
 
   const items = allItems
-  const byNumber = useMemo(() => new Map(items.map((i) => [String(i.number), i])), [items])
+  const byKey = useMemo(() => new Map(items.map((i) => [itemKey(i), i])), [items])
 
   // Resets the per-step scratch state (query, highlighted row, typed-value
   // draft) and hands focus back to the bar's own input — except into a typed
@@ -98,7 +99,7 @@ export function SelectionBar() {
   // tracks that, so there is no need for a second "is it open" boolean.
   if (selected.size === 0 && step === null) return null
 
-  const selectedItems = items.filter((i) => selected.has(String(i.number)))
+  const selectedItems = items.filter((i) => selected.has(itemKey(i)))
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {
@@ -143,8 +144,8 @@ export function SelectionBar() {
   function apply() {
     if (!projectId || chips.length === 0) return
     const started = enqueueWrites(
-      [...selected].flatMap((n) => {
-        const item = byNumber.get(n)
+      [...selected].flatMap((k) => {
+        const item = byKey.get(k)
         if (!item) return []
         return chips.flatMap((c) => tasksForChip(c, item, projectId))
       }),
@@ -190,7 +191,7 @@ export function SelectionBar() {
   const loadedIds = projectRows()
     .map(itemIdOf)
     .filter((id): id is string => id !== null)
-  const projectIds = items.map((i) => String(i.number))
+  const projectIds = items.map(itemKey)
   const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
 
   return (
