@@ -83,7 +83,6 @@ export function RowHovercard(): ReactNode {
       document.removeEventListener('focusin', onOver)
       document.removeEventListener('focusout', onOut)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // The same project read the selection bar uses, so the row-number → real
