@@ -5,6 +5,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CopyIcon,
+  DownloadIcon,
   type Icon,
   IterationsIcon,
   NumberIcon,
@@ -28,6 +29,7 @@ import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { DeleteBody } from '@/ui/delete-step'
+import { ExportBody } from '@/ui/export-step'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -46,10 +48,13 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   duplicate: 'Deep duplicate',
   transfer: 'Transfer',
   delete: 'Delete',
+  export: 'Export CSV',
 }
 
 export interface PaletteAction {
-  kind: 'create' | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'transfer' | 'delete'>
+  kind:
+    | 'create'
+    | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'transfer' | 'delete' | 'export'>
   icon: Icon
   label: string
   hint: string
@@ -105,6 +110,13 @@ export const ACTIONS: PaletteAction[] = [
     kbd: 'T',
   },
   {
+    kind: 'export',
+    icon: DownloadIcon,
+    label: 'Export CSV',
+    hint: 'Download the selected items as a spreadsheet',
+    kbd: '⌘⇧V',
+  },
+  {
     kind: 'delete',
     icon: TrashIcon,
     label: 'Delete',
@@ -119,6 +131,8 @@ export interface PaletteProps {
   query: string
   setQuery: (query: string) => void
   fields: ProjectField[]
+  /** The project has more fields than were read; Export refuses on it. */
+  fieldsTruncated: boolean
   items: ProjectItem[]
   projectId: string | undefined
   selected: ReadonlySet<string>
@@ -362,6 +376,8 @@ export function Palette(props: PaletteProps) {
         return <TransferBody {...p} />
       case 'delete':
         return <DeleteBody {...p} />
+      case 'export':
+        return <ExportBody {...p} />
       case 'duplicate':
         // The duplicate dialog renders in selection-bar.tsx, not in the palette.
         return null

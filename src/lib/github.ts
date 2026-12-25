@@ -3,6 +3,7 @@ import { request } from '@/lib/query-client'
 const FIELDS = `
   id
   fields(first: 50) {
+    pageInfo { hasNextPage }
     nodes {
       ... on ProjectV2FieldCommon { id name dataType }
       ... on ProjectV2SingleSelectField { options { id name color } }
@@ -31,6 +32,95 @@ export const USER_PROJECT_FIELDS = `
 export const ORG_PROJECT_FIELDS = `
   query RgpOrgProjectFields($login: String!, $number: Int!, $cursor: String) {
     organization(login: $login) { projectV2(number: $number) { ${FIELDS} } }
+  }`
+
+/** Everything the CSV needs, 100 items a request. Every connection asks for
+ *  `hasNextPage` because a page that is not the last is a cell that would be
+ *  silently cut. Assignees and labels hang off the content, not the item's
+ *  field values, so they come through `Assignable` and `Labelable`. */
+export const ITEM_VALUES = `
+  query RgpItemValues($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      __typename
+      ... on ProjectV2Item {
+        id
+        content {
+          __typename
+          ... on Issue {
+            title createdAt updatedAt closedAt
+            issueType { name }
+            parent { title }
+            subIssuesSummary { total completed }
+            repository { nameWithOwner }
+          }
+          ... on PullRequest {
+            title createdAt updatedAt closedAt
+            repository { nameWithOwner }
+          }
+          ... on Assignable {
+            assignees(first: 20) { pageInfo { hasNextPage } nodes { login } }
+          }
+          ... on Labelable {
+            labels(first: 20) { pageInfo { hasNextPage } nodes { name } }
+          }
+        }
+        fieldValues(first: 50) {
+          pageInfo { hasNextPage }
+          nodes {
+            __typename
+            ... on ProjectV2ItemFieldTextValue {
+              text field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldNumberValue {
+              number field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldDateValue {
+              date field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldSingleSelectValue {
+              name field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldIterationValue {
+              title field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldMilestoneValue {
+              milestone { title } field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldPullRequestValue {
+              pullRequests(first: 20) { pageInfo { hasNextPage } nodes { number } }
+              field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldReviewerValue {
+              reviewers(first: 20) {
+                pageInfo { hasNextPage }
+                nodes {
+                  ... on User { login }
+                  ... on Team { name }
+                  ... on EnterpriseTeam { name }
+                  ... on Mannequin { login }
+                  ... on Bot { login }
+                }
+              }
+              field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldMultiSelectValue {
+              options { name } field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemIssueFieldValue {
+              field { ... on ProjectV2FieldCommon { id } }
+              issueFieldValue {
+                __typename
+                ... on IssueFieldTextValue { textValue: value }
+                ... on IssueFieldDateValue { dateValue: value }
+                ... on IssueFieldNumberValue { numberValue: value }
+                ... on IssueFieldSingleSelectValue { name }
+                ... on IssueFieldMultiSelectValue { multiValue: value }
+              }
+            }
+          }
+        }
+      }
+    }
   }`
 
 export const UPDATE_ITEM_FIELD = `
@@ -302,7 +392,7 @@ interface FieldsResponse {
 }
 interface RawProject {
   id: string
-  fields: { nodes: RawField[] }
+  fields: { pageInfo?: { hasNextPage: boolean }; nodes: RawField[] }
   items: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: RawItem[] }
 }
 interface RawField {
@@ -332,7 +422,14 @@ export async function fetchProject(
   login: string,
   number: number,
   isOrg: boolean,
-): Promise<{ projectId: string; fields: ProjectField[]; items: ProjectItem[] }> {
+): Promise<{
+  projectId: string
+  fields: ProjectField[]
+  /** More fields than the first 50 exist, so the list is cut. Export refuses to
+   *  run on it; the other verbs never read a field they were not shown. */
+  fieldsTruncated: boolean
+  items: ProjectItem[]
+}> {
   const query = isOrg ? ORG_PROJECT_FIELDS : USER_PROJECT_FIELDS
   const items: ProjectItem[] = []
   const seen = new Set<string>()
@@ -378,6 +475,7 @@ export async function fetchProject(
       options:
         f.options ?? f.configuration?.iterations.map((i) => ({ id: i.id, name: i.title })) ?? [],
     })),
+    fieldsTruncated: head!.fields.pageInfo?.hasNextPage ?? false,
     items,
   }
 }
@@ -418,4 +516,165 @@ export async function fetchOwnerRepos(
     after = list.pageInfo.endCursor
   }
   return { repos, truncated: true }
+}
+
+/** One item's export cells. A custom field's value is keyed by field id: a
+ *  number stays a `number`, so the CSV formula guard skips it, and everything
+ *  else is already text. A field with no value has no key. The built-in fields
+ *  (`created` to `subIssues`) are not field values: they come from the content,
+ *  as the exact text GitHub sent, and are `''` when there is nothing to show. */
+export interface ItemValues {
+  id: string
+  title: string
+  repository: string
+  assignees: string[]
+  labels: string[]
+  created: string
+  updated: string
+  closed: string
+  parent: string
+  issueType: string
+  /** `completed / total`, or `''` for a pull request and an issue with no sub-issues. */
+  subIssues: string
+  values: Record<string, string | number>
+}
+
+type Connection<T> = { pageInfo: { hasNextPage: boolean }; nodes: T[] } | null | undefined
+
+interface RawItemValue {
+  __typename?: string
+  field?: { id?: string }
+  text?: string | null
+  number?: number | null
+  date?: string | null
+  name?: string | null
+  title?: string | null
+  milestone?: { title: string } | null
+  pullRequests?: Connection<{ number: number }>
+  reviewers?: Connection<{ login?: string; name?: string }>
+  options?: { name: string }[]
+  issueFieldValue?: {
+    __typename?: string
+    textValue?: string
+    dateValue?: string
+    numberValue?: number
+    name?: string
+    multiValue?: string | null
+  } | null
+}
+
+interface RawValuesNode {
+  __typename?: string
+  id?: string
+  content?: {
+    title?: string
+    createdAt?: string | null
+    updatedAt?: string | null
+    closedAt?: string | null
+    issueType?: { name: string } | null
+    parent?: { title: string } | null
+    subIssuesSummary?: { total: number; completed: number } | null
+    repository?: { nameWithOwner: string }
+    assignees?: Connection<{ login: string }>
+    labels?: Connection<{ name: string }>
+  } | null
+  fieldValues?: Connection<RawItemValue>
+}
+
+const ITEM_VALUES_CHUNK = 100
+
+/** A connection's nodes, or a throw if GitHub says there is another page. */
+function whole<T>(connection: Connection<T>, what: string, id: string): T[] {
+  if (connection?.pageInfo.hasNextPage) throw new Error(`${id} has more than one page of ${what}`)
+  return connection?.nodes ?? []
+}
+
+/** The text of one field value, by its union member. `undefined` for a member
+ *  this build does not know, which reads as an empty cell. */
+function cellOf(v: RawItemValue, id: string): string | number | undefined {
+  switch (v.__typename) {
+    case 'ProjectV2ItemFieldTextValue':
+      return v.text ?? undefined
+    case 'ProjectV2ItemFieldNumberValue':
+      return v.number ?? undefined
+    case 'ProjectV2ItemFieldDateValue':
+      return v.date ?? undefined
+    case 'ProjectV2ItemFieldSingleSelectValue':
+      return v.name ?? undefined
+    case 'ProjectV2ItemFieldIterationValue':
+      return v.title ?? undefined
+    case 'ProjectV2ItemFieldMilestoneValue':
+      return v.milestone?.title
+    case 'ProjectV2ItemFieldPullRequestValue':
+      return whole(v.pullRequests, 'pull requests', id)
+        .map((p) => `#${p.number}`)
+        .join(', ')
+    case 'ProjectV2ItemFieldReviewerValue':
+      return whole(v.reviewers, 'reviewers', id)
+        .map((r) => r.login ?? r.name ?? '')
+        .join(', ')
+    case 'ProjectV2ItemFieldMultiSelectValue':
+      return v.options?.map((o) => o.name).join(', ')
+    case 'ProjectV2ItemIssueFieldValue':
+      return issueFieldCell(v.issueFieldValue)
+    // TRACKS and TRACKED_BY are GitHub's retired tasklists and have no value type: empty cells.
+    default:
+      return undefined
+  }
+}
+
+/** The five members of `ProjectV2IssueFieldValues`, read through the aliases the query gave them. */
+function issueFieldCell(v: RawItemValue['issueFieldValue']): string | number | undefined {
+  switch (v?.__typename) {
+    case 'IssueFieldTextValue':
+      return v.textValue
+    case 'IssueFieldDateValue':
+      return v.dateValue
+    case 'IssueFieldNumberValue':
+      return v.numberValue
+    case 'IssueFieldSingleSelectValue':
+      return v.name
+    case 'IssueFieldMultiSelectValue':
+      return v.multiValue ?? undefined
+    default:
+      return undefined
+  }
+}
+
+const subIssues = (summary: { total: number; completed: number } | null | undefined) =>
+  summary && summary.total > 0 ? `${summary.completed} / ${summary.total}` : ''
+
+/** Reads every id or throws; it never returns a partial set. A hundred ids a
+ *  request, one request after another. */
+export async function fetchItemValues(ids: string[]): Promise<ItemValues[]> {
+  const rows: ItemValues[] = []
+  for (let i = 0; i < ids.length; i += ITEM_VALUES_CHUNK) {
+    const chunk = ids.slice(i, i + ITEM_VALUES_CHUNK)
+    const res = await request<{ nodes: (RawValuesNode | null)[] }>(ITEM_VALUES, { ids: chunk })
+    chunk.forEach((id, at) => {
+      const node = res.nodes[at]
+      if (!node || node.id !== id || !node.content) throw new Error(`Could not read item ${id}`)
+      const values: Record<string, string | number> = {}
+      for (const v of whole(node.fieldValues, 'field values', id)) {
+        const fieldId = v.field?.id
+        const cell = cellOf(v, id)
+        if (fieldId !== undefined && cell !== undefined) values[fieldId] = cell
+      }
+      rows.push({
+        id,
+        title: node.content.title ?? '',
+        repository: node.content.repository?.nameWithOwner ?? '',
+        assignees: whole(node.content.assignees, 'assignees', id).map((a) => a.login),
+        labels: whole(node.content.labels, 'labels', id).map((l) => l.name),
+        created: node.content.createdAt ?? '',
+        updated: node.content.updatedAt ?? '',
+        closed: node.content.closedAt ?? '',
+        parent: node.content.parent?.title ?? '',
+        issueType: node.content.issueType?.name ?? '',
+        subIssues: subIssues(node.content.subIssuesSummary),
+        values,
+      })
+    })
+  }
+  return rows
 }

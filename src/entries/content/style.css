@@ -501,10 +501,14 @@ label.rgp-palette-field {
   padding: 4px 12px 8px;
 }
 
-/* Delete's confirm step. Danger and subtle tokens only; nothing transitions. */
-.rgp-palette-delete { --rgp-palette-w: 380px; }
+/* Delete's confirm step and Export CSV's read step, which share their shell.
+   Danger and subtle tokens only; nothing transitions (Primer's Spinner is the
+   only motion). */
+.rgp-palette-delete,
+.rgp-palette-export { --rgp-palette-w: 380px; }
 
-.rgp-delete {
+.rgp-delete,
+.rgp-export {
   display: grid;
   gap: 8px;
   padding: 10px 12px 0;
@@ -564,7 +568,15 @@ label.rgp-palette-field {
 
 /* The shell's own foot bar spans the panel edge to edge, so it cancels the
    body's side padding. */
-.rgp-delete .rgp-palette-foot { margin: 0 -12px; }
+.rgp-delete .rgp-palette-foot,
+.rgp-export .rgp-palette-foot { margin: 0 -12px; }
+
+.rgp-export-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
 
 /* Transfer's destination picker and confirm step. Subtle tokens only; the row
    transition is the palette row's own, guarded below. */

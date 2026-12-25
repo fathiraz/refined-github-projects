@@ -32,6 +32,7 @@ const COMBO: Record<string, Step> = {
   j: { kind: 'reorder' },
   m: { kind: 'transfer' },
   backspace: { kind: 'delete' },
+  v: { kind: 'export' },
 }
 
 export function chordFor(e: KeyboardEventLike, count: number): Step | null {
@@ -39,11 +40,12 @@ export function chordFor(e: KeyboardEventLike, count: number): Step | null {
   const mod = e.metaKey || e.ctrlKey
 
   if (mod) {
-    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/M/⌫ all act on one.
+    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/M/V/⌫ all act on one.
     if (key === 'k' && !e.shiftKey) return COMBO.k
     if (!e.shiftKey) return null
-    // ⌘⇧⌫ is also "delete to the start of the line" in a text field.
-    if (key === 'backspace' && e.inInput) return null
+    // ⌘⇧⌫ is also "delete to the start of the line" in a text field, and ⌘⇧V
+    // is "paste and match style".
+    if ((key === 'backspace' || key === 'v') && e.inInput) return null
     const step = COMBO[key]
     return step && count > 0 ? step : null
   }
