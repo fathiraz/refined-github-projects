@@ -1,9 +1,13 @@
 /** Never hijack a real text field — inside one, ⌘A is GitHub's (and the
  *  browser's) select-all, and stealing it is a worse bug than the missing
- *  feature it replaces. */
+ *  feature it replaces. Selects and ARIA text widgets count too. */
 export function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false
-  return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
+  return (
+    el.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
+    el.closest('[role~="textbox"], [role~="combobox"], [role~="searchbox"]') !== null
+  )
 }
 
 export function installShortcuts(h: { selectAll(): void; clear(): void }): () => void {

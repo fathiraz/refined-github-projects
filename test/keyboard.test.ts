@@ -51,3 +51,20 @@ test("cmd+A inside a text field stays GitHub's", () => {
   expect(h.selectAll).not.toHaveBeenCalled()
   stop()
 })
+
+test('selects, ARIA textboxes, comboboxes and searchboxes, and anything inside them, are typing targets', () => {
+  document.body.innerHTML = `<select id="s"></select>
+    <div role="textbox"><span id="tb"></span></div>
+    <div role="combobox"><button id="cb"></button></div>
+    <div role="searchbox"><b id="sb"></b></div>
+    <div role="listbox"><i id="lb"></i></div><button id="b"></button>`
+  for (const id of ['s', 'tb', 'cb', 'sb']) expect(isTypingTarget(document.getElementById(id))).toBe(true)
+  for (const id of ['lb', 'b']) expect(isTypingTarget(document.getElementById(id))).toBe(false)
+})
+
+test('an ARIA role list that names a text role counts, and a listbox alone does not', () => {
+  document.body.innerHTML = `<div role="combobox listbox"><span id="a"></span></div>
+    <div role="listbox"><span id="b"></span></div>`
+  expect(isTypingTarget(document.getElementById('a'))).toBe(true)
+  expect(isTypingTarget(document.getElementById('b'))).toBe(false)
+})

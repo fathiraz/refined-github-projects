@@ -1,12 +1,13 @@
 import type { Step } from '@/lib/command-bar'
 
-/** Only the four fields of a `KeyboardEvent` a chord depends on, plus whether
+/** Only the modifier fields and key of a `KeyboardEvent` a chord depends on, plus whether
  *  focus is in a text field — so this stays a pure function with a unit test. */
 export interface KeyboardEventLike {
   key: string
   metaKey: boolean
   ctrlKey: boolean
   shiftKey: boolean
+  altKey: boolean
   inInput: boolean
 }
 
@@ -21,6 +22,8 @@ const BARE: Record<string, Step> = {
   c: { kind: 'mark' },
   p: { kind: 'mark' },
   l: { kind: 'lock' },
+  e: { kind: 'root' },
+  m: { kind: 'mark' },
   t: { kind: 'transfer' },
   delete: { kind: 'delete' },
 }
@@ -29,6 +32,12 @@ const BARE: Record<string, Step> = {
 const COMBO: Record<string, Step> = {
   k: { kind: 'root' },
   e: { kind: 'root' },
+  b: { kind: 'root' },
+  x: { kind: 'mark' },
+  o: { kind: 'mark' },
+  f: { kind: 'mark' },
+  l: { kind: 'lock' },
+  d: { kind: 'duplicate' },
   r: { kind: 'rename' },
   j: { kind: 'reorder' },
   a: { kind: 'assign' },
@@ -42,17 +51,19 @@ export function chordFor(e: KeyboardEventLike, count: number): Step | null {
   const mod = e.metaKey || e.ctrlKey
 
   if (mod) {
-    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/A/M/V/⌫ all act on one.
+    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/A/M/V/⌫/B/X/O/F/L/D all act on one.
     if (key === 'k' && !e.shiftKey) return COMBO.k
     if (!e.shiftKey) return null
     // ⌘⇧⌫ is also "delete to the start of the line" in a text field, and ⌘⇧V
     // is "paste and match style".
     if ((key === 'backspace' || key === 'v') && e.inInput) return null
     const step = COMBO[key]
-    return step && count > 0 ? step : null
+    // ⌘⇧D is Deep duplicate, which takes exactly one item.
+    return step && count > 0 && (key !== 'd' || count === 1) ? step : null
   }
 
-  if (e.inInput) return null
+  // Main's plain shortcuts ignored Shift and Alt.
+  if (e.inInput || e.shiftKey || e.altKey) return null
   if (count === 0) return null
   const step = BARE[key]
   if (!step) return null

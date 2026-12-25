@@ -14,6 +14,7 @@ import {
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
+import { isTypingTarget } from '@/lib/keyboard'
 import { palette, usePaletteStep } from '@/lib/palette-store'
 import {
   groupHeaderRows,
@@ -60,13 +61,15 @@ export function SelectionBar() {
   // a selection they don't have.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      const inInput =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable === true
       const next = chordFor(
-        { key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, inInput },
+        {
+          key: e.key,
+          metaKey: e.metaKey,
+          ctrlKey: e.ctrlKey,
+          shiftKey: e.shiftKey,
+          altKey: e.altKey,
+          inInput: isTypingTarget(e.target),
+        },
         selected.size,
       )
       if (!next) return

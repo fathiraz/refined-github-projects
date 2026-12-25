@@ -6,6 +6,7 @@ const ev = (over: Partial<KeyboardEventLike>): KeyboardEventLike => ({
   metaKey: false,
   ctrlKey: false,
   shiftKey: false,
+  altKey: false,
   inInput: false,
   ...over,
 })
@@ -120,5 +121,82 @@ describe('chordFor', () => {
     })
     expect(chordFor(ev({ key: 'A', metaKey: true, shiftKey: true }), 0)).toBeNull()
     expect(chordFor(ev({ key: 'a', metaKey: true }), 2)).toBeNull()
+  })
+
+  it('opens the Mark step from cmd-shift-X, never at zero selection', () => {
+    expect(chordFor(ev({ key: 'X', metaKey: true, shiftKey: true }), 3)).toEqual({ kind: 'mark' })
+    expect(chordFor(ev({ key: 'x', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'mark',
+    })
+    expect(chordFor(ev({ key: 'X', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'x', metaKey: true }), 3)).toBeNull()
+  })
+
+  it('opens the Mark step from cmd-shift-O, never at zero selection', () => {
+    expect(chordFor(ev({ key: 'O', metaKey: true, shiftKey: true }), 3)).toEqual({ kind: 'mark' })
+    expect(chordFor(ev({ key: 'o', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'mark',
+    })
+    expect(chordFor(ev({ key: 'O', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'o', metaKey: true }), 3)).toBeNull()
+  })
+
+  it('opens the Mark step from cmd-shift-F, never at zero selection', () => {
+    expect(chordFor(ev({ key: 'F', metaKey: true, shiftKey: true }), 3)).toEqual({ kind: 'mark' })
+    expect(chordFor(ev({ key: 'f', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'mark',
+    })
+    expect(chordFor(ev({ key: 'F', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'f', metaKey: true }), 3)).toBeNull()
+  })
+
+  it('opens the Lock step from cmd-shift-L, never at zero selection', () => {
+    expect(chordFor(ev({ key: 'L', metaKey: true, shiftKey: true }), 3)).toEqual({ kind: 'lock' })
+    expect(chordFor(ev({ key: 'l', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'lock',
+    })
+    expect(chordFor(ev({ key: 'L', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'l', metaKey: true }), 3)).toBeNull()
+  })
+
+  it('opens Deep duplicate from cmd-shift-D only when exactly one item is selected', () => {
+    expect(chordFor(ev({ key: 'D', metaKey: true, shiftKey: true }), 1)).toEqual({
+      kind: 'duplicate',
+    })
+    expect(chordFor(ev({ key: 'd', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'duplicate',
+    })
+    expect(chordFor(ev({ key: 'D', metaKey: true, shiftKey: true }), 2)).toBeNull()
+    expect(chordFor(ev({ key: 'D', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'd', metaKey: true }), 1)).toBeNull()
+  })
+
+  it('opens the palette root from a bare E and Mark from a bare M, but not in a text field, with Shift or Alt, or at zero', () => {
+    expect(chordFor(ev({ key: 'e' }), 2)).toEqual({ kind: 'root' })
+    expect(chordFor(ev({ key: 'E' }), 1)).toEqual({ kind: 'root' })
+    expect(chordFor(ev({ key: 'm' }), 2)).toEqual({ kind: 'mark' })
+    for (const key of ['e', 'm']) {
+      expect(chordFor(ev({ key }), 0)).toBeNull()
+      expect(chordFor(ev({ key, inInput: true }), 2)).toBeNull()
+      expect(chordFor(ev({ key, shiftKey: true }), 2)).toBeNull()
+      expect(chordFor(ev({ key, altKey: true }), 2)).toBeNull()
+    }
+  })
+
+  it('ignores a bare chord with Shift or Alt held, as main did', () => {
+    for (const key of ['r', 'o', 'a', 'd', 'c', 'p', 'l', 't', 'Delete']) {
+      expect(chordFor(ev({ key }), 1)).not.toBeNull()
+      expect(chordFor(ev({ key, shiftKey: true }), 1)).toBeNull()
+      expect(chordFor(ev({ key, altKey: true }), 1)).toBeNull()
+    }
+  })
+
+  it('opens the palette root from cmd-shift-B with a selection, even from a text field', () => {
+    expect(chordFor(ev({ key: 'B', metaKey: true, shiftKey: true }), 2)).toEqual({ kind: 'root' })
+    expect(chordFor(ev({ key: 'b', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'root',
+    })
+    expect(chordFor(ev({ key: 'B', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'b', metaKey: true }), 2)).toBeNull()
   })
 })
