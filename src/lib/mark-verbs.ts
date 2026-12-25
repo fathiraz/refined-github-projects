@@ -3,7 +3,7 @@ import {
   CLOSE_ISSUE, LOCK_ISSUE, PIN_ISSUE, REOPEN_ISSUE, UNLOCK_ISSUE, UNPIN_ISSUE,
 } from '@/lib/github'
 
-export type MarkVerb = 'close' | 'reopen' | 'pin' | 'unpin' | 'lock' | 'unlock'
+export type MarkVerb = 'close' | 'notPlanned' | 'reopen' | 'pin' | 'unpin' | 'lock' | 'unlock'
 
 export interface MarkRow {
   verb: MarkVerb
@@ -16,6 +16,7 @@ export interface MarkRow {
 
 const QUERIES: Record<MarkVerb, string> = {
   close: CLOSE_ISSUE,
+  notPlanned: CLOSE_ISSUE,
   reopen: REOPEN_ISSUE,
   pin: PIN_ISSUE,
   unpin: UNPIN_ISSUE,
@@ -46,15 +47,19 @@ export function markRows(state: { open: number; closed: number; unknown: number 
 
   if (state.unknown > 0) {
     rows.push({ verb: 'close', label: 'Close issues', section: 'Status', kbd: 'C' })
+    rows.push({ verb: 'notPlanned', label: 'Close issues as not planned', section: 'Status', kbd: 'C' })
     rows.push({ verb: 'reopen', label: 'Reopen issues', section: 'Status', kbd: 'C' })
   } else {
-    if (state.open > 0)
+    if (state.open > 0) {
+      const open = plural(state.open, 'open issue')
+      rows.push({ verb: 'close', label: `Close ${open}`, section: 'Status', kbd: 'C' })
       rows.push({
-        verb: 'close',
-        label: `Close ${plural(state.open, 'open issue')}`,
+        verb: 'notPlanned',
+        label: `Close ${open} as not planned`,
         section: 'Status',
         kbd: 'C',
       })
+    }
     if (state.closed > 0)
       rows.push({
         verb: 'reopen',

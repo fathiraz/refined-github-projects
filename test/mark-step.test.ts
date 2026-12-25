@@ -1,0 +1,254 @@
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
+const enqueue = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/write-queue', async (original) => ({
+  ...(await original<typeof import('@/lib/write-queue')>()),
+  enqueueWrites: enqueue,
+}))
+
+import {
+  CLOSE_ISSUE,
+  LOCK_ISSUE,
+  PIN_ISSUE,
+  type ProjectItem,
+  REOPEN_ISSUE,
+  UNLOCK_ISSUE,
+  UNPIN_ISSUE,
+} from '@/lib/github'
+import { itemKey } from '@/lib/project-table-dom'
+import { LockBody, markBody } from '@/ui/mark-step'
+import type { PaletteProps } from '@/ui/palette'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const item = (n: number): ProjectItem => ({
+  itemId: `PVTI_${n}`,
+  contentId: `CONTENT_${n}`,
+  number: n,
+  title: `Example task ${n}`,
+  typename: 'Issue',
+  repo: 'example-org/example-repo',
+  repoId: 'R_1',
+})
+const ITEMS = [item(1), item(2)]
+
+/** The table rows the Mark step counts open and closed from. */
+const tableRows = (icons: string[]) =>
+  icons
+    .map(
+      (icon, i) =>
+        `<div role="row"><div role="gridcell"><a href="/example-org/example-repo/issues/${i + 1}"><svg class="octicon octicon-${icon}"></svg>task</a></div></div>`,
+    )
+    .join('')
+
+const propsFor = (over: Partial<PaletteProps> = {}) =>
+  ({
+    step: { kind: 'mark' },
+    items: ITEMS,
+    projectId: 'PVT_1',
+    selected: new Set(ITEMS.map(itemKey)),
+    close: vi.fn(),
+    active: 0,
+    setActive: vi.fn(),
+    goTo: vi.fn(),
+    setBusy: vi.fn(),
+    ...over,
+  }) as unknown as PaletteProps
+
+let host: HTMLElement
+let table: HTMLElement
+let root: Root
+
+beforeEach(() => {
+  host = document.createElement('div')
+  table = document.createElement('div')
+  document.body.append(host, table)
+  root = createRoot(host)
+  enqueue.mockReset()
+  enqueue.mockReturnValue(true)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  table.remove()
+})
+
+const Mark = (props: PaletteProps) => markBody(props)
+const show = (node: ReturnType<typeof createElement>) => act(async () => root.render(node))
+const showMark = (props: PaletteProps, icons = ['issue-opened', 'issue-opened']) => {
+  table.innerHTML = tableRows(icons)
+  return show(createElement(Mark, props))
+}
+const labels = () => [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+const click = (el: Element | undefined) => act(async () => (el as HTMLElement).click())
+const row = (label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
+const queued = () => enqueue.mock.calls[0]
+const tasksOf = () => (queued()[0] as { query: string; variables: unknown; label: string }[])
+
+test('Close queues one closeIssue per selected item, completed, under the Close card', async () => {
+  await showMark(propsFor())
+  await click(row('Close 2 open issues'))
+
+  expect(enqueue).toHaveBeenCalledTimes(1)
+  expect(tasksOf()).toEqual([
+    { query: CLOSE_ISSUE, variables: { id: 'CONTENT_1', reason: 'COMPLETED' }, label: 'Example task 1' },
+    { query: CLOSE_ISSUE, variables: { id: 'CONTENT_2', reason: 'COMPLETED' }, label: 'Example task 2' },
+  ])
+  expect(queued()[1]).toEqual({ title: 'Close', verb: 'Closing' })
+})
+
+test('Close as not planned queues the same closeIssue with the NOT_PLANNED reason', async () => {
+  await showMark(propsFor())
+  expect(labels()).toContain('Close 2 open issues as not planned')
+  await click(row('as not planned'))
+
+  expect(tasksOf().map((t) => [t.query, t.variables])).toEqual([
+    [CLOSE_ISSUE, { id: 'CONTENT_1', reason: 'NOT_PLANNED' }],
+    [CLOSE_ISSUE, { id: 'CONTENT_2', reason: 'NOT_PLANNED' }],
+  ])
+  expect(queued()[1]).toEqual({ title: 'Close as not planned', verb: 'Closing' })
+  expect(CLOSE_ISSUE).toMatch(/\$reason: IssueClosedStateReason/)
+  expect(CLOSE_ISSUE).toMatch(/stateReason: \$reason/)
+})
+
+test('Reopen queues one reopenIssue per selected item, with the contentId only', async () => {
+  await showMark(propsFor(), ['issue-closed', 'issue-closed'])
+  await click(row('Reopen 2 closed issues'))
+
+  expect(tasksOf().map((t) => [t.query, t.variables])).toEqual([
+    [REOPEN_ISSUE, { id: 'CONTENT_1' }],
+    [REOPEN_ISSUE, { id: 'CONTENT_2' }],
+  ])
+  expect(queued()[1]).toEqual({ title: 'Reopen', verb: 'Reopening' })
+})
+
+test('Pin queues one pinIssue per selected item, with the contentId only', async () => {
+  await showMark(propsFor())
+  await click(row('Pin issues'))
+
+  expect(tasksOf().map((t) => [t.query, t.variables])).toEqual([
+    [PIN_ISSUE, { id: 'CONTENT_1' }],
+    [PIN_ISSUE, { id: 'CONTENT_2' }],
+  ])
+  expect(queued()[1]).toEqual({ title: 'Pin', verb: 'Pinning' })
+})
+
+test('Unpin queues one unpinIssue per selected item, with the contentId only', async () => {
+  await showMark(propsFor())
+  await click(row('Unpin issues'))
+
+  expect(tasksOf().map((t) => [t.query, t.variables])).toEqual([
+    [UNPIN_ISSUE, { id: 'CONTENT_1' }],
+    [UNPIN_ISSUE, { id: 'CONTENT_2' }],
+  ])
+  expect(queued()[1]).toEqual({ title: 'Unpin', verb: 'Unpinning' })
+})
+
+test('Unlock queues one unlockLockable per selected item, with the contentId only', async () => {
+  await showMark(propsFor())
+  await click(row('Unlock conversations'))
+
+  expect(tasksOf().map((t) => [t.query, t.variables])).toEqual([
+    [UNLOCK_ISSUE, { id: 'CONTENT_1' }],
+    [UNLOCK_ISSUE, { id: 'CONTENT_2' }],
+  ])
+  expect(queued()[1]).toEqual({ title: 'Unlock', verb: 'Unlocking' })
+})
+
+test('a Mark row queues its writes on click, with no Apply step, then closes the palette', async () => {
+  const props = propsFor()
+  await showMark(props)
+  expect(row('Apply')).toBeUndefined()
+
+  await click(row('Pin issues'))
+
+  expect(enqueue).toHaveBeenCalledTimes(1)
+  expect(tasksOf().map((t) => [t.query, t.variables, t.label])).toEqual([
+    [PIN_ISSUE, { id: 'CONTENT_1' }, 'Example task 1'],
+    [PIN_ISSUE, { id: 'CONTENT_2' }, 'Example task 2'],
+  ])
+  expect(queued()[1]).toEqual({ title: 'Pin', verb: 'Pinning' })
+  expect(props.close).toHaveBeenCalledTimes(1)
+  expect(props.setBusy).not.toHaveBeenCalled()
+})
+
+test('a Mark row refused by a live run shows busy and keeps the palette open', async () => {
+  enqueue.mockReturnValue(false)
+  const props = propsFor()
+  await showMark(props)
+  await click(row('Pin issues'))
+
+  expect(props.setBusy).toHaveBeenCalledWith(true)
+  expect(props.close).not.toHaveBeenCalled()
+})
+
+test('the Close, Not planned and Reopen rows hide when no selected issue is in that state', async () => {
+  await showMark(propsFor(), ['issue-opened', 'issue-opened'])
+  expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
+    'Close 2 open issues',
+    'Close 2 open issues as not planned',
+  ])
+
+  await showMark(propsFor(), ['issue-closed', 'issue-closed'])
+  expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual(['Reopen 2 closed issues'])
+
+  await showMark(propsFor(), ['issue-opened', 'issue-closed'])
+  expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
+    'Close 1 open issue',
+    'Close 1 open issue as not planned',
+    'Reopen 1 closed issue',
+  ])
+})
+
+const lockFoot = () => row('Lock conversations')
+const radios = () => [...host.querySelectorAll('input[type=radio]')] as HTMLInputElement[]
+
+test('Lock defaults to No reason and queues lockLockable with no reason key', async () => {
+  await show(createElement(LockBody, propsFor({ step: { kind: 'lock' } })))
+  expect(radios().map((r) => [r.nextElementSibling?.textContent ?? r.parentElement?.textContent, r.checked])).toEqual([
+    ['No reason', true],
+    ['Off-topic', false],
+    ['Too heated', false],
+    ['Resolved', false],
+    ['Spam', false],
+  ])
+
+  await click(lockFoot())
+
+  expect(tasksOf().map((t) => t.query)).toEqual([LOCK_ISSUE, LOCK_ISSUE])
+  expect(tasksOf().map((t) => t.variables)).toEqual([{ id: 'CONTENT_1' }, { id: 'CONTENT_2' }])
+  expect('reason' in (tasksOf()[0].variables as object)).toBe(false)
+  expect(queued()[1]).toEqual({ title: 'Lock', verb: 'Locking' })
+})
+
+test('Lock with each of the four reasons queues that reason on every item', async () => {
+  const picked: unknown[] = []
+  for (const [value, label] of [
+    ['OFF_TOPIC', 'Off-topic'],
+    ['TOO_HEATED', 'Too heated'],
+    ['RESOLVED', 'Resolved'],
+    ['SPAM', 'Spam'],
+  ]) {
+    enqueue.mockClear()
+    await show(createElement(LockBody, propsFor({ step: { kind: 'lock' } })))
+    const radio = radios().find((r) => r.value === value)!
+    expect(radio.parentElement?.textContent).toContain(label)
+    await click(radio)
+    expect(radios().find((r) => r.checked)?.value).toBe(value)
+    await click(lockFoot())
+    picked.push(tasksOf().map((t) => [t.query, t.variables]))
+    await show(createElement('div'))
+  }
+
+  expect(picked).toEqual(
+    ['OFF_TOPIC', 'TOO_HEATED', 'RESOLVED', 'SPAM'].map((reason) => [
+      [LOCK_ISSUE, { id: 'CONTENT_1', reason }],
+      [LOCK_ISSUE, { id: 'CONTENT_2', reason }],
+    ]),
+  )
+})
