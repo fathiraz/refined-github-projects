@@ -213,31 +213,6 @@ test('a header row with a leading gutter cell is still not a group header', () =
   expect(groupHeaderRows().map(groupLabel)).toEqual(['Sprint 40', 'Sprint 41'])
 })
 
-import { rowTitles } from '@/lib/project-table-dom'
-
-test('rowTitles maps the item key to the item title', () => {
-  document.body.innerHTML = `
-    <div role="row">
-      <div role="gridcell"></div>
-      <div role="gridcell"><a href="/o/r/issues/42"> Donation receipt PDF </a></div>
-    </div>
-    <div role="row">
-      <div role="gridcell"></div>
-      <div role="gridcell"><a href="/o/r/issues/43">Refund flow</a></div>
-    </div>`
-  expect(rowTitles()).toEqual(
-    new Map([
-      ['o/r#42', 'Donation receipt PDF'],
-      ['o/r#43', 'Refund flow'],
-    ]),
-  )
-})
-
-test('rowTitles skips a row with no linked issue', () => {
-  document.body.innerHTML = `<div role="row"><div role="gridcell">draft</div></div>`
-  expect(rowTitles().size).toBe(0)
-})
-
 test('reads open and closed off the row status icon, and admits what it cannot see', () => {
   document.body.innerHTML = `
     <div role="row"><div role="gridcell">

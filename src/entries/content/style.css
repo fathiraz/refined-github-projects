@@ -366,20 +366,8 @@
   white-space: nowrap;
 }
 
-.rgp-palette-create { --rgp-palette-w: 560px; }
-.rgp-palette-duplicate { --rgp-palette-w: 460px; }
-
 /* 1e — Deep duplicate. Whole rows are clickable, not just the checkmark
    (mockup 2i), so `.rgp-dup-check` is a presentational span, not an <input>. */
-.rgp-dup-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .rgp-dup-summary {
   padding: 0 12px 8px;
   font-size: 12px;
