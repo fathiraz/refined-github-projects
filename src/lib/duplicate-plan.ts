@@ -22,9 +22,9 @@ export interface DuplicateChoices {
   blocking: boolean
 }
 
-/** Mockup 1e: "Everything carries over by default; toggle off what you don't
- *  want." Parent is the one exception — a copy that silently joins the
- *  original's parent surprises people. */
+/** Everything carries over by default except the relationships — a copy that
+ *  silently joins the original's parent or blocks the same issues surprises
+ *  people. Parent, Blocked by and Blocking are opt-in. */
 export function defaultChoices(d: ItemDetails): DuplicateChoices {
   return {
     title: `${d.title} (copy)`,
@@ -34,8 +34,8 @@ export function defaultChoices(d: ItemDetails): DuplicateChoices {
     issueType: true,
     fields: true,
     parent: false,
-    blockedBy: true,
-    blocking: true,
+    blockedBy: false,
+    blocking: false,
   }
 }
 
