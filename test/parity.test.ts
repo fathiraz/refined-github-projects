@@ -42,6 +42,18 @@ const APPROVED_CUTS: Readonly<Record<string, string>> = {
   'safari-build': '2026-12-23',
   'check-manifest-script': '2026-12-23',
   'duplicate-section-editing': '2026-12-23',
+  'relationship-conflict-validation': '2026-12-25',
+  'relationship-search-reference': '2026-12-25',
+  'relationship-search-recent': '2026-12-25',
+  'edit-progress-detail-text': '2026-12-25',
+  'edit-parent-clear': '2026-12-25',
+  'duplicate-per-field-selection': '2026-12-25',
+  'create-issue-staged-count-badge': '2026-12-25',
+  'create-issue-unstage-field': '2026-12-25',
+  'create-issue-apply-without-row': '2026-12-25',
+  'pat-error-categories': '2026-12-25',
+  'injected-ui-error-boundary': '2026-12-25',
+  'publish-scripts': '2026-12-25',
 }
 
 /** Every feature id test/parity.md must carry, no more and no fewer. */
