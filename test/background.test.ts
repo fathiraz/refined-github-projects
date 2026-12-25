@@ -30,18 +30,11 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch
+  // `main()` registers an onInstalled listener each time; none may outlive its test.
+  fakeBrowser.reset()
 })
 
 describe('the background worker', () => {
-  it('opens the setup page on a first install and on no other install reason', async () => {
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' } as never)
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'browser_update' } as never)
-    expect(openOptionsPage).not.toHaveBeenCalled()
-
-    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never)
-    expect(openOptionsPage).toHaveBeenCalledTimes(1)
-  })
-
   it('opens the setup page on an openOptions message', async () => {
     await call('openOptions')
     expect(openOptionsPage).toHaveBeenCalledTimes(1)
@@ -86,5 +79,14 @@ describe('the background worker', () => {
     expect(rejected.ok).toBe(false)
     expect(await patStorage.getValue()).toBeNull()
     expect(await tokenMetaStorage.getValue()).toBeNull()
+  })
+
+  it('opens the setup page on a first install and on no other install reason', async () => {
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'update' } as never)
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'browser_update' } as never)
+    expect(openOptionsPage).not.toHaveBeenCalled()
+
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' } as never)
+    expect(openOptionsPage).toHaveBeenCalledTimes(1)
   })
 })

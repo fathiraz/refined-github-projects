@@ -137,6 +137,28 @@ describe('the token nudge', () => {
     expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
   })
 
+  it('keeps the bar when a refetch fails three times after a good read', async () => {
+    let fail = false
+    send.mockImplementation(async () => {
+      if (fail) throw new Error('worker gone')
+      return CONNECTED
+    })
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+
+    vi.useFakeTimers()
+    fail = true
+    send.mockClear()
+    await act(async () => {
+      window.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+  })
+
   it('says it could not verify access after three failed reads 800 ms apart, in a danger flash with no button and never the add-a-token text', async () => {
     vi.useFakeTimers()
     send.mockRejectedValue(new Error('worker gone'))

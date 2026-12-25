@@ -5,12 +5,13 @@ import { tokenStatusQuery } from '@/lib/use-token'
 
 export type TokenGate = 'ok' | 'missing' | 'unreadable'
 
-/** `missing` once the background says there is no token; `unreadable` after three failed reads,
- *  800 ms apart. Still loading counts as `ok`, so the nudge never flashes. A stale read refetches
- *  on focus, so saving a token on the setup tab clears the nudge when the user comes back. */
+/** `missing` once the background says there is no token; `unreadable` after three failed first
+ *  reads, 800 ms apart (a later refetch that fails keeps the last known state). Still loading
+ *  counts as `ok`, so the nudge never flashes. A stale read refetches on focus, so saving a token
+ *  on the setup tab clears the nudge when the user comes back. */
 export function useTokenGate(): TokenGate {
   const status = useQuery({ ...tokenStatusQuery, retry: 2, retryDelay: 800, staleTime: 0 })
-  if (status.isError) return 'unreadable'
+  if (status.isError && status.data === undefined) return 'unreadable'
   return status.data === null ? 'missing' : 'ok'
 }
 

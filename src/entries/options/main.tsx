@@ -70,17 +70,6 @@ function Setup() {
                   </li>
                 ))}
               </ul>
-
-              <div className="rgp-setup-demo">
-                <p className="rgp-setup-demo-title">See it work first</p>
-                <p className="rgp-setup-demo-body">
-                  A four-step run on your own board — select, stack the edit, watch the queue,
-                  done. No token needed, nothing written.
-                </p>
-                <Button block disabled>
-                  Run the demo
-                </Button>
-              </div>
             </div>
 
             <section className="rgp-setup-token-card">

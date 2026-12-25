@@ -141,6 +141,8 @@ describe('the setup page', () => {
     expect(root.querySelectorAll('.rgp-setup-checklist li')).toHaveLength(4)
     expect(root.querySelector('.rgp-setup-token-title')?.textContent).toBe('Connect your GitHub token')
     expect(root.querySelector('.rgp-setup-token-card input')).not.toBeNull()
+    for (const gone of ['Run the demo', 'See it work first'])
+      expect(root.textContent).not.toContain(gone)
   })
 })
 
