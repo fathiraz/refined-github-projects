@@ -77,6 +77,19 @@ describe('classifyHttpError', () => {
     }
   })
 
+  it('403 with a Retry-After → GithubRateLimitError, whatever the remaining count says', () => {
+    for (const rateLimitRemaining of [undefined, null, 4998]) {
+      const err = classifyHttpError({
+        status: 403,
+        message: 'secondary rate limit',
+        retryAfter: 60,
+        rateLimitRemaining,
+      })
+      expect(err._tag).toBe('GithubRateLimitError')
+      expect(err.retryAfter).toBe(60)
+    }
+  })
+
   it('403 with x-ratelimit-remaining missing → GithubClientError (defaults to permission)', () => {
     const err = classifyHttpError({ status: 403, message: 'forbidden', retryAfter: 0 })
     expect(err._tag).toBe('GithubClientError')
