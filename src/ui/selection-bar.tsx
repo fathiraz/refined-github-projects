@@ -8,9 +8,9 @@ import {
   chipOfOption,
   diffLine,
   filterOptions,
-  plural,
   isTyped,
   optionDomId,
+  plural,
 } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { pushRecent, tasksForChip } from '@/lib/field-kinds'
@@ -134,8 +134,8 @@ export function SelectionBar() {
   if (selected.size === 0 && step === null) return null
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
-  // A chip that yields no write for an item skips it: today only an issue-only edit on a pull request.
-  const skipped = selectedItems.filter((i) => chips.some((c) => tasksForChip(c, i, '').length === 0)).length
+  // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
+  const skipped = selectedItems.filter((i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0)).length
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {

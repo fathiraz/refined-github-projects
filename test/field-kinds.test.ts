@@ -77,6 +77,16 @@ describe('tasksForChip', () => {
     expect(blocking.variables).toEqual({ id: 'I_other', blocker: 'I_content' })
   })
 
+  it('writes nothing for an item that is its own parent, blocker or blocked item', () => {
+    for (const dataType of ['RGP_PARENT', 'RGP_BLOCKED_BY', 'RGP_BLOCKING']) {
+      for (const mode of ['add', 'remove'] as const) {
+        const own = chip({ dataType, optionId: issue.contentId, display: '#47', mode })
+        expect(tasksForChip(own, issue, 'PVT_1')).toEqual([])
+        expect(tasksForChip({ ...own, optionId: 'I_other' }, issue, 'PVT_1')).toHaveLength(1)
+      }
+    }
+  })
+
   it('skips an issue-only field on a pull request instead of writing garbage', () => {
     expect(tasksForChip(chip({ dataType: 'RGP_ISSUE_TYPE', optionId: 'IT_1' }), pr, 'PVT_1')).toEqual([])
     expect(tasksForChip(chip({ dataType: 'RGP_BLOCKED_BY', optionId: 'I_o', mode: 'add' }), pr, 'PVT_1')).toEqual([])

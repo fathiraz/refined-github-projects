@@ -190,6 +190,8 @@ export function tasksForChip(chip: Chip, item: ProjectItem, projectId: string): 
   ]
   const issueOnly = item.typename === 'Issue'
   const removing = chip.mode === 'remove'
+  // An item cannot be its own parent, blocker or blocked item, even if it was ticked after the chip was staged.
+  const linkable = issueOnly && chip.optionId !== item.contentId
 
   switch (chip.dataType) {
     case 'RGP_TITLE':
@@ -217,14 +219,14 @@ export function tasksForChip(chip: Chip, item: ProjectItem, projectId: string): 
     case 'RGP_ISSUE_TYPE':
       return issueOnly ? one(UPDATE_ISSUE_TYPE, { id: item.contentId, type: chip.optionId }) : []
     case 'RGP_PARENT':
-      return issueOnly
+      return linkable
         ? one(removing ? REMOVE_SUB_ISSUE : ADD_SUB_ISSUE, {
             parent: chip.optionId,
             child: item.contentId,
           })
         : []
     case 'RGP_BLOCKED_BY':
-      return issueOnly
+      return linkable
         ? one(removing ? REMOVE_BLOCKED_BY : ADD_BLOCKED_BY, {
             id: item.contentId,
             blocker: chip.optionId,
@@ -232,7 +234,7 @@ export function tasksForChip(chip: Chip, item: ProjectItem, projectId: string): 
         : []
     case 'RGP_BLOCKING':
       // Same edge, read from the other end — the selected item is the blocker.
-      return issueOnly
+      return linkable
         ? one(removing ? REMOVE_BLOCKED_BY : ADD_BLOCKED_BY, {
             id: chip.optionId,
             blocker: item.contentId,

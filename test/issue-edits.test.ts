@@ -615,21 +615,45 @@ describe('relationships', () => {
     }
   })
 
-  it('warns how many pull requests will be skipped before Apply, and only then', async () => {
+  it('warns how many selected pull requests will be skipped before Apply, and only then', async () => {
     const pr4 = item(4, 'PullRequest')
-    project.items = [ISSUE_1, ISSUE_2, PR_3, pr4]
+    const pr5 = item(5, 'PullRequest')
+    project.items = [ISSUE_1, ISSUE_2, PR_3, pr4, pr5]
+    const rerender = () =>
+      act(async () =>
+        root.render(
+          createElement(QueryClientProvider, { client: queryClient }, createElement(SelectionBar)),
+        ),
+      )
     select(ISSUE_1, PR_3, pr4)
-    await act(async () =>
-      root.render(
-        createElement(QueryClientProvider, { client: queryClient }, createElement(SelectionBar)),
-      ),
-    )
+    await rerender()
     searchReturns(NINE)
     expect(host.textContent).not.toContain('will be skipped')
     await pick('Parent', 'Blocker nine', 'Blocker')
+    // pr5 is not selected, so it is not counted.
     expect(host.textContent).toContain('2 pull requests in the selection will be skipped')
     await apply()
     expect(written().map((w) => w.variables)).toEqual([{ parent: 'N_9', child: 'C_R_1_1' }])
+    select(ISSUE_1, PR_3)
+    await rerender()
+    await pick('Parent', 'Blocker nine', 'Blocker')
+    expect(host.textContent).toContain('1 pull request in the selection will be skipped')
+  })
+
+  it('skips an item that is its own target at Apply, and does not call it a skipped pull request', async () => {
+    // The target is unselected when each chip is staged, then ticked before Apply.
+    searchReturns({ ...NINE, id: ISSUE_2.contentId })
+    select(ISSUE_1)
+    for (const field of ['Parent', 'Blocked by', 'Blocking']) await pick(field, 'Blocker nine', 'Blocker')
+    select(ISSUE_1, ISSUE_2)
+    await settle()
+    expect(host.textContent).not.toContain('will be skipped')
+    await apply()
+    expect(written().map((w) => [w.query, w.variables])).toEqual([
+      [ADD_SUB_ISSUE, { parent: 'C_R_1_2', child: 'C_R_1_1' }],
+      [ADD_BLOCKED_BY, { id: 'C_R_1_1', blocker: 'C_R_1_2' }],
+      [ADD_BLOCKED_BY, { id: 'C_R_1_2', blocker: 'C_R_1_1' }],
+    ])
   })
 
   it('does not warn when the selection holds issues only', async () => {
