@@ -172,6 +172,7 @@ describe('the Sprint button', () => {
     expect(palette.snapshot()).toEqual({ kind: 'sprint' })
     expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
     expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
+    expect(sprintButton().getAttribute('data-variant')).toBe('default')
 
     await act(async () => sprintButton().click())
     expect(palette.snapshot()).toBeNull()
@@ -179,11 +180,24 @@ describe('the Sprint button', () => {
     expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('follows the palette: picking another step or closing it clears the pressed state', async () => {
-    await act(async () => sprintButton().click())
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
-    await press('Escape')
+  it('follows the palette: picking its own Sprint row presses the button, and leaving clears it', async () => {
+    expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
     expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+
+    await act(async () => input().focus())
+    const row = [...host.querySelectorAll<HTMLElement>('.rgp-palette-row')].find(
+      (r) => r.querySelector('.rgp-palette-label')?.textContent === 'Sprint',
+    )!
+    await act(async () => row.click())
+    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
+    expect(sprintButton().getAttribute('data-variant')).toBe('default')
+
+    await press('Escape')
+    await press('Escape')
+    expect(palette.snapshot()).toBeNull()
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+    expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
   })
 
   it('opens the step with the input empty, no stale busy notice and focus in the bar input', async () => {

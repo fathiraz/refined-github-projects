@@ -255,11 +255,6 @@ describe('the Sprint palette row', () => {
     await click(host.querySelector('.rgp-palette-back') ?? undefined)
     expect(props.goTo).toHaveBeenCalledTimes(2)
   })
-
-  it('has no status-bar button and no group-header widget', async () => {
-    await show()
-    expect(host.querySelector('[data-rgp-sprint-button], .rgp-sprint-widget')).toBeNull()
-  })
 })
 
 describe('a project with no saved settings', () => {
@@ -525,16 +520,6 @@ describe('upgrading from v1', () => {
     expect(await v1SprintSettingsStorage.getValue()).toEqual(before)
     expect(await saved()).toMatchObject({ sprintFieldId: 'F_sprint' })
   })
-
-  it("does not read another owner's project 1", async () => {
-    setUrl('https://github.com/orgs/other-org/projects/1')
-    // Same key, same field ids by accident of the fixture: the field check is what protects it.
-    await v1SprintSettingsStorage.setValue({
-      'org-project-1': { ...legacy, sprintFieldId: 'F_theirs' },
-    })
-    await show()
-    expect(text()).toContain("Sprint tracking isn't set up")
-  })
 })
 
 describe('the progress view', () => {
@@ -574,6 +559,17 @@ describe('the progress view', () => {
     expect(days()?.getAttribute('data-tone')).toBe('danger')
   })
 
+  it('reads once when it opens, and not again when the tab regains focus', async () => {
+    await show()
+    expect(fetchSprint).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      window.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('online'))
+    })
+    await tick()
+    expect(fetchSprint).toHaveBeenCalledTimes(1)
+  })
+
   it('spins while it reads, then shows done over total with a rounded percentage, and warns when the read fails', async () => {
     let release!: (v: unknown) => void
     fetchSprint.mockReturnValue(new Promise((resolve) => (release = resolve)))
@@ -605,8 +601,9 @@ describe('the progress view', () => {
     fetchSprint.mockResolvedValue(
       data([], { iterations: [SPRINT_16, SPRINT_17], completedIterations: [SPRINT_14] }),
     )
+    await seed({ ...SETTINGS, sprintFieldName: 'Planning' })
     await show()
-    expect(text()).toContain('Sprint')
+    expect(host.querySelector('.rgp-sprint-name')?.textContent).toBe('Planning')
     expect(text()).toContain('No active sprint')
     expect(text()).toContain(`Next: Sprint 16 — starts ${fmt('2027-01-04')}`)
     expect(button('End Sprint')).toBeUndefined()

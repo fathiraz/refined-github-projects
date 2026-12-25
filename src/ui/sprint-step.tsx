@@ -32,8 +32,9 @@ type View = 'main' | 'settings' | 'end'
 /** Titles shown in End Sprint's preview before "N more". */
 const PREVIEW_COUNT = 5
 
-/** Sprint: settings, progress and End Sprint in one step. The views are local state, so Back and
- *  Escape step out of a view before they leave the palette. Keyed by the project: a project change
+/** Sprint: settings, progress and End Sprint in one step. The views are local state: Escape inside
+ *  the step and each view's Cancel go back one view. The palette's back arrow and Escape from the
+ *  bar's input leave the step. Keyed by the project: a project change
  *  drops whatever view was open, End Sprint's preview included, and starts again at the progress. */
 export function SprintBody(props: PaletteProps): ReactNode {
   return <Sprint key={props.projectId} {...props} />
@@ -165,8 +166,10 @@ function ProgressView(props: {
   const read = useQuery({
     queryKey: ['sprintItems', projectId, settings.sprintFieldId],
     queryFn: () => fetchSprintData(projectId, settings.sprintFieldId),
+    // A read each time the view opens (`gcTime: 0` drops it on leaving), none on refocus.
     gcTime: 0,
-    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 
   const data = read.data
@@ -263,7 +266,7 @@ function EndView(props: {
   settings: SprintSettings
   onBack: () => void
 }): ReactNode {
-  const palette = props.props
+  const bar = props.props
   const { projectId } = props
   const [snapshot] = useState(() => ({ settings: props.settings, now: new Date() }))
   const [targetId, setTargetId] = useState<string>()
@@ -301,10 +304,10 @@ function EndView(props: {
   function confirm() {
     if (!canConfirm) return
     if (!enqueueWrites(writes, SPRINT_RUN)) {
-      palette.setBusy(true)
+      bar.setBusy(true)
       return
     }
-    palette.close()
+    bar.close()
   }
 
   function body(): ReactNode {
