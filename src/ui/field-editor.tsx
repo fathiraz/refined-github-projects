@@ -1,10 +1,9 @@
-import { Button, Flash, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
+import { Avatar, Button, Flash, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
 import {
   BoldIcon,
   CodeIcon,
   ItalicIcon,
   LinkIcon,
-  PersonIcon,
   QuoteIcon,
 } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -113,6 +112,7 @@ export async function fetchRepoOptions(
     return res.repository.assignableUsers.nodes.map((u) => ({
       id: u.id,
       name: u.name ?? u.login,
+      login: u.login,
       avatarUrl: u.avatarUrl,
     }))
   }
@@ -131,6 +131,7 @@ export async function fetchRepoOptions(
   return res.repository.issueTypes.nodes
     .filter((t) => t.isEnabled)
     .map((t) => ({ id: t.id, name: t.name, color: t.color }))
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /** What every repository-scoped picker says once the selection spans more than one
@@ -218,7 +219,14 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               className="rgp-palette-dot"
               style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
             />
-            <span className="rgp-palette-label">{o.name}</span>
+            <span className="rgp-palette-text">
+              <span className="rgp-palette-label">{o.name}</span>
+              {o.startDate ? (
+                <span className="rgp-palette-hint">
+                  Starts {o.startDate} · {o.duration} days
+                </span>
+              ) : null}
+            </span>
           </button>
         ))}
       </div>
@@ -322,13 +330,17 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     if (repos.length === 0) {
       return <Flash variant="warning">No repository in this selection.</Flash>
     }
-    const options = editor === 'issueType' ? filterOptions(repoOptions ?? [], query) : repoOptions ?? []
+    // The field picker names a person by login, as main's did; Random assign keeps the display name.
+    const options = (
+      editor === 'issueType' ? filterOptions(repoOptions ?? [], query) : (repoOptions ?? [])
+    ).map((o) => ({ ...o, name: o.login ?? o.name }))
     return (
       <>
         <div className="rgp-target-search">
           <TextInput
             block
             autoFocus
+            aria-label={`Search ${field.name}`}
             placeholder={`Search ${field.name.toLowerCase()}…`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -354,7 +366,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               >
                 {editor === 'user' ? (
                   <>
-                    <PersonIcon size={14} />
+                    <Avatar src={o.avatarUrl ?? ''} size={16} alt="" />
                     <span className="rgp-palette-label">{o.name}</span>
                   </>
                 ) : editor === 'label' && o.color ? (
