@@ -1218,6 +1218,14 @@ label.rgp-palette-field {
 .rgp-hover-entry {
   display: flex;
   gap: 4px;
+}
+
+.rgp-hover-mark {
+  flex: none;
+}
+
+.rgp-hover-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

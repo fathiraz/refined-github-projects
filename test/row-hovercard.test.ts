@@ -182,6 +182,8 @@ describe('assignees and labels', () => {
       assignees.slice(0, 5).map((a) => a.avatarUrl),
     )
     expect(avatars[0].getAttribute('data-size')).toBe('20')
+    // The logins follow as text, so the avatars are decorative.
+    expect(avatars.map((a) => a.getAttribute('alt'))).toEqual(['', '', '', '', ''])
     expect(rowOf('Assignees').textContent).toContain(assignees.map((a) => a.login).join(', '))
   })
 
@@ -274,6 +276,19 @@ describe('when the details cannot load', () => {
 })
 
 describe('the cache', () => {
+  it('says it could not load when the refetch after a minute fails, not the old details', async () => {
+    await hover()
+    expect(cardText()).toContain('Plan the launch #1')
+    await leave()
+    await act(() => vi.advanceTimersByTimeAsync(60_001))
+
+    request.mockRejectedValueOnce(new Error('boom'))
+    await hover()
+
+    expect(cardText()).toContain('Could not load details.')
+    expect(cardText()).not.toContain('Plan the launch')
+  })
+
   it('reuses the details for a minute, then fetches again', async () => {
     await hover()
     await leave()
@@ -302,6 +317,26 @@ describe('the cache', () => {
 })
 
 describe('closing', () => {
+  it('keeps card A when the pointer reaches it before row B finishes opening', async () => {
+    request.mockImplementation(async (_q: string, v: { itemId: string }) =>
+      v.itemId === 'PVTI_2' ? reply({ number: 2, title: 'Other issue' }) : reply(),
+    )
+    await hover(1)
+    expect(cardText()).toContain('Plan the launch #1')
+
+    await act(async () => {
+      slot(2).dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: slot(1) }))
+      await vi.advanceTimersByTimeAsync(200)
+      card()!
+        .querySelector('.rgp-hover-title')!
+        .dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: slot(2) }))
+      await vi.advanceTimersByTimeAsync(600)
+    })
+    await flush()
+    expect(cardText()).toContain('Plan the launch #1')
+    expect(cardText()).not.toContain('Other issue')
+  })
+
   it('stays open when the pointer goes from the checkbox straight onto the card', async () => {
     await hover()
     await act(async () => {

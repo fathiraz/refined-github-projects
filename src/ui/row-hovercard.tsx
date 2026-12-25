@@ -63,7 +63,12 @@ export function RowHovercard(): ReactNode {
       }, OPEN_DELAY)
     }
     function onOver(e: Event) {
-      if (inCard(e.target)) return clearTimeout(closeTimer.current)
+      if (inCard(e.target)) {
+        // Reaching the card also cancels a pending open for another row.
+        clearTimeout(closeTimer.current)
+        clearTimeout(openTimer.current)
+        return
+      }
       const slot = slotFor(e.target)
       const row = slot?.closest<HTMLElement>('[role="row"]')
       const id = row && itemIdOf(row)
@@ -142,7 +147,7 @@ export function RowHovercard(): ReactNode {
 
   // A minute, as v1 cached it. A failed fetch is never data, and reopening the
   // card on an item with no data fetches again.
-  const { data, isError } = useQuery({
+  const { data, isError, isFetching } = useQuery({
     queryKey: ['itemDetails', itemId],
     queryFn: () => fetchItemDetails(itemId!),
     enabled: itemId !== null,
@@ -175,9 +180,9 @@ export function RowHovercard(): ReactNode {
         } as CSSProperties
       }
     >
-      {isError && !data ? (
+      {isError && !isFetching ? (
         <div className="rgp-hover-loading">Could not load details.</div>
-      ) : !data ? (
+      ) : !data || isError ? (
         <div className="rgp-hover-loading"> <Spinner /> Loading…</div>
       ) : (
         <>
@@ -210,7 +215,7 @@ export function RowHovercard(): ReactNode {
                 <span className="rgp-hover-label">Assignees</span>
                 <span className="rgp-hover-value">
                   {data.assignees.slice(0, 5).map((a) => (
-                    <Avatar key={a.id} src={a.avatarUrl} alt={a.login} size={20} />
+                    <Avatar key={a.id} src={a.avatarUrl} alt="" size={20} />
                   ))}
                   {data.assignees.map((a) => a.login).join(', ')}
                 </span>
@@ -238,8 +243,10 @@ export function RowHovercard(): ReactNode {
                       key={e.id}
                       className={`rgp-hover-entry${e.done ? ' rgp-hover-done' : ''}`}
                     >
-                      {e.done === undefined ? null : <span>{e.done ? '✓' : '○'}</span>}
-                      {e.text}
+                      {e.done === undefined ? null : (
+                        <span className="rgp-hover-mark">{e.done ? '✓' : '○'}</span>
+                      )}
+                      <span className="rgp-hover-text">{e.text}</span>
                     </span>
                   ))}
                   {r.more > 0 ? <span className="rgp-hover-more">+{r.more} more</span> : null}
