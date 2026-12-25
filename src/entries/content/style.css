@@ -501,16 +501,18 @@ label.rgp-palette-field {
   padding: 4px 12px 8px;
 }
 
-/* Delete's confirm step, Export CSV's read step and Random assign, which share their shell.
-   Danger and subtle tokens only; nothing transitions (Primer's Spinner is the
-   only motion). */
+/* Delete's confirm step, Export CSV's read step, Random assign and Sprint, which share their
+   shell. Danger and subtle tokens only; nothing transitions (Primer's Spinner is the only
+   motion). */
 .rgp-palette-delete,
 .rgp-palette-export,
-.rgp-palette-assign { --rgp-palette-w: 380px; }
+.rgp-palette-assign,
+.rgp-palette-sprint { --rgp-palette-w: 380px; }
 
 .rgp-delete,
 .rgp-export,
-.rgp-assign {
+.rgp-assign,
+.rgp-sprint {
   display: grid;
   /* minmax, not the implicit auto track: a long name must not widen the panel. */
   grid-template-columns: minmax(0, 1fr);
@@ -574,7 +576,8 @@ label.rgp-palette-field {
    body's side padding. */
 .rgp-delete .rgp-palette-foot,
 .rgp-export .rgp-palette-foot,
-.rgp-assign .rgp-palette-foot { margin: 0 -12px; }
+.rgp-assign .rgp-palette-foot,
+.rgp-sprint .rgp-palette-foot { margin: 0 -12px; }
 
 /* Random assign's people list scrolls inside the step; no motion, so nothing
    here needs a reduced-motion guard. */
@@ -621,6 +624,107 @@ label.rgp-palette-field {
   gap: 8px;
   padding-bottom: 10px;
 }
+
+/* Sprint: progress header, metric bars and the settings form. Static; the bar's own fill is
+   Primer's. The step is tall in its settings view, so it scrolls inside itself on a short window. */
+.rgp-palette-sprint {
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+}
+
+.rgp-sprint-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rgp-sprint-head .rgp-step-note { margin: 2px 0 0; }
+
+.rgp-sprint-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rgp-sprint-days {
+  flex-shrink: 0;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 2em;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-sprint-days[data-tone='attention'] {
+  border-color: var(--borderColor-attention-muted);
+  background: var(--bgColor-attention-muted);
+  color: var(--fgColor-attention);
+}
+
+.rgp-sprint-days[data-tone='danger'] {
+  border-color: var(--borderColor-danger-muted);
+  background: var(--bgColor-danger-muted);
+  color: var(--fgColor-danger);
+}
+
+.rgp-sprint-metric { display: grid; gap: 4px; }
+
+.rgp-sprint-metric-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rgp-sprint-metric-label { font-weight: 600; }
+.rgp-sprint-metric-count { color: var(--fgColor-muted); }
+
+.rgp-sprint-advanced {
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+.rgp-sprint-advanced summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rgp-sprint-hint {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 2em;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-sprint-advanced-body {
+  display: grid;
+  gap: 12px;
+  padding: 8px;
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.rgp-sprint-rules { display: grid; gap: 8px; }
+
+.rgp-sprint-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Primer wraps each Select and TextInput in a span. */
+.rgp-sprint-rule > span { flex: 1 1 140px; min-width: 0; }
 
 /* Transfer's destination picker and confirm step. Subtle tokens only; the row
    transition is the palette row's own, guarded below. */

@@ -36,6 +36,7 @@ import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
 import { RenameBody } from '@/ui/rename-step'
+import { SprintBody } from '@/ui/sprint-step'
 import { TransferBody } from '@/ui/transfer-step'
 
 /** `field` is excluded on purpose — that step is headed by the field's own
@@ -52,12 +53,16 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   transfer: 'Transfer',
   delete: 'Delete',
   export: 'Export CSV',
+  sprint: 'Sprint',
 }
 
 export interface PaletteAction {
   kind:
     | 'create'
-    | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'assign' | 'transfer' | 'delete' | 'export'>
+    | Extract<
+        Step['kind'],
+        'duplicate' | 'rename' | 'reorder' | 'assign' | 'transfer' | 'delete' | 'export' | 'sprint'
+      >
   icon: Icon
   label: string
   hint: string
@@ -80,6 +85,13 @@ export const ACTIONS: PaletteAction[] = [
     icon: PlusIcon,
     label: 'New issue',
     hint: 'Create an issue with project fields set',
+    min: 0,
+  },
+  {
+    kind: 'sprint',
+    icon: IterationsIcon,
+    label: 'Sprint',
+    hint: 'Progress, settings and End Sprint',
     min: 0,
   },
   {
@@ -390,6 +402,8 @@ export function Palette(props: PaletteProps) {
         return <DeleteBody {...p} />
       case 'export':
         return <ExportBody {...p} />
+      case 'sprint':
+        return <SprintBody {...p} />
       case 'duplicate':
         // The duplicate dialog renders in selection-bar.tsx, not in the palette.
         return null
