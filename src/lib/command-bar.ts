@@ -23,6 +23,7 @@ export type Step =
   | { kind: 'lock' }
   | { kind: 'rename' }
   | { kind: 'reorder' }
+  | { kind: 'assign' }
   | { kind: 'target'; action: 'before' | 'after' }
   | { kind: 'duplicate' }
   | { kind: 'transfer' }

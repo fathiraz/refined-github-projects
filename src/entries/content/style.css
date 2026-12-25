@@ -501,15 +501,19 @@ label.rgp-palette-field {
   padding: 4px 12px 8px;
 }
 
-/* Delete's confirm step and Export CSV's read step, which share their shell.
+/* Delete's confirm step, Export CSV's read step and Random assign, which share their shell.
    Danger and subtle tokens only; nothing transitions (Primer's Spinner is the
    only motion). */
 .rgp-palette-delete,
-.rgp-palette-export { --rgp-palette-w: 380px; }
+.rgp-palette-export,
+.rgp-palette-assign { --rgp-palette-w: 380px; }
 
 .rgp-delete,
-.rgp-export {
+.rgp-export,
+.rgp-assign {
   display: grid;
+  /* minmax, not the implicit auto track: a long name must not widen the panel. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 10px 12px 0;
 }
@@ -569,7 +573,47 @@ label.rgp-palette-field {
 /* The shell's own foot bar spans the panel edge to edge, so it cancels the
    body's side padding. */
 .rgp-delete .rgp-palette-foot,
-.rgp-export .rgp-palette-foot { margin: 0 -12px; }
+.rgp-export .rgp-palette-foot,
+.rgp-assign .rgp-palette-foot { margin: 0 -12px; }
+
+/* Random assign's people list scrolls inside the step; no motion, so nothing
+   here needs a reduced-motion guard. */
+.rgp-assign-list {
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+.rgp-assign-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rgp-assign-row:hover { background: var(--bgColor-neutral-muted); }
+
+.rgp-assign-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-assign-count {
+  color: var(--fgColor-muted);
+  white-space: nowrap;
+}
+
+.rgp-assign-strategy summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
 
 .rgp-export-wait {
   display: flex;

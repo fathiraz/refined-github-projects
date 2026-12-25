@@ -16,6 +16,7 @@ export interface KeyboardEventLike {
 const BARE: Record<string, Step> = {
   r: { kind: 'rename' },
   o: { kind: 'reorder' },
+  a: { kind: 'assign' },
   d: { kind: 'duplicate' },
   c: { kind: 'mark' },
   p: { kind: 'mark' },
@@ -30,6 +31,7 @@ const COMBO: Record<string, Step> = {
   e: { kind: 'root' },
   r: { kind: 'rename' },
   j: { kind: 'reorder' },
+  a: { kind: 'assign' },
   m: { kind: 'transfer' },
   backspace: { kind: 'delete' },
   v: { kind: 'export' },
@@ -40,7 +42,7 @@ export function chordFor(e: KeyboardEventLike, count: number): Step | null {
   const mod = e.metaKey || e.ctrlKey
 
   if (mod) {
-    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/M/V/⌫ all act on one.
+    // ⌘K is the palette and needs no selection; ⌘⇧E/R/J/A/M/V/⌫ all act on one.
     if (key === 'k' && !e.shiftKey) return COMBO.k
     if (!e.shiftKey) return null
     // ⌘⇧⌫ is also "delete to the start of the line" in a text field, and ⌘⇧V

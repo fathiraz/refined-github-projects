@@ -15,7 +15,8 @@ export function installShortcuts(h: { selectAll(): void; clear(): void }): () =>
       // show (DuplicateDialog's `!item` branch never resolves).
       if (document.querySelector('[role="dialog"]')) return
       h.clear()
-    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+    } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'a') {
+      // ⌘⇧A is random assign's chord (chords.ts).
       e.preventDefault()
       h.selectAll()
     }

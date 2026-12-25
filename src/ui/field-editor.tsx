@@ -17,7 +17,6 @@ import {
   filterOptions,
   optionDomId,
   parseValue,
-  plural,
 } from '@/lib/command-bar'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
 import { REPO_SCOPED, distinctRepos, editorOf, isMulti } from '@/lib/field-kinds'
@@ -79,6 +78,7 @@ interface RawUser {
   id: string
   login: string
   name: string | null
+  avatarUrl: string
 }
 interface RawLabel {
   id: string
@@ -98,7 +98,8 @@ interface RawSearchIssue {
   repository: { nameWithOwner: string }
 }
 
-async function fetchRepoOptions(
+/** The repository-scoped pickers' search: assignees, labels or issue types. */
+export async function fetchRepoOptions(
   dataType: string,
   owner: string,
   name: string,
@@ -109,7 +110,11 @@ async function fetchRepoOptions(
       REPO_ASSIGNEES,
       { owner, name, q },
     )
-    return res.repository.assignableUsers.nodes.map((u) => ({ id: u.id, name: u.name ?? u.login }))
+    return res.repository.assignableUsers.nodes.map((u) => ({
+      id: u.id,
+      name: u.name ?? u.login,
+      avatarUrl: u.avatarUrl,
+    }))
   }
   if (dataType === 'RGP_LABELS') {
     const res = await request<{ repository: { labels: { nodes: RawLabel[] } } }>(REPO_LABELS, {
@@ -126,6 +131,16 @@ async function fetchRepoOptions(
   return res.repository.issueTypes.nodes
     .filter((t) => t.isEnabled)
     .map((t) => ({ id: t.id, name: t.name, color: t.color }))
+}
+
+/** What every repository-scoped picker says once the selection spans more than one
+ *  repository: a person, label or type exists in one repository, not in several. */
+export function RepoScopeWarning({ name, repos }: { name: string; repos: number }): ReactNode {
+  return (
+    <Flash variant="warning">
+      {name} is per repository. This selection spans {repos} repositories — narrow it to one.
+    </Flash>
+  )
 }
 
 /**
@@ -169,12 +184,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   })
 
   if (repoWarning) {
-    return (
-      <Flash variant="warning">
-        {field.name} is per repository. This selection spans {plural(repos.length, 'repository')} —
-        narrow it to one.
-      </Flash>
-    )
+    return <RepoScopeWarning name={field.name} repos={repos.length} />
   }
 
   function commitOption(o: FieldOption) {

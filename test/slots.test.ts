@@ -1,4 +1,6 @@
-import { act, createElement, useEffect } from 'react'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, createElement, useEffect, useId } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { sweepSlots, syncSlot } from '@/lib/slots'
 
@@ -108,5 +110,22 @@ describe('sweepSlots', () => {
     act(() => syncSlot(host, 'k', probe('a'), put(host)))
     act(() => sweepSlots())
     expect(log).toEqual(['mount a'])
+  })
+})
+
+describe('our React roots in GitHub’s page', () => {
+  it('prefix their ids, so a label never points at an element of GitHub’s own React', () => {
+    const host = newHost()
+    const IdProbe = () => createElement('i', { id: useId() })
+    act(() => syncSlot(host, 'k', () => createElement(IdProbe), put(host)))
+    expect(host.querySelector('i')!.id).toMatch(/^_rgp-r_/)
+  })
+
+  it('all pass the shared options; the popup and options pages own their page', () => {
+    const calls = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((f) => /\.tsx?$/.test(f) && !/entries[\\/](popup|options)[\\/]/.test(f))
+      .flatMap((f) => readFileSync(join('src', f), 'utf8').match(/createRoot\([^)]*\)/g) ?? [])
+    expect(calls).toHaveLength(2)
+    for (const call of calls) expect(call).toMatch(/, ROOT_OPTIONS\)$/)
   })
 })

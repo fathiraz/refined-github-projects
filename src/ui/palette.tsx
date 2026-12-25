@@ -9,6 +9,7 @@ import {
   type Icon,
   IterationsIcon,
   NumberIcon,
+  PeopleIcon,
   PencilIcon,
   PlusIcon,
   SingleSelectIcon,
@@ -28,6 +29,7 @@ import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
+import { AssignBody } from '@/ui/assign-step'
 import { DeleteBody } from '@/ui/delete-step'
 import { ExportBody } from '@/ui/export-step'
 import { FieldEditor } from '@/ui/field-editor'
@@ -44,6 +46,7 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   lock: 'Lock conversations',
   rename: 'Rename',
   reorder: 'Reorder',
+  assign: 'Random assign',
   target: 'Custom position',
   duplicate: 'Deep duplicate',
   transfer: 'Transfer',
@@ -54,7 +57,7 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
 export interface PaletteAction {
   kind:
     | 'create'
-    | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'transfer' | 'delete' | 'export'>
+    | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'assign' | 'transfer' | 'delete' | 'export'>
   icon: Icon
   label: string
   hint: string
@@ -101,6 +104,13 @@ export const ACTIONS: PaletteAction[] = [
     label: 'Reorder items',
     hint: 'Top, bottom or a custom position',
     kbd: 'O',
+  },
+  {
+    kind: 'assign',
+    icon: PeopleIcon,
+    label: 'Random assign',
+    hint: 'Spread the items across people you pick',
+    kbd: 'A',
   },
   {
     kind: 'transfer',
@@ -372,6 +382,8 @@ export function Palette(props: PaletteProps) {
         return reorderBody(p)
       case 'target':
         return targetBody(p, p.step)
+      case 'assign':
+        return <AssignBody {...p} />
       case 'transfer':
         return <TransferBody {...p} />
       case 'delete':

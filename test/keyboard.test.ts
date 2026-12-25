@@ -30,6 +30,17 @@ test('Escape is left to an open dialog, not spent clearing the selection', () =>
   stop()
 })
 
+test('cmd+shift+A is random assign’s chord, not select-all', () => {
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  for (const mod of [{ metaKey: true }, { ctrlKey: true }])
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'A', shiftKey: true, ...mod, bubbles: true }),
+    )
+  expect(h.selectAll).not.toHaveBeenCalled()
+  stop()
+})
+
 test("cmd+A inside a text field stays GitHub's", () => {
   document.body.innerHTML = '<input id="i">'
   const h = { selectAll: vi.fn(), clear: vi.fn() }

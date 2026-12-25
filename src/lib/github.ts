@@ -142,6 +142,16 @@ export const UPDATE_PR_TITLE = `
     updatePullRequest(input: { pullRequestId: $id, title: $title }) { pullRequest { id } }
   }`
 
+export const SET_ISSUE_ASSIGNEES = `
+  mutation RgpSetIssueAssignees($id: ID!, $ids: [ID!]!) {
+    updateIssue(input: { id: $id, assigneeIds: $ids }) { issue { id } }
+  }`
+
+export const SET_PR_ASSIGNEES = `
+  mutation RgpSetPullRequestAssignees($id: ID!, $ids: [ID!]!) {
+    updatePullRequest(input: { pullRequestId: $id, assigneeIds: $ids }) { pullRequest { id } }
+  }`
+
 /** `afterId` omitted or null means "first in the list" — that is how Top of
  *  board is expressed, and why the first op of every run carries null. */
 export const UPDATE_ITEM_POSITION = `
@@ -213,7 +223,7 @@ export const UNLOCK_ISSUE = `
 export const REPO_ASSIGNEES = `
   query RgpRepoAssignees($owner: String!, $name: String!, $q: String!) {
     repository(owner: $owner, name: $name) {
-      assignableUsers(first: 20, query: $q) { nodes { id login name } }
+      assignableUsers(first: 20, query: $q) { nodes { id login name avatarUrl(size: 40) } }
     }
   }`
 
@@ -358,6 +368,8 @@ export interface FieldOption {
    *  single-select options; absent on iterations and on synthetic fields whose
    *  options carry an API hex in `color` instead. */
   color?: string
+  /** Set on assignee options; the picker draws it as an avatar. */
+  avatarUrl?: string
 }
 
 export interface ProjectField {
