@@ -1,7 +1,7 @@
 import { SegmentedControl, TextInput } from '@primer/react'
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from '@primer/octicons-react'
 import type { ReactNode } from 'react'
-import { type Step, PALETTE_ID, optionDomId } from '@/lib/command-bar'
+import { type Step, PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
 import { UPDATE_ITEM_POSITION } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
@@ -133,7 +133,7 @@ export function targetBody(props: PaletteProps, step: Extract<Step, { kind: 'tar
       </div>
       <div className="rgp-palette-foot">
         <span className="rgp-target-scale">
-          {selected.size} items will move within {items.length} total
+          {plural(selected.size, 'item')} will move within {items.length} total
         </span>
       </div>
     </>

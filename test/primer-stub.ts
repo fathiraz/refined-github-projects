@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react'
+import { Children, cloneElement, createElement, type ReactElement, type ReactNode } from 'react'
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -62,10 +62,20 @@ export const primerStub = {
   Checkbox: host('input', { type: 'checkbox' }),
   Radio: host('input', { type: 'radio' }),
   RadioGroup: Object.assign(host('div'), { Label: host('span') }),
-  SegmentedControl: Object.assign(host('div'), {
+  // A button reports its index to `onChange`, as Primer's does.
+  SegmentedControl: Object.assign(
+    ({ children, onChange, ...rest }: Props) =>
+      host('div')({
+        ...rest,
+        children: Children.map(children, (c, i) =>
+          cloneElement(c as ReactElement<Props>, { onClick: () => (onChange as (i: number) => void)?.(i) }),
+        ),
+      }),
+    {
     Button: host('button'),
     IconButton: host('button'),
-  }),
+    },
+  ),
   ProgressBar: host('span'),
   // The tooltip text rides on the wrapper so a test can read it.
   Tooltip: ({ children, text }: Props) => createElement('span', { 'data-tooltip': text }, children),

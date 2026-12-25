@@ -8,6 +8,7 @@ import {
   chipOfOption,
   diffLine,
   filterOptions,
+  plural,
   isTyped,
   optionDomId,
 } from '@/lib/command-bar'
@@ -133,6 +134,8 @@ export function SelectionBar() {
   if (selected.size === 0 && step === null) return null
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
+  // A chip that yields no write for an item skips it: today only an issue-only edit on a pull request.
+  const skipped = selectedItems.filter((i) => chips.some((c) => tasksForChip(c, i, '').length === 0)).length
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {
@@ -336,6 +339,10 @@ export function SelectionBar() {
       {busy && !step ? <BusyFlash /> : null}
       {nothing?.chips === chips && nothing.selected === selected ? (
         <Flash variant="warning">Nothing to change on the selected items.</Flash>
+      ) : null}
+
+      {skipped > 0 ? (
+        <Flash>{plural(skipped, 'pull request')} in the selection will be skipped: issue-only edits apply to issues.</Flash>
       ) : null}
 
       {chips.length > 0 ? (
