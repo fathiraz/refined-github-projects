@@ -10,7 +10,6 @@ import {
   useState,
 } from 'react'
 import { Spinner } from '@primer/react'
-import { persistFields } from '@/lib/field-cache'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
 import { fetchProject } from '@/lib/github'
 import { fetchItemDetails } from '@/lib/item-details'
@@ -94,11 +93,7 @@ export function RowHovercard(): ReactNode {
   const { data: project } = useQuery({
     queryKey: ['fields', ctx?.login, ctx?.number],
     enabled: ctx !== null,
-    queryFn: async () => {
-      const res = await fetchProject(ctx!.login, ctx!.number, ctx!.isOrg)
-      await persistFields(res.fields)
-      return res
-    },
+    queryFn: () => fetchProject(ctx!.login, ctx!.number, ctx!.isOrg),
   })
 
   const itemId = useMemo(
