@@ -236,7 +236,7 @@ export function paletteRows(
   count: number,
   recent: readonly string[] = [],
 ): PaletteRowSpec[] {
-  const all = [...NATIVE_FIELDS, ...fields]
+  const all = [...NATIVE_FIELDS, ...fields].sort((a, b) => a.name.localeCompare(b.name))
   const bySection = SECTIONS.flatMap((section) =>
     filterFields(
       all.filter((f) => sectionOf(f, recent) === section),
@@ -313,6 +313,9 @@ function rootBody(props: PaletteProps): ReactNode {
       {/* Mockup 2d: "the hint explains it rather than hiding it". */}
       {recent.length === 0 ? (
         <div className="rgp-palette-note">Fields you edit appear under Recent for quick access.</div>
+      ) : null}
+      {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
+        <div className="rgp-palette-note">No fields match the query, try a different search.</div>
       ) : null}
       <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label="Project fields">
         {rows.map((row, i) => (

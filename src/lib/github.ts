@@ -8,7 +8,7 @@ const FIELDS = `
       ... on ProjectV2FieldCommon { id name dataType }
       ... on ProjectV2SingleSelectField { options { id name color } }
       ... on ProjectV2IterationField {
-        configuration { iterations { id title } }
+        configuration { iterations { id title startDate duration } }
       }
     }
   }
@@ -225,7 +225,7 @@ export const UNLOCK_ISSUE = `
 export const REPO_ASSIGNEES = `
   query RgpRepoAssignees($owner: String!, $name: String!, $q: String!) {
     repository(owner: $owner, name: $name) {
-      assignableUsers(first: 20, query: $q) { nodes { id login name avatarUrl(size: 40) } }
+      assignableUsers(first: 20, query: $q) { nodes { id login avatarUrl(size: 40) } }
     }
   }`
 
@@ -372,6 +372,9 @@ export interface FieldOption {
   color?: string
   /** Set on assignee options; the picker draws it as an avatar. */
   avatarUrl?: string
+  /** Set on iteration options; the picker shows them under the title. */
+  startDate?: string
+  duration?: number
 }
 
 export interface ProjectField {
@@ -414,7 +417,7 @@ interface RawField {
   name: string
   dataType: string
   options?: FieldOption[]
-  configuration?: { iterations: { id: string; title: string }[] }
+  configuration?: { iterations: { id: string; title: string; startDate: string; duration: number }[] }
 }
 interface RawItem {
   id: string
@@ -487,7 +490,9 @@ export async function fetchProject(
       name: f.name,
       dataType: f.dataType,
       options:
-        f.options ?? f.configuration?.iterations.map((i) => ({ id: i.id, name: i.title })) ?? [],
+        f.options ??
+        f.configuration?.iterations.map(({ title: name, ...i }) => ({ ...i, name })) ??
+        [],
     })),
     fieldsTruncated: head!.fields.pageInfo?.hasNextPage ?? false,
     items,

@@ -1,10 +1,9 @@
-import { Button, Flash, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
+import { Avatar, Button, Flash, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
 import {
   BoldIcon,
   CodeIcon,
   ItalicIcon,
   LinkIcon,
-  PersonIcon,
   QuoteIcon,
 } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -77,7 +76,6 @@ export function surround(
 interface RawUser {
   id: string
   login: string
-  name: string | null
   avatarUrl: string
 }
 interface RawLabel {
@@ -112,7 +110,7 @@ export async function fetchRepoOptions(
     )
     return res.repository.assignableUsers.nodes.map((u) => ({
       id: u.id,
-      name: u.name ?? u.login,
+      name: u.login,
       avatarUrl: u.avatarUrl,
     }))
   }
@@ -218,7 +216,14 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               className="rgp-palette-dot"
               style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
             />
-            <span className="rgp-palette-label">{o.name}</span>
+            <span className="rgp-palette-text">
+              <span className="rgp-palette-label">{o.name}</span>
+              {o.startDate ? (
+                <span className="rgp-palette-hint">
+                  Starts {o.startDate} · {o.duration} days
+                </span>
+              ) : null}
+            </span>
           </button>
         ))}
       </div>
@@ -329,6 +334,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
           <TextInput
             block
             autoFocus
+            aria-label={`Search ${field.name}`}
             placeholder={`Search ${field.name.toLowerCase()}…`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -354,7 +360,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               >
                 {editor === 'user' ? (
                   <>
-                    <PersonIcon size={14} />
+                    <Avatar src={o.avatarUrl ?? ''} size={16} alt="" />
                     <span className="rgp-palette-label">{o.name}</span>
                   </>
                 ) : editor === 'label' && o.color ? (
