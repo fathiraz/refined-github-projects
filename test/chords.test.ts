@@ -105,4 +105,20 @@ describe('chordFor', () => {
     expect(chordFor(ev({ key: 'V', metaKey: true, shiftKey: true, inInput: true }), 2)).toBeNull()
     expect(chordFor(ev({ key: 'v', metaKey: true }), 2)).toBeNull()
   })
+
+  it('opens random assign from a bare A, and never while typing in a text field', () => {
+    expect(chordFor(ev({ key: 'a' }), 1)).toEqual({ kind: 'assign' })
+    expect(chordFor(ev({ key: 'A' }), 4)).toEqual({ kind: 'assign' })
+    expect(chordFor(ev({ key: 'a' }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'a', inInput: true }), 3)).toBeNull()
+  })
+
+  it('opens random assign from cmd-shift-A with a selection, even from the bar input', () => {
+    expect(chordFor(ev({ key: 'A', metaKey: true, shiftKey: true }), 2)).toEqual({ kind: 'assign' })
+    expect(chordFor(ev({ key: 'a', ctrlKey: true, shiftKey: true, inInput: true }), 1)).toEqual({
+      kind: 'assign',
+    })
+    expect(chordFor(ev({ key: 'A', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'a', metaKey: true }), 2)).toBeNull()
+  })
 })

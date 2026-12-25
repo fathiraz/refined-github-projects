@@ -33,6 +33,7 @@ const FormControl = Object.assign(host('div'), {
 })
 
 export const primerStub = {
+  Avatar: host('img'),
   Button,
   TextInput,
   Textarea: host('textarea'),

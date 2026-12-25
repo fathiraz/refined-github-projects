@@ -105,4 +105,13 @@ describe('Enter in the selection bar', () => {
     expect(enqueue).not.toHaveBeenCalled()
     expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
   })
+
+  it('does nothing in the random assign step: Apply is the only way to queue its writes', () => {
+    stageStatus()
+    press('a', document.body, { metaKey: true, shiftKey: true })
+    expect(host.querySelector('.rgp-palette-assign')).not.toBeNull()
+    press('Enter')
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
 })
