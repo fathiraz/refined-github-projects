@@ -22,9 +22,40 @@ describe('chordFor', () => {
     expect(chordFor(ev({ key: 'e', metaKey: true, shiftKey: true }), 3)).toEqual({ kind: 'root' })
   })
 
-  it('binds D to deep duplicate only at a selection of one', () => {
+  it('binds D to deep duplicate at a selection of one and to delete from two', () => {
     expect(chordFor(ev({ key: 'd' }), 1)).toEqual({ kind: 'duplicate' })
-    expect(chordFor(ev({ key: 'd' }), 3)).toBeNull()
+    expect(chordFor(ev({ key: 'd' }), 2)).toEqual({ kind: 'delete' })
+    expect(chordFor(ev({ key: 'd' }), 40)).toEqual({ kind: 'delete' })
+    expect(chordFor(ev({ key: 'd' }), 0)).toBeNull()
+  })
+
+  it('starts delete from the Delete key', () => {
+    expect(chordFor(ev({ key: 'Delete' }), 1)).toEqual({ kind: 'delete' })
+    expect(chordFor(ev({ key: 'Delete' }), 5)).toEqual({ kind: 'delete' })
+  })
+
+  it('starts delete from cmd-shift-backspace', () => {
+    expect(chordFor(ev({ key: 'Backspace', metaKey: true, shiftKey: true }), 2)).toEqual({
+      kind: 'delete',
+    })
+    expect(chordFor(ev({ key: 'Backspace', ctrlKey: true, shiftKey: true }), 2)).toEqual({
+      kind: 'delete',
+    })
+  })
+
+  it('needs a selection to delete, and a bare Backspace or cmd-backspace is not delete', () => {
+    expect(chordFor(ev({ key: 'Delete' }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'Backspace', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'Backspace' }), 3)).toBeNull()
+    expect(chordFor(ev({ key: 'Backspace', metaKey: true }), 3)).toBeNull()
+  })
+
+  it('never deletes from a text field, where those keys edit the text', () => {
+    expect(chordFor(ev({ key: 'Delete', inInput: true }), 3)).toBeNull()
+    expect(chordFor(ev({ key: 'd', inInput: true }), 3)).toBeNull()
+    expect(
+      chordFor(ev({ key: 'Backspace', metaKey: true, shiftKey: true, inInput: true }), 3),
+    ).toBeNull()
   })
 
   it('never fires a bare letter while a text field has focus', () => {

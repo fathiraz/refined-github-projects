@@ -1,0 +1,53 @@
+import { createElement, type ReactNode } from 'react'
+
+/**
+ * Stands in for `@primer/react` in render tests. The real package imports `.css`
+ * files from `node_modules`, which vitest cannot load, so a test that renders one
+ * of our steps mocks it with this and keeps what the step itself decides: which
+ * button is disabled, which text shows, what a click does.
+ *
+ *   vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
+ *
+ * A control keeps the props our code relies on (`disabled`, `onClick`, `value`,
+ * `onChange`, `ref`) and drops Primer's styling props.
+ */
+type Props = Record<string, unknown> & { children?: ReactNode }
+
+const host =
+  (tag: string, extra: Record<string, unknown> = {}) =>
+  ({ children, ...rest }: Props) => {
+    const props = { ...rest, ...extra }
+    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual'])
+      delete props[style]
+    return createElement(tag, props, children)
+  }
+
+const Button = host('button', { type: 'button' })
+const TextInput = host('input')
+const Flash = ({ children, variant }: Props) =>
+  createElement('div', { role: 'alert', 'data-variant': variant }, children)
+const FormControl = Object.assign(host('div'), {
+  Label: host('label'),
+  Caption: host('span'),
+  Validation: host('span'),
+})
+
+export const primerStub = {
+  Button,
+  TextInput,
+  Textarea: host('textarea'),
+  Select: host('select'),
+  Checkbox: host('input', { type: 'checkbox' }),
+  Radio: host('input', { type: 'radio' }),
+  RadioGroup: Object.assign(host('div'), { Label: host('span') }),
+  SegmentedControl: Object.assign(host('div'), {
+    Button: host('button'),
+    IconButton: host('button'),
+  }),
+  Spinner: host('span'),
+  Dialog: host('div'),
+  Flash,
+  FormControl,
+  BaseStyles: host('div'),
+  registerPortalRoot: () => {},
+}

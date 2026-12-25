@@ -11,6 +11,7 @@ import {
   PlusIcon,
   SingleSelectIcon,
   SortAscIcon,
+  TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
 import { Fragment, type ReactNode } from 'react'
@@ -26,6 +27,7 @@ import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
+import { DeleteBody } from '@/ui/delete-step'
 import { FieldEditor } from '@/ui/field-editor'
 import { LockBody, markBody } from '@/ui/mark-step'
 import { reorderBody, targetBody } from '@/ui/reorder-step'
@@ -41,10 +43,11 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   reorder: 'Reorder',
   target: 'Custom position',
   duplicate: 'Deep duplicate',
+  delete: 'Delete',
 }
 
 export interface PaletteAction {
-  kind: 'create' | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder'>
+  kind: 'create' | Extract<Step['kind'], 'duplicate' | 'rename' | 'reorder' | 'delete'>
   icon: Icon
   label: string
   hint: string
@@ -57,7 +60,7 @@ export interface PaletteAction {
   max?: number
 }
 
-/** Rename, Reorder, Deep duplicate and New issue already have their own
+/** Rename, Reorder, Deep duplicate, Delete and New issue already have their own
  *  drill-down step — this is the Actions group at root that opens them. A
  *  second "…" panel listing the same rows would be duplicate chrome, so the
  *  bar's `…` button opens root instead of a menu of its own. */
@@ -91,6 +94,13 @@ export const ACTIONS: PaletteAction[] = [
     label: 'Reorder items',
     hint: 'Top, bottom or a custom position',
     kbd: 'O',
+  },
+  {
+    kind: 'delete',
+    icon: TrashIcon,
+    label: 'Delete',
+    hint: 'Remove from the project; the issues stay',
+    kbd: '⌘⇧⌫',
   },
 ]
 
@@ -353,6 +363,8 @@ export function Palette(props: PaletteProps) {
         return reorderBody(p)
       case 'target':
         return targetBody(p, p.step)
+      case 'delete':
+        return <DeleteBody {...p} />
       default:
         return null
     }
