@@ -43,7 +43,9 @@ export function RenameBody(props: PaletteProps): ReactNode {
   const templateRef = useRef<HTMLInputElement>(null)
   const insert = (token: string) => {
     const el = templateRef.current
-    if (el) setRule({ ...rule, template: surround(el, token, '') })
+    if (!el) return
+    el.focus()
+    setRule({ ...rule, template: surround(el, token, '') })
   }
 
   function fire(): void {

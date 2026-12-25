@@ -60,6 +60,8 @@ import {
   ADD_BLOCKED_BY,
   ADD_COMMENT,
   ADD_LABELS,
+  ADD_SUB_ISSUE,
+  REMOVE_BLOCKED_BY,
   REPO_ASSIGNEES,
   REPO_ISSUE_TYPES,
   REPO_LABELS,
@@ -68,7 +70,9 @@ import {
   UPDATE_ISSUE_TYPE,
   UPDATE_ITEM_FIELD,
   UPDATE_ISSUE_TITLE,
+  UPDATE_ITEM_POSITION,
   UPDATE_PR_BODY,
+  UPDATE_PR_TITLE,
   fetchProject,
 } from '@/lib/github'
 import { palette } from '@/lib/palette-store'
@@ -158,8 +162,9 @@ async function openField(name: string) {
   await settle()
 }
 /** Opens a repository-scoped or issue-search picker and picks the option that matches. */
-async function pick(field: string, option: string, search?: string) {
+async function pick(field: string, option: string, search?: string, mode?: string) {
   await openField(field)
+  if (mode) await click(buttons(mode)[0])
   if (search) {
     await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, search)
     await settle()
@@ -553,6 +558,199 @@ describe('the Nothing to change warning', () => {
     await trigger()
     await act(async () => select(PR_3, ISSUE_1))
     expect(host.textContent).not.toContain(NOTHING)
+  })
+})
+
+const NINE = { id: 'N_9', number: 9, title: 'Blocker nine', repository: { nameWithOwner: REPO } }
+const TEN = { id: 'N_10', number: 10, title: 'Blocker ten', repository: { nameWithOwner: REPO } }
+const searchReturns = (...nodes: unknown[]) =>
+  request.mockImplementation(async () => ({ search: { nodes } }))
+
+describe('relationships', () => {
+  it('sets one parent on every selected issue, replacing any existing parent', async () => {
+    searchReturns(NINE)
+    await pick('Parent', 'Blocker nine', 'Blocker')
+    await apply()
+    expect(written().map((w) => [w.query, w.variables])).toEqual([
+      [ADD_SUB_ISSUE, { parent: 'N_9', child: 'C_R_1_1' }],
+      [ADD_SUB_ISSUE, { parent: 'N_9', child: 'C_R_1_2' }],
+    ])
+    expect(ADD_SUB_ISSUE).toContain('replaceParent: true')
+  })
+
+  it('removes the chosen blocked-by and blocking links from every selected issue', async () => {
+    searchReturns(NINE, TEN)
+    await pick('Blocked by', 'Blocker nine', 'Blocker', 'Remove')
+    await pick('Blocking', 'Blocker ten', 'Blocker', 'Remove')
+    await apply()
+    expect(written().map((w) => [w.query, w.variables])).toEqual([
+      [REMOVE_BLOCKED_BY, { id: 'C_R_1_1', blocker: 'N_9' }],
+      [REMOVE_BLOCKED_BY, { id: 'N_10', blocker: 'C_R_1_1' }],
+      [REMOVE_BLOCKED_BY, { id: 'C_R_1_2', blocker: 'N_9' }],
+      [REMOVE_BLOCKED_BY, { id: 'N_10', blocker: 'C_R_1_2' }],
+    ])
+  })
+
+  it('finds the related issue by part of its title, and shows its number and repository', async () => {
+    searchReturns(NINE)
+    await openField('Blocked by')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker')
+    await settle()
+    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, { q: 'Blocker is:issue in:title' })
+    expect(optionText()).toEqual([`#9 Blocker nine${REPO}`])
+  })
+
+  it('never offers an issue in the selection as its own parent, blocker or blocked item, and skips one ticked after its chip was staged', async () => {
+    // Staged first: the target is unselected when each chip is staged, then ticked before Apply.
+    searchReturns({ ...NINE, id: ISSUE_2.contentId })
+    select(ISSUE_1)
+    for (const field of ['Parent', 'Blocked by', 'Blocking']) await pick(field, 'Blocker nine', 'Blocker')
+    select(ISSUE_1, ISSUE_2)
+    await settle()
+    expect(host.textContent).not.toContain('will be skipped')
+    await apply()
+    expect(written().map((w) => [w.query, w.variables])).toEqual([
+      [ADD_SUB_ISSUE, { parent: 'C_R_1_2', child: 'C_R_1_1' }],
+      [ADD_BLOCKED_BY, { id: 'C_R_1_1', blocker: 'C_R_1_2' }],
+      [ADD_BLOCKED_BY, { id: 'C_R_1_2', blocker: 'C_R_1_1' }],
+    ])
+    // The picker: with both issues selected, neither is listed, for any of the three fields.
+    searchReturns(
+      { ...NINE, id: ISSUE_1.contentId, title: 'Selected one' },
+      { ...TEN, id: ISSUE_2.contentId, title: 'Selected two' },
+      NINE,
+    )
+    select(ISSUE_1, ISSUE_2)
+    await settle()
+    for (const field of ['Parent', 'Blocked by', 'Blocking']) {
+      await openField(field)
+      await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker n')
+      await settle()
+      expect(optionText()).toEqual([`#9 Blocker nine${REPO}`])
+      await click(optionOf('Blocker nine'))
+    }
+  })
+
+  it('warns how many selected pull requests will be skipped before Apply, and only then', async () => {
+    const pr4 = item(4, 'PullRequest')
+    const pr5 = item(5, 'PullRequest')
+    project.items = [ISSUE_1, ISSUE_2, PR_3, pr4, pr5]
+    const rerender = () =>
+      act(async () =>
+        root.render(
+          createElement(QueryClientProvider, { client: queryClient }, createElement(SelectionBar)),
+        ),
+      )
+    select(ISSUE_1, PR_3, pr4)
+    await rerender()
+    searchReturns(NINE)
+    expect(host.textContent).not.toContain('will be skipped')
+    await pick('Parent', 'Blocker nine', 'Blocker')
+    // pr5 is not selected, so it is not counted.
+    expect(host.textContent).toContain('2 pull requests in the selection will be skipped')
+    await apply()
+    expect(written().map((w) => w.variables)).toEqual([{ parent: 'N_9', child: 'C_R_1_1' }])
+    select(ISSUE_1, PR_3)
+    await rerender()
+    await pick('Parent', 'Blocker nine', 'Blocker')
+    expect(host.textContent).toContain('1 pull request in the selection will be skipped')
+  })
+
+  it('does not warn when the selection holds issues only', async () => {
+    searchReturns(NINE)
+    await pick('Parent', 'Blocker nine', 'Blocker')
+    expect(host.textContent).not.toContain('will be skipped')
+  })
+})
+
+describe('rename', () => {
+  const open = async (...items: ReturnType<typeof item>[]) => {
+    select(...items)
+    await act(async () => palette.set({ kind: 'rename' }))
+  }
+  const inputs = () => [...host.querySelectorAll<HTMLInputElement>('.rgp-rename-body input')]
+  const tab = (name: string) => click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name)!)
+  const preview = () => [...host.querySelectorAll('.rgp-rename-new')].map((n) => n.textContent)
+
+  it('queues one title write per changed row, by content type, as one run named Rename', async () => {
+    const other = { ...item(7), title: 'Unrelated seven' }
+    project.items = [ISSUE_1, PR_3, other]
+    await open(ISSUE_1, PR_3, other)
+    await setValue(inputs()[0], 'Example')
+    await setValue(inputs()[1], 'Sample')
+    await click(buttons('Rename')[0])
+    expect(enqueue.mock.calls[0]).toEqual([
+      [
+        { query: UPDATE_ISSUE_TITLE, variables: { id: 'C_R_1_1', title: 'Sample task 1' }, label: 'Example task 1' },
+        { query: UPDATE_PR_TITLE, variables: { id: 'C_R_1_3', title: 'Sample task 3' }, label: 'Example task 3' },
+      ],
+      { title: 'Rename', verb: 'Renaming' },
+    ])
+  })
+
+  it('reads the find text as a regular expression, so $1 reuses a capture group', async () => {
+    await open(ISSUE_1, ISSUE_2)
+    await setValue(inputs()[0], 'task (\\d+)')
+    await setValue(inputs()[1], 'T-$1')
+    expect(preview()).toEqual(['Example task 1', 'Example task 2'])
+    await click(host.querySelector('.rgp-rename-checks input')!)
+    expect(preview()).toEqual(['Example T-1', 'Example T-2'])
+  })
+
+  it('expands the tokens {n}, {title}, {number} and {date} for each row', async () => {
+    await open(ISSUE_1, ISSUE_2)
+    await tab('Template')
+    await setValue(inputs()[0], '[{n}] {title} #{number} {date}')
+    expect(preview()).toEqual([
+      expect.stringMatching(/^\[1\] Example task 1 #1 \d{4}-\d{2}-\d{2}$/),
+      expect.stringMatching(/^\[2\] Example task 2 #2 \d{4}-\d{2}-\d{2}$/),
+    ])
+  })
+
+  it('inserts each of the four token buttons at the caret, not at the end', async () => {
+    // Numbers that differ from the row positions, so {n} and {number} read differently.
+    const first = item(41)
+    const second = item(42)
+    project.items = [first, second]
+    await open(first, second)
+    await tab('Template')
+    const template = () => inputs()[0]
+    const frame = () => act(async () => void (await new Promise((r) => requestAnimationFrame(r))))
+    await setValue(template(), 'ab')
+    template().setSelectionRange(1, 1)
+    expect([...host.querySelectorAll('.rgp-rename-token')].map((b) => b.textContent)).toEqual([
+      '{n}',
+      '{title}',
+      '{number}',
+      '{date}',
+    ])
+    let expected = 'a'
+    for (const token of ['{n}', '{title}', '{number}', '{date}']) {
+      await click(buttons(token)[0])
+      expected += token
+      expect(template().value).toBe(`${expected}b`)
+      expect(document.activeElement).toBe(template())
+      await frame()
+    }
+    expect(preview()).toEqual([
+      expect.stringMatching(/^a1Example task 4141\d{4}-\d{2}-\d{2}b$/),
+      expect.stringMatching(/^a2Example task 4242\d{4}-\d{2}-\d{2}b$/),
+    ])
+  })
+})
+
+describe('reorder', () => {
+  it('searches every item outside the selection and says how many will move within how many', async () => {
+    select(ISSUE_1)
+    await act(async () => palette.set({ kind: 'target', action: 'before' }))
+    expect(optionText()).toEqual(['Example task 2', 'Example task 3'])
+    expect(host.textContent).toContain('1 item will move within 3 total')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'task 3')
+    expect(optionText()).toEqual(['Example task 3'])
+    await click(optionOf('Example task 3'))
+    expect(written()).toEqual([
+      { query: UPDATE_ITEM_POSITION, variables: { project: 'PVT_1', item: 'PVTI_R_1_1', after: 'PVTI_R_1_2' }, label: 'Example task 1' },
+    ])
   })
 })
 
