@@ -1115,3 +1115,22 @@ label.rgp-palette-field {
 .rgp-ci-value {
   color: var(--fgColor-muted);
 }
+
+/* Export CSV's read-and-save step. Reuses the shared .rgp-step-* classes;
+   Primer's own Spinner is the only motion. */
+.rgp-palette-export { --rgp-palette-w: 380px; }
+
+.rgp-export {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.rgp-export-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The shell's own foot bar spans the panel edge to edge. */
+.rgp-export .rgp-palette-foot { margin: 0 -12px -10px; }

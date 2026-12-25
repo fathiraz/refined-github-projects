@@ -50,7 +50,7 @@ export function SelectionBar() {
   const [recent, setRecent] = useState<readonly string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = () => inputRef.current?.focus()
-  const { projectId, fields, items: allItems } = useProjectFields()
+  const { projectId, fields, fieldsTruncated, items: allItems } = useProjectFields()
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
   // at zero selection, and chordFor already returns null for chords that need
@@ -203,6 +203,7 @@ export function SelectionBar() {
           query={query}
           setQuery={setQuery}
           fields={fields}
+          fieldsTruncated={fieldsTruncated}
           items={items}
           projectId={projectId}
           selected={selected}

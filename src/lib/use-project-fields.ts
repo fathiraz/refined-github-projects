@@ -6,6 +6,8 @@ export interface ProjectFields {
   projectId: string | undefined
   /** The network result once it has landed, else empty. */
   fields: ProjectField[]
+  /** The project has more fields than were read; Export refuses on it. */
+  fieldsTruncated: boolean
   items: ProjectItem[]
 }
 
@@ -24,6 +26,7 @@ export function useProjectFields(): ProjectFields {
   return {
     projectId: data?.projectId,
     fields: data?.fields ?? [],
+    fieldsTruncated: data?.fieldsTruncated ?? false,
     items: data?.items ?? [],
   }
 }

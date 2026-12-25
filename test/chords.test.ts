@@ -96,4 +96,13 @@ describe('chordFor', () => {
     expect(chordFor(ev({ key: 'r' }), 0)).toBeNull()
     expect(chordFor(ev({ key: 'k', metaKey: true }), 0)).toEqual({ kind: 'root' })
   })
+
+  it('opens export from cmd-shift-V with a selection, and never from inside a text field', () => {
+    expect(chordFor(ev({ key: 'V', metaKey: true, shiftKey: true }), 2)).toEqual({ kind: 'export' })
+    expect(chordFor(ev({ key: 'v', ctrlKey: true, shiftKey: true }), 1)).toEqual({ kind: 'export' })
+    expect(chordFor(ev({ key: 'V', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    // In a text field it is "paste and match style".
+    expect(chordFor(ev({ key: 'V', metaKey: true, shiftKey: true, inInput: true }), 2)).toBeNull()
+    expect(chordFor(ev({ key: 'v', metaKey: true }), 2)).toBeNull()
+  })
 })

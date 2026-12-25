@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ITEM_VALUES, fetchItemValues, fetchProject } from '@/lib/github'
+import { request } from '@/lib/query-client'
+
+vi.mock('@/lib/query-client', () => ({ request: vi.fn() }))
+
+const idField = (id: string) => ({ field: { id } })
+const node = (n: number, over: Record<string, unknown> = {}) => ({
+  __typename: 'ProjectV2Item',
+  id: `PVTI_${n}`,
+  content: {
+    __typename: 'Issue',
+    title: `Example task ${n}`,
+    repository: { nameWithOwner: 'example-org/example-repo' },
+    assignees: { pageInfo: { hasNextPage: false }, nodes: [{ login: 'octocat' }] },
+    labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: 'bug' }, { name: 'p1' }] },
+  },
+  fieldValues: { pageInfo: { hasNextPage: false }, nodes: [] },
+  ...over,
+})
+const response = (...nodes: unknown[]) => ({ nodes })
+const ids = (count: number) => Array.from({ length: count }, (_, i) => `PVTI_${i + 1}`)
+
+beforeEach(() => {
+  vi.mocked(request).mockReset()
+})
+
+describe('the item values query', () => {
+  it('asks for a hundred ids, fifty field values, and every connection page flag', () => {
+    expect(ITEM_VALUES).toContain('nodes(ids: $ids)')
+    expect(ITEM_VALUES).toContain('fieldValues(first: 50)')
+    expect(ITEM_VALUES).toContain('... on Assignable')
+    expect(ITEM_VALUES).toContain('... on Labelable')
+    const connections = ITEM_VALUES.match(/\w+\(first: \d+\)/g) ?? []
+    const pageFlags = ITEM_VALUES.match(/pageInfo \{ hasNextPage \}/g) ?? []
+    expect(pageFlags.length).toBe(connections.length)
+  })
+})
+
+describe('fetchItemValues', () => {
+  it('reads the title, repository, assignees, labels and typed field values', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(
+        node(1, {
+          fieldValues: {
+            pageInfo: { hasNextPage: false },
+            nodes: [
+              { __typename: 'ProjectV2ItemFieldTextValue', text: 'hello', ...idField('F_text') },
+              { __typename: 'ProjectV2ItemFieldNumberValue', number: -5, ...idField('F_num') },
+              {
+                __typename: 'ProjectV2ItemFieldDateValue',
+                date: '2026-01-05',
+                ...idField('F_date'),
+              },
+              {
+                __typename: 'ProjectV2ItemFieldSingleSelectValue',
+                name: 'Todo',
+                ...idField('F_sel'),
+              },
+              {
+                __typename: 'ProjectV2ItemFieldIterationValue',
+                title: 'Sprint 3',
+                ...idField('F_it'),
+              },
+              {
+                __typename: 'ProjectV2ItemFieldMilestoneValue',
+                milestone: { title: 'v2' },
+                ...idField('F_ms'),
+              },
+              {
+                __typename: 'ProjectV2ItemFieldPullRequestValue',
+                pullRequests: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [{ number: 12 }, { number: 15 }],
+                },
+                ...idField('F_pr'),
+              },
+              {
+                __typename: 'ProjectV2ItemFieldReviewerValue',
+                reviewers: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [{ login: 'hubot' }, { name: 'example-team' }],
+                },
+                ...idField('F_rev'),
+              },
+              {
+                __typename: 'ProjectV2ItemFieldUserValue',
+                users: { pageInfo: { hasNextPage: false }, nodes: [{ login: 'octocat' }] },
+                ...idField('F_user'),
+              },
+            ],
+          },
+        }),
+      ) as never,
+    )
+    const [item] = await fetchItemValues(['PVTI_1'])
+    expect(item).toEqual({
+      id: 'PVTI_1',
+      title: 'Example task 1',
+      repository: 'example-org/example-repo',
+      assignees: ['octocat'],
+      labels: ['bug', 'p1'],
+      values: {
+        F_text: 'hello',
+        F_num: -5,
+        F_date: '2026-01-05',
+        F_sel: 'Todo',
+        F_it: 'Sprint 3',
+        F_ms: 'v2',
+        F_pr: '#12, #15',
+        F_rev: 'hubot, example-team',
+        F_user: 'octocat',
+      },
+    })
+    expect(typeof item.values.F_num).toBe('number')
+  })
+
+  it('leaves out a value type it does not know, so its field reads as empty', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(
+        node(1, {
+          fieldValues: {
+            pageInfo: { hasNextPage: false },
+            nodes: [{ __typename: 'ProjectV2ItemFieldFutureValue' }, {}],
+          },
+        }),
+      ) as never,
+    )
+    expect((await fetchItemValues(['PVTI_1']))[0].values).toEqual({})
+  })
+
+  it('sends a hundred ids per request, one request after another, and keeps the order', async () => {
+    let inFlight = 0
+    let overlap = false
+    vi.mocked(request).mockImplementation((async (_q: string, vars: { ids: string[] }) => {
+      inFlight++
+      overlap ||= inFlight > 1
+      await Promise.resolve()
+      inFlight--
+      return response(...vars.ids.map((id) => node(Number(id.slice(5))))) as never
+    }) as never)
+    const rows = await fetchItemValues(ids(250))
+    const sizes = vi.mocked(request).mock.calls.map((c) => (c[1] as { ids: string[] }).ids.length)
+    expect(sizes).toEqual([100, 100, 50])
+    expect(overlap).toBe(false)
+    expect(rows.map((r) => r.id)).toEqual(ids(250))
+    expect(vi.mocked(request).mock.calls[0][0]).toBe(ITEM_VALUES)
+  })
+
+  it('refuses a null node, so an item that vanished never becomes a short file', async () => {
+    vi.mocked(request).mockResolvedValueOnce(response(node(1), null) as never)
+    await expect(fetchItemValues(['PVTI_1', 'PVTI_2'])).rejects.toThrow(/PVTI_2/)
+  })
+
+  it('refuses a node that is not the item that was asked for', async () => {
+    vi.mocked(request).mockResolvedValueOnce(response({ __typename: 'Issue', id: 'I_1' }) as never)
+    await expect(fetchItemValues(['PVTI_1'])).rejects.toThrow(/PVTI_1/)
+  })
+
+  it('refuses when any connection reports another page', async () => {
+    const more = { pageInfo: { hasNextPage: true }, nodes: [] }
+    const cases = [
+      node(1, { fieldValues: more }),
+      node(1, { content: { ...node(1).content, assignees: { ...more, nodes: [] } } }),
+      node(1, { content: { ...node(1).content, labels: { ...more, nodes: [] } } }),
+      node(1, {
+        fieldValues: {
+          pageInfo: { hasNextPage: false },
+          nodes: [
+            {
+              __typename: 'ProjectV2ItemFieldUserValue',
+              users: { ...more, nodes: [] },
+              ...idField('F'),
+            },
+          ],
+        },
+      }),
+    ]
+    for (const bad of cases) {
+      vi.mocked(request).mockResolvedValueOnce(response(bad) as never)
+      await expect(fetchItemValues(['PVTI_1'])).rejects.toThrow(/more than/i)
+    }
+  })
+
+  it('returns nothing at all when a later chunk fails', async () => {
+    vi.mocked(request)
+      .mockResolvedValueOnce(response(...ids(100).map((_, i) => node(i + 1))) as never)
+      .mockRejectedValueOnce(new Error('boom'))
+    await expect(fetchItemValues(ids(150))).rejects.toThrow('boom')
+  })
+
+  it('reads nothing for no ids', async () => {
+    expect(await fetchItemValues([])).toEqual([])
+    expect(request).not.toHaveBeenCalled()
+  })
+})
+
+describe('fetchProject fieldsTruncated', () => {
+  const project = (fields: Record<string, unknown>) => ({
+    user: {
+      projectV2: {
+        id: 'P1',
+        fields: { nodes: [], ...fields },
+        items: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+      },
+    },
+  })
+
+  it('is true when the project has more fields than one page holds', async () => {
+    vi.mocked(request).mockResolvedValueOnce(project({ pageInfo: { hasNextPage: true } }) as never)
+    expect((await fetchProject('me', 1, false)).fieldsTruncated).toBe(true)
+  })
+
+  it('is false when the page says it is the last, and when the page flag is absent', async () => {
+    vi.mocked(request).mockResolvedValueOnce(project({ pageInfo: { hasNextPage: false } }) as never)
+    expect((await fetchProject('me', 1, false)).fieldsTruncated).toBe(false)
+    vi.mocked(request).mockResolvedValueOnce(project({}) as never)
+    expect((await fetchProject('me', 1, false)).fieldsTruncated).toBe(false)
+  })
+})
