@@ -6,7 +6,7 @@ export function isTypingTarget(el: EventTarget | null): boolean {
   return (
     el.isContentEditable ||
     ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
-    el.closest('[role="textbox"], [role="combobox"], [role="searchbox"]') !== null
+    el.closest('[role~="textbox"], [role~="combobox"], [role~="searchbox"]') !== null
   )
 }
 

@@ -145,17 +145,34 @@ describe('the chord handler', () => {
   })
 
   it('treats a select and an ARIA combobox as text fields, so a bare R opens nothing there', () => {
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>',
-    )
-    for (const id of ['sel', 'inner']) {
-      const e = chord('r', document.getElementById(id)!, {})
-      expect(e.defaultPrevented).toBe(false)
+    const fixture = document.createElement('div')
+    fixture.id = 'chord-fixture'
+    fixture.innerHTML = '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>'
+    document.body.append(fixture)
+    try {
+      for (const id of ['sel', 'inner']) {
+        const e = chord('r', document.getElementById(id)!, {})
+        expect(e.defaultPrevented).toBe(false)
+      }
+      expect(palette.snapshot()).toBeNull()
+    } finally {
+      fixture.remove()
     }
+    expect(document.getElementById('chord-fixture')).toBeNull()
+    expect(input()).not.toBeNull()
+  })
+
+  it('does not reopen the palette on a bare E typed into the bar input', () => {
+    const e = chord('e', input(), {})
+    expect(e.defaultPrevented).toBe(false)
     expect(palette.snapshot()).toBeNull()
-    document.getElementById('sel')!.remove()
-    document.querySelector('[role="combobox"]')!.remove()
+  })
+
+  it('does nothing on cmd-shift-B at zero selection', async () => {
+    await act(async () => selection.clear())
+    const e = chord('B', document.body, { metaKey: true, shiftKey: true })
+    expect(e.defaultPrevented).toBe(false)
+    expect(palette.snapshot()).toBeNull()
   })
 })
 
