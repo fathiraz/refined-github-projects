@@ -383,3 +383,32 @@ describe('AssignBody: Apply', () => {
     expect(props.goTo).toHaveBeenCalledWith({ kind: 'root' })
   })
 })
+
+describe('AssignBody: the states that are not a plain list', () => {
+  it('says no repository instead of spinning when no selected item is loaded', async () => {
+    await show(propsFor([], keys(items(2))))
+    expect(host.textContent).toContain('No repository in this selection.')
+    expect(host.textContent).toContain('2 selected items not loaded yet; they are skipped.')
+    expect(host.textContent).not.toContain('Loading people')
+    expect(host.querySelector('input[aria-label="Filter assignees"]')).toBeNull()
+    expect(fetchOptions).not.toHaveBeenCalled()
+    expect(applyButton().disabled).toBe(true)
+  })
+
+  it('keeps the picked people and their counts on screen when a later search fails', async () => {
+    const all = items(3)
+    await show(propsFor(all, keys(all)))
+    await pick('ada')
+    fetchOptions.mockRejectedValue(new Error('boom'))
+    const box = host.querySelector('input[type=text], input:not([type])') as HTMLInputElement
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'zz')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await tick()
+    expect(host.textContent).toContain("Could not load the repository's people.")
+    expect(rowNames()).toEqual(['ada'])
+    expect(countOf('ada')).toBe('3 items')
+    expect(applyButton().disabled).toBe(false)
+  })
+})

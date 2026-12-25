@@ -107,34 +107,39 @@ export function AssignBody(props: PaletteProps): ReactNode {
         </p>
       )
     }
-    if (people.isError) {
-      return (
-        <Flash variant="danger" role="alert">
-          Could not load the repository's people.
-        </Flash>
-      )
-    }
+    const failed = people.isError ? (
+      <Flash variant="danger" role="alert">
+        Could not load the repository's people.
+      </Flash>
+    ) : null
     if (rows.length === 0)
       return (
-        <p className="rgp-step-note">
-          No people match in {owner}/{name}.
-        </p>
+        failed ?? (
+          <p className="rgp-step-note">
+            No people match in {owner}/{name}.
+          </p>
+        )
       )
     return (
-      <div className="rgp-assign-list" role="group" aria-label="Assignees">
-        {rows.map((o) => {
-          const isPicked = picked.some((p) => p.id === o.id)
-          const count = plan.get(o.id)?.length ?? 0
-          return (
-            <label key={o.id} className="rgp-assign-row">
-              <Checkbox checked={isPicked} onChange={() => toggle(o)} />
-              {o.avatarUrl ? <Avatar src={o.avatarUrl} size={20} alt="" /> : null}
-              <span className="rgp-assign-name">{o.name}</span>
-              {isPicked ? <span className="rgp-assign-count">{plural(count, 'item')}</span> : null}
-            </label>
-          )
-        })}
-      </div>
+      <>
+        {failed}
+        <div className="rgp-assign-list" role="group" aria-label="Assignees">
+          {rows.map((o) => {
+            const isPicked = picked.some((p) => p.id === o.id)
+            const count = plan.get(o.id)?.length ?? 0
+            return (
+              <label key={o.id} className="rgp-assign-row">
+                <Checkbox checked={isPicked} onChange={() => toggle(o)} />
+                {o.avatarUrl ? <Avatar src={o.avatarUrl} size={20} alt="" /> : null}
+                <span className="rgp-assign-name">{o.name}</span>
+                {isPicked ? (
+                  <span className="rgp-assign-count">{plural(count, 'item')}</span>
+                ) : null}
+              </label>
+            )
+          })}
+        </div>
+      </>
     )
   }
 
@@ -166,7 +171,9 @@ export function AssignBody(props: PaletteProps): ReactNode {
           skipped.
         </p>
       ) : null}
-      {repos.length > 1 ? (
+      {repos.length === 0 ? (
+        <Flash variant="warning">No repository in this selection.</Flash>
+      ) : repos.length > 1 ? (
         <RepoScopeWarning name="Assignees" repos={repos.length} />
       ) : (
         <>
