@@ -33,6 +33,8 @@ function valueOf(field: ProjectField, row: ItemValues): string | number {
       return row.closed
     case 'PARENT_ISSUE':
       return row.parent
+    case 'ISSUE_TYPE':
+      return row.issueType
     case 'SUB_ISSUES_PROGRESS':
       return row.subIssues
     default:

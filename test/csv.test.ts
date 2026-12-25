@@ -19,6 +19,7 @@ const row = (over: Partial<ItemValues> = {}): ItemValues => ({
   closed: '',
   parent: '',
   subIssues: '',
+  issueType: '',
   values: {},
   ...over,
 })
@@ -51,6 +52,9 @@ describe('toCsv', () => {
       '"Title","Assignees","Labels","Repository","Status","Parent issue"',
       '"Example task","octocat, hubot","bug, p1","example-org/example-repo","Todo",""',
     ])
+    // A line break inside a text value does not break the row: a run becomes one space.
+    const wrapped = toCsv([TITLE], [row({ title: 'first\r\n\nsecond' })])
+    expect(wrapped).toBe('"Title"\r\n"first second"')
   })
 
   it('fills the built-in date, parent and sub-issue columns from the content', () => {
@@ -60,6 +64,7 @@ describe('toCsv', () => {
       field('F_x', 'Closed', 'CLOSED'),
       field('F_p', 'Parent issue', 'PARENT_ISSUE'),
       field('F_s', 'Sub-issues progress', 'SUB_ISSUES_PROGRESS'),
+      field('F_t', 'Type', 'ISSUE_TYPE'),
     ]
     const csv = toCsv(fields, [
       row({
@@ -67,10 +72,11 @@ describe('toCsv', () => {
         updated: '2026-02-06T10:30:00Z',
         parent: 'Example epic',
         subIssues: '1 / 4',
+        issueType: 'Bug',
       }),
     ])
     expect(csv.split('\r\n')[1]).toBe(
-      '"2026-01-05T09:00:00Z","2026-02-06T10:30:00Z","","Example epic","1 / 4"',
+      '"2026-01-05T09:00:00Z","2026-02-06T10:30:00Z","","Example epic","1 / 4","Bug"',
     )
   })
 
@@ -101,6 +107,9 @@ describe('toCsv', () => {
     expect(cell('say "hi"')).toBe('"say ""hi"""')
     expect(cell('a,b')).toBe('"a,b"')
     expect(cell('')).toBe('""')
+    // Rows are joined with CRLF and the last one has no trailing CRLF.
+    const csv = toCsv([NOTE], [row({ values: { F_note: 'a' } }), row({ values: { F_note: 'b' } })])
+    expect(csv).toBe('"Note"\r\n"a"\r\n"b"')
   })
 
   it('flattens each run of line breaks to one space after the guard, and never trims', () => {
@@ -147,8 +156,9 @@ describe('downloadCsv', () => {
   }
 
   it('names the file by the UTC date of now', () => {
-    const { name } = run(new Date('2026-12-25T23:30:00Z'))
+    const { name, blob } = run(new Date('2026-12-25T23:30:00Z'))
     expect(name()).toBe('github-projects-2026-12-25.csv')
+    expect(blob().type).toBe('text/csv;charset=utf-8')
   })
 
   it('puts the link on the page for the click, as Firefox needs, and takes it off after', () => {

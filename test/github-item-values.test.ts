@@ -105,6 +105,96 @@ describe('the built-in fields read from the content', () => {
   })
 })
 
+const fieldValues = (...nodes: unknown[]) =>
+  node(1, { fieldValues: { pageInfo: { hasNextPage: false }, nodes } })
+
+describe('the value types GitHub added', () => {
+  it('reads a multi-select as its option names', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(
+        fieldValues({
+          __typename: 'ProjectV2ItemFieldMultiSelectValue',
+          options: [{ name: 'A' }, { name: 'B' }],
+          ...idField('F_multi'),
+        }),
+      ) as never,
+    )
+    expect((await fetchItemValues(['PVTI_1']))[0].values).toEqual({ F_multi: 'A, B' })
+  })
+
+  it('reads the issue type name, and nothing for a pull request or an untyped issue', async () => {
+    vi.mocked(request)
+      .mockResolvedValueOnce(response(content({ issueType: { name: 'Bug' } })) as never)
+      .mockResolvedValueOnce(response(content({ issueType: null })) as never)
+      .mockResolvedValueOnce(response(content({ __typename: 'PullRequest' })) as never)
+    expect((await fetchItemValues(['PVTI_1']))[0].issueType).toBe('Bug')
+    expect((await fetchItemValues(['PVTI_1']))[0].issueType).toBe('')
+    expect((await fetchItemValues(['PVTI_1']))[0].issueType).toBe('')
+  })
+
+  it('reads each of the five issue field members, and keeps a number a number', async () => {
+    const issueField = (id: string, issueFieldValue: unknown) => ({
+      __typename: 'ProjectV2ItemIssueFieldValue',
+      issueFieldValue,
+      ...idField(id),
+    })
+    vi.mocked(request).mockResolvedValueOnce(
+      response(
+        fieldValues(
+          issueField('F_text', { __typename: 'IssueFieldTextValue', textValue: 'hello' }),
+          issueField('F_date', { __typename: 'IssueFieldDateValue', dateValue: '2026-01-05' }),
+          issueField('F_num', { __typename: 'IssueFieldNumberValue', numberValue: -5 }),
+          issueField('F_one', { __typename: 'IssueFieldSingleSelectValue', name: 'High' }),
+          issueField('F_many', { __typename: 'IssueFieldMultiSelectValue', multiValue: 'x, y' }),
+          issueField('F_none', { __typename: 'IssueFieldMultiSelectValue', multiValue: null }),
+          issueField('F_unset', null),
+        ),
+      ) as never,
+    )
+    const { values } = (await fetchItemValues(['PVTI_1']))[0]
+    expect(values).toEqual({
+      F_text: 'hello',
+      F_date: '2026-01-05',
+      F_num: -5,
+      F_one: 'High',
+      F_many: 'x, y',
+    })
+    expect(typeof values.F_num).toBe('number')
+  })
+
+  it('reads an enterprise team reviewer by its name', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(
+        fieldValues({
+          __typename: 'ProjectV2ItemFieldReviewerValue',
+          reviewers: {
+            pageInfo: { hasNextPage: false },
+            nodes: [{ login: 'hubot' }, { name: 'example-enterprise-team' }],
+          },
+          ...idField('F_rev'),
+        }),
+      ) as never,
+    )
+    expect((await fetchItemValues(['PVTI_1']))[0].values.F_rev).toBe(
+      'hubot, example-enterprise-team',
+    )
+  })
+
+  it('asks for every one of those, with the issue field values aliased so they can merge', () => {
+    expect(ITEM_VALUES).toContain('... on ProjectV2ItemFieldMultiSelectValue')
+    expect(ITEM_VALUES).toContain('issueType { name }')
+    expect(ITEM_VALUES).toContain('... on EnterpriseTeam { name }')
+    expect(ITEM_VALUES).toContain('... on ProjectV2ItemIssueFieldValue')
+    // IssueField*Value.value is a String!, a Float! and a nullable String; un-aliased they
+    // cannot share a selection set and GitHub would reject the whole query.
+    const start = ITEM_VALUES.indexOf('issueFieldValue {')
+    const block = ITEM_VALUES.slice(start, ITEM_VALUES.indexOf('}\n          }', start))
+    const values = [...block.matchAll(/\bvalue\b/g)]
+    expect(values.length).toBeGreaterThan(0)
+    for (const m of values) expect(block.slice(m.index! - 2, m.index!)).toBe(': ')
+  })
+})
+
 describe('the reviewer fragment', () => {
   it('covers every member of the requested-reviewer union, bots included', () => {
     const reviewers = ITEM_VALUES.slice(ITEM_VALUES.indexOf('reviewers(first'))
@@ -177,6 +267,7 @@ describe('fetchItemValues', () => {
       closed: '',
       parent: '',
       subIssues: '',
+      issueType: '',
       values: {
         F_text: 'hello',
         F_num: -5,

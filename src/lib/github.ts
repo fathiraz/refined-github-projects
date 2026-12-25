@@ -48,6 +48,7 @@ export const ITEM_VALUES = `
           __typename
           ... on Issue {
             title createdAt updatedAt closedAt
+            issueType { name }
             parent { title }
             subIssuesSummary { total completed }
             repository { nameWithOwner }
@@ -95,11 +96,26 @@ export const ITEM_VALUES = `
                 nodes {
                   ... on User { login }
                   ... on Team { name }
+                  ... on EnterpriseTeam { name }
                   ... on Mannequin { login }
                   ... on Bot { login }
                 }
               }
               field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemFieldMultiSelectValue {
+              options { name } field { ... on ProjectV2FieldCommon { id } }
+            }
+            ... on ProjectV2ItemIssueFieldValue {
+              field { ... on ProjectV2FieldCommon { id } }
+              issueFieldValue {
+                __typename
+                ... on IssueFieldTextValue { textValue: value }
+                ... on IssueFieldDateValue { dateValue: value }
+                ... on IssueFieldNumberValue { numberValue: value }
+                ... on IssueFieldSingleSelectValue { name }
+                ... on IssueFieldMultiSelectValue { multiValue: value }
+              }
             }
           }
         }
@@ -517,6 +533,7 @@ export interface ItemValues {
   updated: string
   closed: string
   parent: string
+  issueType: string
   /** `completed / total`, or `''` for a pull request and an issue with no sub-issues. */
   subIssues: string
   values: Record<string, string | number>
@@ -535,6 +552,15 @@ interface RawItemValue {
   milestone?: { title: string } | null
   pullRequests?: Connection<{ number: number }>
   reviewers?: Connection<{ login?: string; name?: string }>
+  options?: { name: string }[]
+  issueFieldValue?: {
+    __typename?: string
+    textValue?: string
+    dateValue?: string
+    numberValue?: number
+    name?: string
+    multiValue?: string | null
+  } | null
 }
 
 interface RawValuesNode {
@@ -545,6 +571,7 @@ interface RawValuesNode {
     createdAt?: string | null
     updatedAt?: string | null
     closedAt?: string | null
+    issueType?: { name: string } | null
     parent?: { title: string } | null
     subIssuesSummary?: { total: number; completed: number } | null
     repository?: { nameWithOwner: string }
@@ -586,6 +613,29 @@ function cellOf(v: RawItemValue, id: string): string | number | undefined {
       return whole(v.reviewers, 'reviewers', id)
         .map((r) => r.login ?? r.name ?? '')
         .join(', ')
+    case 'ProjectV2ItemFieldMultiSelectValue':
+      return v.options?.map((o) => o.name).join(', ')
+    case 'ProjectV2ItemIssueFieldValue':
+      return issueFieldCell(v.issueFieldValue)
+    // TRACKS and TRACKED_BY are GitHub's retired tasklists and have no value type: empty cells.
+    default:
+      return undefined
+  }
+}
+
+/** The five members of `ProjectV2IssueFieldValues`, read through the aliases the query gave them. */
+function issueFieldCell(v: RawItemValue['issueFieldValue']): string | number | undefined {
+  switch (v?.__typename) {
+    case 'IssueFieldTextValue':
+      return v.textValue
+    case 'IssueFieldDateValue':
+      return v.dateValue
+    case 'IssueFieldNumberValue':
+      return v.numberValue
+    case 'IssueFieldSingleSelectValue':
+      return v.name
+    case 'IssueFieldMultiSelectValue':
+      return v.multiValue ?? undefined
     default:
       return undefined
   }
@@ -620,6 +670,7 @@ export async function fetchItemValues(ids: string[]): Promise<ItemValues[]> {
         updated: node.content.updatedAt ?? '',
         closed: node.content.closedAt ?? '',
         parent: node.content.parent?.title ?? '',
+        issueType: node.content.issueType?.name ?? '',
         subIssues: subIssues(node.content.subIssuesSummary),
         values,
       })

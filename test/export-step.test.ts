@@ -53,6 +53,7 @@ const values = (n: number): ItemValues => ({
   closed: '',
   parent: '',
   subIssues: '',
+  issueType: '',
   values: {},
 })
 
