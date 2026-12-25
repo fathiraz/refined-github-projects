@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, FormControl, Spinner, TextInput } from '@primer/react'
+import { Button, Checkbox, Dialog, Flash, FormControl, Spinner, TextInput } from '@primer/react'
 import { CheckIcon } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -32,11 +32,12 @@ function rowsFor(d: ItemDetails): Row[] {
 
 /** Mockup 1e's summary line — recomputed from the live toggles, not just the
  *  defaults, so unchecking a box updates it immediately. */
-function summary(rows: Row[], choices: DuplicateChoices): string {
-  const on = rows.filter((r) => choices[r.key]).length
-  if (on === rows.length) return 'Everything except parent'
+function summary(rows: Row[], choices: DuplicateChoices, hasParent: boolean): string {
+  const total = rows.length + (hasParent ? 1 : 0)
+  const on = rows.filter((r) => choices[r.key]).length + (hasParent && choices.parent ? 1 : 0)
+  if (on === total) return 'Everything'
   if (on === 0) return 'Nothing'
-  return `${on} of ${plural(rows.length, 'section')}`
+  return `${on} of ${plural(total, 'section')}`
 }
 
 export interface DuplicateDialogProps {
@@ -59,7 +60,7 @@ const RETURN_FOCUS = { current: document.body }
  *  `onClose` is wired to Esc and the header's ✕ alike, and only ever drops
  *  the dialog — the selection behind it survives (Q1). */
 export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogProps): ReactNode {
-  const { data, isPending } = useQuery({
+  const { data, isPending, isLoadingError, error } = useQuery({
     queryKey: ['itemDetails', item?.itemId ?? null],
     queryFn: () => fetchItemDetails(item!.itemId),
     enabled: item !== undefined,
@@ -98,6 +99,26 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [onClose])
 
+  if (isLoadingError) {
+    return (
+      <Dialog
+        title="Deep duplicate"
+        subtitle="Something went wrong while loading the item."
+        width="xlarge"
+        height="auto"
+        onClose={onClose}
+        returnFocusRef={RETURN_FOCUS}
+      >
+        <Flash variant="danger" role="alert">{error.message || 'An error occurred.'}</Flash>
+        <div className="rgp-palette-foot">
+          <Button size="small" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </Dialog>
+    )
+  }
+
   if (!item || isPending || !data || !live) {
     return (
       <Dialog
@@ -131,11 +152,11 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
       setBusy(true)
       return
     }
-    selection.clear()
     if (more) {
       setChoices(defaultChoices(details))
       setBodyOverride(null)
     } else {
+      selection.clear()
       onClose()
     }
   }
@@ -143,7 +164,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   return (
     <Dialog
       title={`Duplicate #${data.number}`}
-      subtitle="Everything carries over by default — toggle off what you don't want."
+      subtitle="Everything except relationships carries over by default — toggle what you want."
       width="xlarge"
       height="auto"
       onClose={onClose}
@@ -159,7 +180,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
             onChange={(e) => setChoices({ ...live, title: e.target.value })}
           />
         </FormControl>
-        <div className="rgp-dup-summary">Carrying over — {summary(rows, live)}</div>
+        <div className="rgp-dup-summary">Carrying over — {summary(rows, live, data.parent !== null)}</div>
         <div className="rgp-dup-grid">
           {rows.map((r) => (
             <button

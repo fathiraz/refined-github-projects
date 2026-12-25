@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { defaultChoices, duplicateTasks } from '@/lib/duplicate-plan'
-import { ADD_TO_PROJECT, CREATE_ISSUE, UPDATE_ITEM_FIELD } from '@/lib/github'
+import {
+  ADD_BLOCKED_BY,
+  ADD_TO_PROJECT,
+  CREATE_ISSUE,
+  UPDATE_ISSUE_TYPE,
+  UPDATE_ITEM_FIELD,
+} from '@/lib/github'
 import type { ItemDetails } from '@/lib/item-details'
 
 const details: ItemDetails = {
@@ -36,13 +42,16 @@ const details: ItemDetails = {
 }
 
 describe('defaultChoices', () => {
-  it('carries everything over except the parent, per mockup 1e', () => {
+  it('carries everything over except the relationships, which start off', () => {
     const c = defaultChoices(details)
     expect(c.title).toBe('[EPIC] Bug fix production (copy)')
-    expect(c.parent).toBe(false)
-    expect([c.body, c.assignees, c.labels, c.issueType, c.fields, c.blockedBy, c.blocking]).toEqual([
-      true, true, true, true, true, true, true,
+    expect([c.body, c.assignees, c.labels, c.issueType, c.fields]).toEqual([
+      true, true, true, true, true,
     ])
+    expect([c.parent, c.blockedBy, c.blocking]).toEqual([false, false, false])
+    const queries = duplicateTasks(details, c, 'PVT_1').map((t) => t.query)
+    expect(queries).not.toContain(ADD_BLOCKED_BY)
+    expect(queries.some((q) => q.includes('addSubIssue'))).toBe(false)
   })
 })
 
@@ -95,5 +104,26 @@ describe('duplicateTasks', () => {
       parent: 'I_9',
       child: 'I_new',
     })
+  })
+
+  it('recreates Blocked by and Blocking on the copy in the source direction', () => {
+    const on = { ...defaultChoices(details), blockedBy: true, blocking: true }
+    const tasks = duplicateTasks(details, on, 'PVT_1')
+    tasks[0].onData?.({ createIssue: { issue: { id: 'I_new' } } })
+    const links = tasks.filter((t) => t.query === ADD_BLOCKED_BY)
+    expect(links.map((t) => (t.variables as () => unknown)())).toEqual([
+      { id: 'I_new', blocker: 'I_12' },
+      { id: 'I_13', blocker: 'I_new' },
+    ])
+  })
+
+  it('gives the copy the source issue type once it exists', () => {
+    const tasks = duplicateTasks(details, defaultChoices(details), 'PVT_1')
+    tasks[0].onData?.({ createIssue: { issue: { id: 'I_new' } } })
+    const type = tasks.find((t) => t.query === UPDATE_ISSUE_TYPE)!
+    expect((type.variables as () => unknown)()).toEqual({ id: 'I_new', type: 'IT_1' })
+    expect(tasks[0].variables).not.toHaveProperty('type')
+    const off = duplicateTasks(details, { ...defaultChoices(details), issueType: false }, 'PVT_1')
+    expect(off.some((t) => t.query === UPDATE_ISSUE_TYPE)).toBe(false)
   })
 })

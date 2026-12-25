@@ -2,6 +2,7 @@ import { Button, FormControl, Radio, RadioGroup } from '@primer/react'
 import {
   IssueClosedIcon,
   IssueReopenedIcon,
+  SkipIcon,
   LockIcon,
   PinIcon,
   PinSlashIcon,
@@ -23,16 +24,19 @@ import { type PaletteProps, PaletteRow } from '@/ui/palette'
 
 const SECTIONS: MarkRow['section'][] = ['Status', 'Visibility', 'Conversation']
 
-/** Same six mutations, six different queue cards — each verb narrates its own
+/** Same six mutations, seven different queue cards — each verb narrates its own
  *  run instead of falling back to the generic "Bulk update" wording. */
 const RUN_LABELS: Record<MarkVerb, QueueRun> = {
   close: { title: 'Close', verb: 'Closing' },
+  notPlanned: { title: 'Close as not planned', verb: 'Closing' },
   reopen: { title: 'Reopen', verb: 'Reopening' },
   pin: { title: 'Pin', verb: 'Pinning' },
   unpin: { title: 'Unpin', verb: 'Unpinning' },
   lock: { title: 'Lock', verb: 'Locking' },
   unlock: { title: 'Unlock', verb: 'Unlocking' },
 }
+
+const CLOSE_REASON = { close: 'COMPLETED', notPlanned: 'NOT_PLANNED' } as const
 
 /** Every row but Lock fires straight through here; Lock's own footer button
  *  calls this too, once a reason is picked. `contentId` — not `itemId` — is
@@ -43,7 +47,14 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   const started = enqueueWrites(
     picked.map((item) => ({
       query: verbQuery(verb),
-      variables: verb === 'lock' ? { id: item.contentId, reason } : { id: item.contentId },
+      variables: {
+        id: item.contentId,
+        ...(verb === 'close' || verb === 'notPlanned'
+          ? { reason: CLOSE_REASON[verb] }
+          : reason
+            ? { reason }
+            : {}),
+      },
       label: item.title,
     })),
     RUN_LABELS[verb],
@@ -60,6 +71,8 @@ function VerbIcon({ verb }: { verb: MarkVerb }) {
   switch (verb) {
     case 'close':
       return <IssueClosedIcon size={14} />
+    case 'notPlanned':
+      return <SkipIcon size={14} />
     case 'reopen':
       return <IssueReopenedIcon size={14} />
     case 'pin':
@@ -109,10 +122,12 @@ export function markBody(props: PaletteProps): ReactNode {
   )
 }
 
+const LOCK_CHOICES = [{ value: '', label: 'No reason' }, ...LOCK_REASONS] as const
+
 /** Lock: the one row that needs input before it fires — a reason, defaulted
- *  to the mockup's first entry so the footer button is never disabled. */
+ *  to "No reason" (what v1 always sent) so the footer button is never disabled. */
 export function LockBody(props: PaletteProps): ReactNode {
-  const [reason, setReason] = useState<LockReason>(LOCK_REASONS[0].value)
+  const [reason, setReason] = useState<LockReason | ''>('')
 
   return (
     <>
@@ -124,11 +139,15 @@ export function LockBody(props: PaletteProps): ReactNode {
         Other users can't add new comments until the conversation is unlocked.
       </p>
       <div className="rgp-palette-lock-reasons">
-        <RadioGroup name="lock-reason" onChange={(selected) => setReason(selected as LockReason)}>
+        <RadioGroup name="lock-reason">
           <RadioGroup.Label visuallyHidden>Lock reason</RadioGroup.Label>
-          {LOCK_REASONS.map((r) => (
+          {LOCK_CHOICES.map((r) => (
             <FormControl key={r.value}>
-              <Radio value={r.value} checked={reason === r.value} />
+              <Radio
+                value={r.value}
+                checked={reason === r.value}
+                onChange={() => setReason(r.value)}
+              />
               <FormControl.Label>{r.label}</FormControl.Label>
             </FormControl>
           ))}
@@ -138,7 +157,11 @@ export function LockBody(props: PaletteProps): ReactNode {
         <Button size="small" variant="invisible" onClick={() => props.goTo({ kind: 'mark' })}>
           Cancel
         </Button>
-        <Button size="small" variant="primary" onClick={() => fire(props, 'lock', reason)}>
+        <Button
+          size="small"
+          variant="primary"
+          onClick={() => fire(props, 'lock', reason || undefined)}
+        >
           Lock conversations
         </Button>
       </div>

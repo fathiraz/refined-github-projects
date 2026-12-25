@@ -148,3 +148,14 @@ describe('relationRows', () => {
     expect(row.more).toBe(7)
   })
 })
+
+test('refuses an item whose content is not an issue, instead of a TypeError on the repository', async () => {
+  // A pull request or a draft matches no `... on Issue` fragment, so its content is `{}`.
+  vi.mocked(request).mockResolvedValue({
+    node: { id: 'PVTI_2', content: {}, fieldValues: { nodes: [] } },
+  })
+
+  await expect(fetchItemDetails('PVTI_2')).rejects.toThrow(
+    'Item is not a supported type (must be a GitHub Issue)',
+  )
+})

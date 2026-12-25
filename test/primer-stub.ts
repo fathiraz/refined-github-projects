@@ -29,6 +29,15 @@ const TextInput = host('input')
 const Label = (props: Props) => host('span', { 'data-variant': props.variant })(props)
 const Avatar = (props: Props) => host('img', { 'data-size': props.size })(props)
 const Flash = (props: Props) => host('div', { 'data-variant': props.variant })(props)
+// A dialog keeps what a test reads: its title and its subtitle.
+const Dialog = ({ title, subtitle, children }: Props) =>
+  createElement(
+    'div',
+    { role: 'dialog' },
+    createElement('h2', { className: 'stub-dialog-title' }, title as ReactNode),
+    subtitle ? createElement('p', { className: 'stub-dialog-subtitle' }, subtitle as ReactNode) : null,
+    children,
+  )
 const FormControl = Object.assign(host('div'), {
   Label: host('label'),
   Caption: host('span'),
@@ -53,7 +62,7 @@ export const primerStub = {
   // The tooltip text rides on the wrapper so a test can read it.
   Tooltip: ({ children, text }: Props) => createElement('span', { 'data-tooltip': text }, children),
   Spinner: host('span'),
-  Dialog: host('div'),
+  Dialog,
   Flash,
   FormControl,
   BaseStyles: host('div'),

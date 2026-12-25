@@ -195,7 +195,9 @@ export const OWNER_REPOS = `
   }`
 
 export const CLOSE_ISSUE = `
-  mutation RgpCloseIssue($id: ID!) { closeIssue(input: { issueId: $id }) { issue { id } } }`
+  mutation RgpCloseIssue($id: ID!, $reason: IssueClosedStateReason) {
+    closeIssue(input: { issueId: $id, stateReason: $reason }) { issue { id } }
+  }`
 
 export const REOPEN_ISSUE = `
   mutation RgpReopenIssue($id: ID!) { reopenIssue(input: { issueId: $id }) { issue { id } } }`

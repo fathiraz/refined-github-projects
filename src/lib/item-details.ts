@@ -142,6 +142,8 @@ export async function fetchItemDetails(itemId: string): Promise<ItemDetails> {
   const node = res.node
   const c = node?.content
   if (!node || !c) throw new Error(`Item ${itemId} has no issue content`)
+  // A pull request or a draft matches no `... on Issue` fragment: its content is `{}`.
+  if (!c.id) throw new Error('Item is not a supported type (must be a GitHub Issue)')
   return {
     itemId: node.id,
     contentId: c.id,
