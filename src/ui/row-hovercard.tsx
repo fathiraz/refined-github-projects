@@ -1,17 +1,17 @@
-import { IssueClosedIcon, IssueOpenedIcon, PersonIcon } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
 import {
   type CSSProperties,
   type ReactNode,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
-import { Spinner } from '@primer/react'
+import { Avatar, Label, ProgressBar, Spinner } from '@primer/react'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
-import { fetchItemDetails } from '@/lib/item-details'
+import { fetchItemDetails, relationRows } from '@/lib/item-details'
 import { itemIdOf, itemKey } from '@/lib/project-table-dom'
 import { useProjectFields } from '@/lib/use-project-fields'
 
@@ -34,43 +34,67 @@ export function RowHovercard(): ReactNode {
   const cardRef = useRef<HTMLDivElement>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const clicked = useRef<HTMLElement | null>(null)
 
-  function open(el: HTMLElement, id: string) {
-    clearTimeout(closeTimer.current)
-    clearTimeout(openTimer.current)
-    openTimer.current = setTimeout(() => {
-      setAnchor(el)
-      setIssueKey(id)
-    }, OPEN_DELAY)
-  }
+  const dismiss = useCallback(() => {
+    setAnchor(null)
+    setIssueKey(null)
+    setPos(null)
+  }, [])
 
-  function close() {
-    clearTimeout(openTimer.current)
-    clearTimeout(closeTimer.current)
-    closeTimer.current = setTimeout(() => {
-      setAnchor(null)
-      setIssueKey(null)
-      setPos(null)
-    }, CLOSE_GRACE)
-  }
-
-  function cancelClose() {
-    clearTimeout(closeTimer.current)
-  }
-
+  // Everything runs off these document listeners, none off React's
+  // onPointerEnter/Leave: the checkbox is a React root of its own, and React
+  // ignores a pointerover whose relatedTarget it manages, so a direct move from
+  // the checkbox onto the card never reached the card's own handlers.
   useEffect(() => {
-    function slotFor(e: Event): HTMLElement | null {
-      return (e.target as HTMLElement).closest<HTMLElement>('.rgp-slot-gutter')
+    const slotFor = (el: EventTarget | null) =>
+      (el as HTMLElement | null)?.closest<HTMLElement>('.rgp-slot-gutter') ?? null
+    const inCard = (el: EventTarget | null) => !!el && !!cardRef.current?.contains(el as Node)
+
+    function open(el: HTMLElement, id: string) {
+      clearTimeout(closeTimer.current)
+      clearTimeout(openTimer.current)
+      openTimer.current = setTimeout(() => {
+        // GitHub may have reused the row while the delay ran.
+        const row = el.closest<HTMLElement>('[role="row"]')
+        if (!el.isConnected || !row || itemIdOf(row) !== id) return
+        setAnchor(el)
+        setIssueKey(id)
+      }, OPEN_DELAY)
     }
     function onOver(e: Event) {
-      const slot = slotFor(e)
+      if (inCard(e.target)) {
+        // Reaching the card also cancels a pending open for another row.
+        clearTimeout(closeTimer.current)
+        clearTimeout(openTimer.current)
+        return
+      }
+      const slot = slotFor(e.target)
       const row = slot?.closest<HTMLElement>('[role="row"]')
       const id = row && itemIdOf(row)
-      if (slot && id) open(slot, id)
+      if (slot && id && slot !== clicked.current) open(slot, id)
     }
     function onOut(e: Event) {
-      if (slotFor(e)) close()
+      const slot = slotFor(e.target)
+      const to = (e as MouseEvent).relatedTarget
+      if (slot && !slot.contains(to as Node | null)) clicked.current = null
+      if (!slot && !inCard(e.target)) return
+      // Moving within the slot, or between the slot and the card, is not leaving.
+      if (inCard(to) || (slot && slot.contains(to as Node | null))) return
+      clearTimeout(openTimer.current)
+      clearTimeout(closeTimer.current)
+      closeTimer.current = setTimeout(dismiss, CLOSE_GRACE)
     }
+    // A click on a slot (ticking the box) cancels a pending open and keeps the
+    // card shut until the pointer leaves the slot: the box's own focus and
+    // redraw fire pointerover again. Capture, because the slot stops bubbling.
+    function onDown(e: Event) {
+      const slot = slotFor(e.target)
+      if (!slot || inCard(e.target)) return
+      clicked.current = slot
+      clearTimeout(openTimer.current)
+    }
+    document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('pointerover', onOver)
     document.addEventListener('pointerout', onOut)
     document.addEventListener('focusin', onOver)
@@ -78,12 +102,39 @@ export function RowHovercard(): ReactNode {
     return () => {
       clearTimeout(openTimer.current)
       clearTimeout(closeTimer.current)
+      document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('pointerover', onOver)
       document.removeEventListener('pointerout', onOut)
       document.removeEventListener('focusin', onOver)
       document.removeEventListener('focusout', onOut)
     }
-  }, [])
+  }, [dismiss])
+
+  // While the card is open: a click on its anchor (ticking the box) or outside
+  // it closes it, and so does GitHub reusing the row for another issue or
+  // removing it. Capture phase, because the slot stops pointerdown from
+  // bubbling. No observer exists while the card is closed.
+  useEffect(() => {
+    if (!anchor) return
+    function onDown(e: Event) {
+      if (!cardRef.current?.contains(e.target as Node)) dismiss()
+    }
+    const observer = new MutationObserver(() => {
+      const row = anchor!.closest<HTMLElement>('[role="row"]')
+      if (!anchor!.isConnected || !row || itemIdOf(row) !== issueKey) dismiss()
+    })
+    document.addEventListener('pointerdown', onDown, true)
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['href'],
+    })
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true)
+      observer.disconnect()
+    }
+  }, [anchor, issueKey, dismiss])
 
   // The same project read the selection bar uses, so the row-number → real
   // itemId lookup this card needs is just a cache read.
@@ -94,11 +145,13 @@ export function RowHovercard(): ReactNode {
     [items, issueKey],
   )
 
-  const { data } = useQuery({
+  // A minute, as v1 cached it. A failed fetch is never data, and reopening the
+  // card on an item with no data fetches again.
+  const { data, isError, isFetching } = useQuery({
     queryKey: ['itemDetails', itemId],
     queryFn: () => fetchItemDetails(itemId!),
     enabled: itemId !== null,
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
   })
 
   useLayoutEffect(() => {
@@ -111,7 +164,7 @@ export function RowHovercard(): ReactNode {
       top: (flip ? rect.top - height - 8 : rect.bottom + 8) + window.scrollY,
       above: flip,
     })
-  }, [anchor, data])
+  }, [anchor, data, isError])
 
   if (!anchor || !issueKey || !pos) return null
 
@@ -126,23 +179,21 @@ export function RowHovercard(): ReactNode {
           transformOrigin: pos.above ? 'bottom left' : 'top left',
         } as CSSProperties
       }
-      onPointerEnter={cancelClose}
-      onPointerLeave={close}
     >
-      {!data ? (
+      {isError && !isFetching ? (
+        <div className="rgp-hover-loading">Could not load details.</div>
+      ) : !data || isError ? (
         <div className="rgp-hover-loading"> <Spinner /> Loading…</div>
       ) : (
         <>
-          {data.parent ? (
-            <div className="rgp-hover-crumb">
-              {data.parent.repo} › #{data.parent.number} {data.parent.title}
-            </div>
-          ) : null}
+          <div className="rgp-hover-crumb">{data.repo}</div>
           <div className="rgp-hover-title">
-            {data.state === 'CLOSED' ? <IssueClosedIcon size={14} /> : <IssueOpenedIcon size={14} />}
             <span>
               {data.title} #{data.number}
             </span>
+            <Label variant={data.state === 'CLOSED' ? 'secondary' : 'success'}>
+              {data.state === 'CLOSED' ? 'Closed' : 'Open'}
+            </Label>
           </div>
           <div className="rgp-hover-grid">
             {data.fieldValues.map((v) => (
@@ -163,7 +214,9 @@ export function RowHovercard(): ReactNode {
               <div className="rgp-hover-row">
                 <span className="rgp-hover-label">Assignees</span>
                 <span className="rgp-hover-value">
-                  <PersonIcon size={12} />
+                  {data.assignees.slice(0, 5).map((a) => (
+                    <Avatar key={a.id} src={a.avatarUrl} alt="" size={20} />
+                  ))}
                   {data.assignees.map((a) => a.login).join(', ')}
                 </span>
               </div>
@@ -172,7 +225,7 @@ export function RowHovercard(): ReactNode {
               <div className="rgp-hover-row">
                 <span className="rgp-hover-label">Labels</span>
                 <span className="rgp-hover-value rgp-hover-labels">
-                  {data.labels.map((l) => (
+                  {data.labels.slice(0, 6).map((l) => (
                     <span key={l.id} className="rgp-hover-pill" style={hexSwatch(l.color)}>
                       {l.name}
                     </span>
@@ -180,6 +233,26 @@ export function RowHovercard(): ReactNode {
                 </span>
               </div>
             ) : null}
+            {relationRows(data).map((r) => (
+              <div className="rgp-hover-row" key={r.label}>
+                <span className="rgp-hover-label">{r.label}</span>
+                <span className="rgp-hover-list">
+                  {r.progress !== undefined ? <ProgressBar progress={r.progress} /> : null}
+                  {r.entries.map((e) => (
+                    <span
+                      key={e.id}
+                      className={`rgp-hover-entry${e.done ? ' rgp-hover-done' : ''}`}
+                    >
+                      {e.done === undefined ? null : (
+                        <span className="rgp-hover-mark">{e.done ? '✓' : '○'}</span>
+                      )}
+                      <span className="rgp-hover-text">{e.text}</span>
+                    </span>
+                  ))}
+                  {r.more > 0 ? <span className="rgp-hover-more">+{r.more} more</span> : null}
+                </span>
+              </div>
+            ))}
           </div>
         </>
       )}
