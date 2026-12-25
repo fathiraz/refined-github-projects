@@ -343,6 +343,49 @@ describe('the settings form', () => {
     expect(saveButton().disabled).toBe(false)
   })
 
+  it('keeps Save disabled when the saved done option is no longer one of the field options', async () => {
+    await seed({ ...SETTINGS, doneOptionId: 'O_deleted', doneOptionName: 'Gone' })
+    await show()
+    await click(button('Settings'))
+    expect(radio('Done') && (radio('Done') as HTMLInputElement).checked).toBe(false)
+    expect(saveButton().disabled).toBe(true)
+    await click(radio('Done'))
+    expect(saveButton().disabled).toBe(false)
+  })
+
+  it('keeps Save disabled while a single-select rule names an option that was deleted', async () => {
+    await seed({
+      ...SETTINGS,
+      excludeConditions: [
+        {
+          fieldId: 'F_status',
+          fieldName: 'Status',
+          fieldType: 'SINGLE_SELECT',
+          optionId: 'O_deleted',
+          optionName: 'Gone',
+        },
+      ],
+    })
+    await show()
+    await click(button('Settings'))
+    expect(saveButton().disabled).toBe(true)
+    await change(byLabel('Exclusion option'), 'O_doing')
+    expect(saveButton().disabled).toBe(false)
+  })
+
+  it('saves a text exclusion trimmed, so a trailing space cannot stop it matching', async () => {
+    await seed()
+    await show()
+    await click(button('Settings'))
+    await click(button('Add exclusion'))
+    await change(byLabel('Exclusion field'), 'F_note')
+    await change(byLabel('Exclusion text'), ' blocked ')
+    await click(saveButton())
+    expect((await saved()).excludeConditions).toEqual([
+      expect.objectContaining({ fieldId: 'F_note', fieldType: 'TEXT', optionName: 'blocked' }),
+    ])
+  })
+
   it('needs the done text for a text field', async () => {
     await open()
     await change(control('Sprint field (Iteration)'), 'F_sprint')
@@ -910,6 +953,20 @@ describe('the Sprint button in the project header', () => {
     const nav = header()
     await sync()
     nav.querySelector('.rgp-slot-sprint')!.remove()
+    await sync()
+    expect(nav.querySelectorAll('.rgp-slot-sprint')).toHaveLength(1)
+  })
+
+  it('removes the button when GitHub drops the anchor and keeps the header, and brings it back with it', async () => {
+    const nav = header()
+    await sync()
+    expect(nav.querySelectorAll('.rgp-slot-sprint')).toHaveLength(1)
+    const wrap = nav.querySelector('.wrap')!
+    const anchor = wrap.querySelector('button')!
+    anchor.remove()
+    await sync()
+    expect(nav.querySelector('.rgp-slot-sprint')).toBeNull()
+    wrap.append(anchor)
     await sync()
     expect(nav.querySelectorAll('.rgp-slot-sprint')).toHaveLength(1)
   })

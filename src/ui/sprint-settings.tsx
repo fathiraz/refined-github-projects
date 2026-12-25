@@ -15,7 +15,9 @@ const typeLabel = (f: ProjectField) => (f.dataType === 'TEXT' ? 'Text' : 'Single
 const incomplete = (c: ExcludeCondition, fields: readonly ProjectField[]): boolean => {
   const field = fields.find((f) => f.id === c.fieldId)
   if (!field) return true
-  return field.dataType === 'SINGLE_SELECT' ? !c.optionId : !c.optionName.trim()
+  return field.dataType === 'SINGLE_SELECT'
+    ? !field.options.some((o) => o.id === c.optionId)
+    : !c.optionName.trim()
 }
 
 export function SettingsForm(props: {
@@ -53,7 +55,7 @@ export function SettingsForm(props: {
   const canSave =
     sprintField !== undefined &&
     doneField !== undefined &&
-    (isText ? doneText.trim() !== '' : doneOptionId !== '') &&
+    (isText ? doneText.trim() !== '' : doneField.options.some((o) => o.id === doneOptionId)) &&
     !rules.some((c) => incomplete(c, doneFields))
 
   const hint = advancedHint({
@@ -78,7 +80,9 @@ export function SettingsForm(props: {
       doneOptionName: isText
         ? doneText.trim()
         : (doneField.options.find((o) => o.id === doneOptionId)?.name ?? ''),
-      excludeConditions: rules,
+      excludeConditions: rules.map((c) =>
+        c.fieldType === 'TEXT' ? { ...c, optionName: c.optionName.trim() } : c,
+      ),
       pointsFieldId: pointsField?.id,
       pointsFieldName: pointsField?.name,
       notStartedOptionId: notStarted?.id,

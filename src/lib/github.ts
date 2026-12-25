@@ -700,6 +700,7 @@ export const SPRINT_ITEMS = `
     node(id: $project) {
       ... on ProjectV2 {
         fields(first: 50) {
+          pageInfo { hasNextPage }
           nodes {
             ... on ProjectV2IterationField {
               id
@@ -769,15 +770,16 @@ export interface SprintItem {
 interface RawSprintValue {
   __typename?: string
   field?: { id?: string }
-  iterationId?: string
-  optionId?: string
-  text?: string
-  number?: number
+  iterationId?: string | null
+  optionId?: string | null
+  text?: string | null
+  number?: number | null
 }
 
 interface RawSprintResponse {
   node: {
     fields: {
+      pageInfo: { hasNextPage: boolean }
       nodes: {
         id?: string
         configuration?: { iterations: Iteration[]; completedIterations: Iteration[] }
@@ -798,13 +800,13 @@ interface RawSprintResponse {
 function sprintValue(v: RawSprintValue): SprintValue | undefined {
   switch (v.__typename) {
     case 'ProjectV2ItemFieldIterationValue':
-      return v.iterationId === undefined ? undefined : { iterationId: v.iterationId }
+      return v.iterationId == null ? undefined : { iterationId: v.iterationId }
     case 'ProjectV2ItemFieldSingleSelectValue':
-      return v.optionId === undefined ? undefined : { optionId: v.optionId }
+      return v.optionId == null ? undefined : { optionId: v.optionId }
     case 'ProjectV2ItemFieldTextValue':
-      return v.text === undefined ? undefined : { text: v.text }
+      return v.text == null ? undefined : { text: v.text }
     case 'ProjectV2ItemFieldNumberValue':
-      return v.number === undefined ? undefined : { number: v.number }
+      return v.number == null ? undefined : { number: v.number }
     default:
       return undefined
   }
@@ -848,7 +850,13 @@ export async function fetchSprintData(
   } while (cursor !== null)
 
   const field = head!.fields.nodes.find((f) => f.id === sprintFieldId)
-  if (!field?.configuration) throw new Error('The sprint field is not in this project any more')
+  if (!field?.configuration) {
+    // A field on a page we did not read is not a field that is gone.
+    if (head!.fields.pageInfo.hasNextPage) {
+      throw new Error('This project has more fields than one page can read')
+    }
+    throw new Error('The sprint field is not in this project any more')
+  }
   return {
     iterations: field.configuration.iterations,
     completedIterations: field.configuration.completedIterations,

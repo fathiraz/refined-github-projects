@@ -732,9 +732,12 @@ const node = (id: string, content: unknown, fieldValues: unknown[], extra = {}) 
   fieldValues: { pageInfo: { hasNextPage: false }, nodes: fieldValues },
   ...extra,
 })
-const page = (cursor: string | null, nodes: unknown[], fields?: unknown[]) => ({
+const page = (cursor: string | null, nodes: unknown[], fields?: unknown[], moreFields = false) => ({
   node: {
-    fields: { nodes: fields ?? [{}, iterField('F_sprint', [SPRINT_15, SPRINT_16], [SPRINT_14])] },
+    fields: {
+      pageInfo: { hasNextPage: moreFields },
+      nodes: fields ?? [{}, iterField('F_sprint', [SPRINT_15, SPRINT_16], [SPRINT_14])],
+    },
     items: { pageInfo: { hasNextPage: cursor !== null, endCursor: cursor }, nodes },
   },
 })
@@ -852,6 +855,45 @@ describe('fetchSprintData', () => {
   it('fails when the sprint field is gone from the project', async () => {
     vi.mocked(request).mockResolvedValueOnce(page(null, [], [{}]) as never)
     await expect(fetchSprintData('PVT_1', 'F_sprint')).rejects.toThrow(/sprint field/i)
+  })
+
+  it('says the project has more fields than one page, not that the sprint field is gone', async () => {
+    vi.mocked(request).mockResolvedValueOnce(page(null, [], [{}], true) as never)
+    await expect(fetchSprintData('PVT_1', 'F_sprint')).rejects.toThrow(/more fields than/i)
+  })
+
+  it('still reads when the sprint field is on the page and more fields exist', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      page(null, [], [iterField('F_sprint', [SPRINT_15], [])], true) as never,
+    )
+    await expect(fetchSprintData('PVT_1', 'F_sprint')).resolves.toMatchObject({
+      iterations: [SPRINT_15],
+    })
+  })
+
+  it('reads a null field value as no value, so an item with none stays open', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      page(null, [
+        node('I1', issue('one'), [
+          {
+            __typename: 'ProjectV2ItemFieldIterationValue',
+            iterationId: null,
+            ...fieldRef('F_sprint'),
+          },
+          {
+            __typename: 'ProjectV2ItemFieldSingleSelectValue',
+            optionId: null,
+            ...fieldRef('F_status'),
+          },
+          { __typename: 'ProjectV2ItemFieldTextValue', text: null, ...fieldRef('F_note') },
+          { __typename: 'ProjectV2ItemFieldNumberValue', number: null, ...fieldRef('F_pts') },
+        ]),
+      ]) as never,
+    )
+    const data = await fetchSprintData('PVT_1', 'F_sprint')
+    expect(data.items[0].values).toEqual({})
+    // With a Not started option, a null status must not read as "any status but Not started".
+    expect(isDone(data.items[0], base({ notStartedOptionId: 'O_todo' }))).toBe(false)
   })
 
   it('fails when the project cannot be read', async () => {

@@ -6,7 +6,7 @@ import { plural } from '@/lib/command-bar'
 import { fetchSprintData } from '@/lib/github'
 import { palette, usePaletteStep } from '@/lib/palette-store'
 import { contextFromUrl } from '@/lib/project-table-dom'
-import { syncSlot } from '@/lib/slots'
+import { sweepSlots, syncSlot } from '@/lib/slots'
 import {
   SPRINT_RUN,
   activeIteration,
@@ -424,7 +424,12 @@ function SprintButton(): ReactNode {
 export function syncSprintButton(): void {
   const wrapper = document.querySelector<HTMLElement>(ANCHOR)?.parentElement
   const host = wrapper?.parentElement
-  if (!wrapper || !host) return
+  if (!wrapper || !host) {
+    // GitHub dropped the anchor but may have kept the header: take the button down with it.
+    document.querySelector('.rgp-slot-sprint')?.remove()
+    sweepSlots()
+    return
+  }
   syncSlot(
     host,
     'sprint',
