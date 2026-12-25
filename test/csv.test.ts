@@ -14,6 +14,11 @@ const row = (over: Partial<ItemValues> = {}): ItemValues => ({
   repository: 'example-org/example-repo',
   assignees: [],
   labels: [],
+  created: '',
+  updated: '',
+  closed: '',
+  parent: '',
+  subIssues: '',
   values: {},
   ...over,
 })
@@ -46,6 +51,32 @@ describe('toCsv', () => {
       '"Title","Assignees","Labels","Repository","Status","Parent issue"',
       '"Example task","octocat, hubot","bug, p1","example-org/example-repo","Todo",""',
     ])
+  })
+
+  it('fills the built-in date, parent and sub-issue columns from the content', () => {
+    const fields = [
+      field('F_c', 'Created', 'CREATED'),
+      field('F_u', 'Updated', 'UPDATED'),
+      field('F_x', 'Closed', 'CLOSED'),
+      field('F_p', 'Parent issue', 'PARENT_ISSUE'),
+      field('F_s', 'Sub-issues progress', 'SUB_ISSUES_PROGRESS'),
+    ]
+    const csv = toCsv(fields, [
+      row({
+        created: '2026-01-05T09:00:00Z',
+        updated: '2026-02-06T10:30:00Z',
+        parent: 'Example epic',
+        subIssues: '1 / 4',
+      }),
+    ])
+    expect(csv.split('\r\n')[1]).toBe(
+      '"2026-01-05T09:00:00Z","2026-02-06T10:30:00Z","","Example epic","1 / 4"',
+    )
+  })
+
+  it('guards a parent title that starts like a formula', () => {
+    const csv = toCsv([field('F_p', 'Parent issue', 'PARENT_ISSUE')], [row({ parent: '=1+1' })])
+    expect(csv.split('\r\n')[1]).toBe(`"'=1+1"`)
   })
 
   it('prefixes every formula lead with a quote, the full-width ones included', () => {

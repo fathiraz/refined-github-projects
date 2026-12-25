@@ -25,6 +25,16 @@ function valueOf(field: ProjectField, row: ItemValues): string | number {
       return row.labels.join(', ')
     case 'REPOSITORY':
       return row.repository
+    case 'CREATED':
+      return row.created
+    case 'UPDATED':
+      return row.updated
+    case 'CLOSED':
+      return row.closed
+    case 'PARENT_ISSUE':
+      return row.parent
+    case 'SUB_ISSUES_PROGRESS':
+      return row.subIssues
     default:
       return row.values[field.id] ?? ''
   }

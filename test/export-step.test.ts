@@ -48,6 +48,11 @@ const values = (n: number): ItemValues => ({
   repository: 'example-org/example-repo',
   assignees: [],
   labels: [],
+  created: '',
+  updated: '',
+  closed: '',
+  parent: '',
+  subIssues: '',
   values: {},
 })
 

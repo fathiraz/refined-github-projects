@@ -46,8 +46,16 @@ export const ITEM_VALUES = `
         id
         content {
           __typename
-          ... on Issue { title repository { nameWithOwner } }
-          ... on PullRequest { title repository { nameWithOwner } }
+          ... on Issue {
+            title createdAt updatedAt closedAt
+            parent { title }
+            subIssuesSummary { total completed }
+            repository { nameWithOwner }
+          }
+          ... on PullRequest {
+            title createdAt updatedAt closedAt
+            repository { nameWithOwner }
+          }
           ... on Assignable {
             assignees(first: 20) { pageInfo { hasNextPage } nodes { login } }
           }
@@ -496,13 +504,21 @@ export async function fetchOwnerRepos(
 
 /** One item's export cells. A custom field's value is keyed by field id: a
  *  number stays a `number`, so the CSV formula guard skips it, and everything
- *  else is already text. A field with no value has no key. */
+ *  else is already text. A field with no value has no key. The built-in fields
+ *  (`created` to `subIssues`) are not field values: they come from the content,
+ *  as the exact text GitHub sent, and are `''` when there is nothing to show. */
 export interface ItemValues {
   id: string
   title: string
   repository: string
   assignees: string[]
   labels: string[]
+  created: string
+  updated: string
+  closed: string
+  parent: string
+  /** `completed / total`, or `''` for a pull request and an issue with no sub-issues. */
+  subIssues: string
   values: Record<string, string | number>
 }
 
@@ -526,6 +542,11 @@ interface RawValuesNode {
   id?: string
   content?: {
     title?: string
+    createdAt?: string | null
+    updatedAt?: string | null
+    closedAt?: string | null
+    parent?: { title: string } | null
+    subIssuesSummary?: { total: number; completed: number } | null
     repository?: { nameWithOwner: string }
     assignees?: Connection<{ login: string }>
     labels?: Connection<{ name: string }>
@@ -570,6 +591,9 @@ function cellOf(v: RawItemValue, id: string): string | number | undefined {
   }
 }
 
+const subIssues = (summary: { total: number; completed: number } | null | undefined) =>
+  summary && summary.total > 0 ? `${summary.completed} / ${summary.total}` : ''
+
 /** Reads every id or throws; it never returns a partial set. A hundred ids a
  *  request, one request after another. */
 export async function fetchItemValues(ids: string[]): Promise<ItemValues[]> {
@@ -592,6 +616,11 @@ export async function fetchItemValues(ids: string[]): Promise<ItemValues[]> {
         repository: node.content.repository?.nameWithOwner ?? '',
         assignees: whole(node.content.assignees, 'assignees', id).map((a) => a.login),
         labels: whole(node.content.labels, 'labels', id).map((l) => l.name),
+        created: node.content.createdAt ?? '',
+        updated: node.content.updatedAt ?? '',
+        closed: node.content.closedAt ?? '',
+        parent: node.content.parent?.title ?? '',
+        subIssues: subIssues(node.content.subIssuesSummary),
         values,
       })
     })

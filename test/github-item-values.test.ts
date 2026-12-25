@@ -33,9 +33,75 @@ describe('the item values query', () => {
     expect(ITEM_VALUES).toContain('... on Labelable')
     // Assignees come through Assignable; the user-field branch only cost points.
     expect(ITEM_VALUES).not.toContain('ProjectV2ItemFieldUserValue')
+    // The built-in date, parent and sub-issue fields are not field values: they live on the content.
+    for (const name of ['createdAt', 'updatedAt', 'closedAt', 'parent { title }']) {
+      expect(ITEM_VALUES).toContain(name)
+    }
+    expect(ITEM_VALUES).toContain('subIssuesSummary { total completed }')
     const connections = ITEM_VALUES.match(/\w+\(first: \d+\)/g) ?? []
     const pageFlags = ITEM_VALUES.match(/pageInfo \{ hasNextPage \}/g) ?? []
     expect(pageFlags.length).toBe(connections.length)
+  })
+})
+
+const content = (over: Record<string, unknown>) =>
+  node(1, { content: { ...node(1).content, ...over } })
+
+describe('the built-in fields read from the content', () => {
+  const issue = {
+    createdAt: '2026-01-05T09:00:00Z',
+    updatedAt: '2026-02-06T10:30:00Z',
+    closedAt: null,
+    parent: { title: 'Example epic' },
+    subIssuesSummary: { total: 4, completed: 1 },
+  }
+
+  it('reads an issue as the ISO dates GitHub sent, the parent title and completed / total', async () => {
+    vi.mocked(request).mockResolvedValueOnce(response(content(issue)) as never)
+    expect((await fetchItemValues(['PVTI_1']))[0]).toMatchObject({
+      created: '2026-01-05T09:00:00Z',
+      updated: '2026-02-06T10:30:00Z',
+      closed: '',
+      parent: 'Example epic',
+      subIssues: '1 / 4',
+    })
+  })
+
+  it('reads a closed issue with its closed date, and an issue with no parent as empty', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(content({ ...issue, closedAt: '2026-03-01T00:00:00Z', parent: null })) as never,
+    )
+    expect((await fetchItemValues(['PVTI_1']))[0]).toMatchObject({
+      closed: '2026-03-01T00:00:00Z',
+      parent: '',
+    })
+  })
+
+  it('reads no sub-issues progress when the issue has none', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(content({ ...issue, subIssuesSummary: { total: 0, completed: 0 } })) as never,
+    )
+    expect((await fetchItemValues(['PVTI_1']))[0].subIssues).toBe('')
+  })
+
+  it('gives a pull request its own dates and nothing for parent or sub-issues', async () => {
+    vi.mocked(request).mockResolvedValueOnce(
+      response(
+        content({
+          __typename: 'PullRequest',
+          createdAt: '2026-01-07T09:00:00Z',
+          updatedAt: '2026-01-08T09:00:00Z',
+          closedAt: '2026-01-09T09:00:00Z',
+        }),
+      ) as never,
+    )
+    expect((await fetchItemValues(['PVTI_1']))[0]).toMatchObject({
+      created: '2026-01-07T09:00:00Z',
+      updated: '2026-01-08T09:00:00Z',
+      closed: '2026-01-09T09:00:00Z',
+      parent: '',
+      subIssues: '',
+    })
   })
 })
 
@@ -106,6 +172,11 @@ describe('fetchItemValues', () => {
       repository: 'example-org/example-repo',
       assignees: ['octocat'],
       labels: ['bug', 'p1'],
+      created: '',
+      updated: '',
+      closed: '',
+      parent: '',
+      subIssues: '',
       values: {
         F_text: 'hello',
         F_num: -5,
