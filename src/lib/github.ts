@@ -84,12 +84,13 @@ export const ITEM_VALUES = `
             ... on ProjectV2ItemFieldReviewerValue {
               reviewers(first: 20) {
                 pageInfo { hasNextPage }
-                nodes { ... on User { login } ... on Team { name } ... on Mannequin { login } }
+                nodes {
+                  ... on User { login }
+                  ... on Team { name }
+                  ... on Mannequin { login }
+                  ... on Bot { login }
+                }
               }
-              field { ... on ProjectV2FieldCommon { id } }
-            }
-            ... on ProjectV2ItemFieldUserValue {
-              users(first: 20) { pageInfo { hasNextPage } nodes { login } }
               field { ... on ProjectV2FieldCommon { id } }
             }
           }
@@ -518,7 +519,6 @@ interface RawItemValue {
   milestone?: { title: string } | null
   pullRequests?: Connection<{ number: number }>
   reviewers?: Connection<{ login?: string; name?: string }>
-  users?: Connection<{ login: string }>
 }
 
 interface RawValuesNode {
@@ -564,10 +564,6 @@ function cellOf(v: RawItemValue, id: string): string | number | undefined {
     case 'ProjectV2ItemFieldReviewerValue':
       return whole(v.reviewers, 'reviewers', id)
         .map((r) => r.login ?? r.name ?? '')
-        .join(', ')
-    case 'ProjectV2ItemFieldUserValue':
-      return whole(v.users, 'users', id)
-        .map((u) => u.login)
         .join(', ')
     default:
       return undefined

@@ -31,9 +31,20 @@ describe('the item values query', () => {
     expect(ITEM_VALUES).toContain('fieldValues(first: 50)')
     expect(ITEM_VALUES).toContain('... on Assignable')
     expect(ITEM_VALUES).toContain('... on Labelable')
+    // Assignees come through Assignable; the user-field branch only cost points.
+    expect(ITEM_VALUES).not.toContain('ProjectV2ItemFieldUserValue')
     const connections = ITEM_VALUES.match(/\w+\(first: \d+\)/g) ?? []
     const pageFlags = ITEM_VALUES.match(/pageInfo \{ hasNextPage \}/g) ?? []
     expect(pageFlags.length).toBe(connections.length)
+  })
+})
+
+describe('the reviewer fragment', () => {
+  it('covers every member of the requested-reviewer union, bots included', () => {
+    const reviewers = ITEM_VALUES.slice(ITEM_VALUES.indexOf('reviewers(first'))
+    for (const member of ['User', 'Team', 'Mannequin', 'Bot']) {
+      expect(reviewers.slice(0, reviewers.indexOf('field {'))).toContain(`... on ${member} {`)
+    }
   })
 })
 
@@ -79,14 +90,9 @@ describe('fetchItemValues', () => {
                 __typename: 'ProjectV2ItemFieldReviewerValue',
                 reviewers: {
                   pageInfo: { hasNextPage: false },
-                  nodes: [{ login: 'hubot' }, { name: 'example-team' }],
+                  nodes: [{ login: 'hubot' }, { name: 'example-team' }, { login: 'copilot-bot' }],
                 },
                 ...idField('F_rev'),
-              },
-              {
-                __typename: 'ProjectV2ItemFieldUserValue',
-                users: { pageInfo: { hasNextPage: false }, nodes: [{ login: 'octocat' }] },
-                ...idField('F_user'),
               },
             ],
           },
@@ -108,8 +114,7 @@ describe('fetchItemValues', () => {
         F_it: 'Sprint 3',
         F_ms: 'v2',
         F_pr: '#12, #15',
-        F_rev: 'hubot, example-team',
-        F_user: 'octocat',
+        F_rev: 'hubot, example-team, copilot-bot',
       },
     })
     expect(typeof item.values.F_num).toBe('number')
@@ -168,8 +173,8 @@ describe('fetchItemValues', () => {
           pageInfo: { hasNextPage: false },
           nodes: [
             {
-              __typename: 'ProjectV2ItemFieldUserValue',
-              users: { ...more, nodes: [] },
+              __typename: 'ProjectV2ItemFieldReviewerValue',
+              reviewers: { ...more, nodes: [] },
               ...idField('F'),
             },
           ],
