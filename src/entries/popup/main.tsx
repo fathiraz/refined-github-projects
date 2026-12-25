@@ -104,12 +104,9 @@ function Popup() {
                       <div className="rgp-popup-actions">
                         <AccountRow info={info} />
                         <ScopeChips scopes={info.scopes} />
-                        <div className="rgp-popup-grid-2">
-                          <Button onClick={changeToken}>Change token</Button>
-                          <Button variant="invisible" disabled className="rgp-popup-quiet-accent">
-                            ↻ Replay tour
-                          </Button>
-                        </div>
+                        <Button block onClick={changeToken}>
+                          Change token
+                        </Button>
                         <Button
                           variant="invisible"
                           block
@@ -131,18 +128,6 @@ function Popup() {
                       </div>
                     ) : null}
                   </section>
-
-                  {view.showDemoCard ? (
-                    <section className="rgp-popup-demo">
-                      <p className="rgp-popup-demo-title">Not sure what it does?</p>
-                      <p className="rgp-popup-demo-body">
-                        Watch a bulk update run on your board. Nothing gets written.
-                      </p>
-                      <Button block disabled>
-                        Show me the demo
-                      </Button>
-                    </section>
-                  ) : null}
 
                   <footer className="rgp-popup-footer">
                     <p className="rgp-popup-footer-copy">Open a GitHub Projects table to start.</p>

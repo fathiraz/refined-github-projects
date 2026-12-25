@@ -18,6 +18,17 @@ vi.mock('@/lib/github', async (original) => ({
   ...(await original<typeof import('@/lib/github')>()),
   fetchItemValues: () => new Promise(() => {}),
 }))
+// The bar reads the token status; these tests are about the bar, so a token is saved.
+vi.mock('@/lib/messages', async (original) => {
+  const real = await original<typeof import('@/lib/messages')>()
+  return {
+    ...real,
+    sendMessage: (name: string, ...rest: unknown[]) =>
+      name === 'getTokenStatus'
+        ? Promise.resolve({ login: 'example-user', scopes: null, checkedAt: 1 })
+        : (real.sendMessage as (...a: unknown[]) => unknown)(name, ...rest),
+  }
+})
 const project = vi.hoisted(() => ({
   projectId: 'PVT_1',
   fieldsTruncated: false,

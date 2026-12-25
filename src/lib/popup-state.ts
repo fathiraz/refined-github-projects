@@ -17,10 +17,6 @@ export interface PopupView {
   showField: boolean
   fieldDisabled: boolean
   fieldInvalid: boolean
-  /** The design keeps this after a rejection on purpose — a user who just failed
-   *  to authenticate is exactly who needs to see it's worth retrying. */
-  showDemoCard: boolean
-  showReplayTour: boolean
   primaryLabel: string
   primaryDisabled: boolean
 }
@@ -42,8 +38,6 @@ export function popupView(input: PopupInput): PopupView {
     showField: kind === 'cold' || kind === 'inflight' || kind === 'rejected',
     fieldDisabled: kind === 'inflight',
     fieldInvalid: kind === 'rejected',
-    showDemoCard: kind === 'cold' || kind === 'inflight' || kind === 'rejected',
-    showReplayTour: kind === 'connected',
     primaryLabel: kind === 'inflight' ? 'Validating…' : 'Validate and save',
     primaryDisabled: kind === 'inflight' || !hasToken,
   }

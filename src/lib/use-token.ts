@@ -20,7 +20,13 @@ export interface UseToken {
   cancelDisconnect: () => void
 }
 
-const TOKEN_STATUS = ['tokenStatus']
+/** The one token-status read: the popup, the setup page and the in-page nudge share its key and function. */
+export const tokenStatusQuery = {
+  queryKey: ['tokenStatus'],
+  queryFn: () => sendMessage('getTokenStatus', undefined),
+}
+
+const TOKEN_STATUS = tokenStatusQuery.queryKey
 
 export function useToken(): UseToken {
   const client = useQueryClient()
@@ -36,10 +42,7 @@ export function useToken(): UseToken {
     setConfirming(false)
   }
 
-  const status = useQuery({
-    queryKey: TOKEN_STATUS,
-    queryFn: () => sendMessage('getTokenStatus', undefined),
-  })
+  const status = useQuery(tokenStatusQuery)
 
   // `retry: false`: a token check is a foreground action the user is watching,
   // and the shared client's rate-limit retry would leave the popup sitting on

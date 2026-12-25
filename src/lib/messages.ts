@@ -22,6 +22,7 @@ export interface ProtocolMap {
   validateToken(input: { token: string }): GqlResult<TokenInfo>
   getTokenStatus(): TokenInfo | null
   clearToken(): void
+  openOptions(): void
 }
 
 const messaging = defineExtensionMessaging<ProtocolMap>()

@@ -31,6 +31,7 @@ import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
 import { ACTIONS, BusyFlash, Palette, paletteRows } from '@/ui/palette'
+import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
  *  Palette's root/field-options render exactly (same filters, same order),
@@ -55,11 +56,13 @@ export function SelectionBar() {
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = () => inputRef.current?.focus()
   const { projectId, fields, fieldsTruncated, items: allItems } = useProjectFields()
+  const gate = useTokenGate()
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
   // at zero selection, and chordFor already returns null for chords that need
-  // a selection they don't have.
+  // a selection they don't have. With no usable token no chord opens a flow.
   useEffect(() => {
+    if (gate !== 'ok') return
     const onKey = (e: globalThis.KeyboardEvent) => {
       const next = chordFor(
         {
@@ -78,7 +81,7 @@ export function SelectionBar() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [selected.size])
+  }, [selected.size, gate])
 
   const items = allItems
   const byKey = useMemo(() => new Map(items.map((i) => [itemKey(i), i])), [items])
@@ -95,6 +98,12 @@ export function SelectionBar() {
     if (step !== ownStep.current) goTo(step)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
+
+  // No step stays armed while the token nudge shows: one opened from outside (the Sprint button)
+  // would otherwise pop open once a token exists. Declared after the effect above, so it wins.
+  useEffect(() => {
+    if (gate !== 'ok' && step) palette.set(null)
+  }, [gate, step])
 
   // Resets the per-step scratch state (query, highlighted row, typed-value
   // draft) and hands focus back to the bar's own input — except into a typed
@@ -113,6 +122,8 @@ export function SelectionBar() {
     if (next && next.kind !== 'duplicate' && !(next.kind === 'field' && isTyped(next.field)))
       focusInput()
   }
+
+  if (gate !== 'ok') return <TokenNudge gate={gate} />
 
   // Zero selection still renders once the palette is open — `step` already
   // tracks that, so there is no need for a second "is it open" boolean.
