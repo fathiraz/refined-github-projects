@@ -2,6 +2,7 @@ import { Button, Checkbox, Flash, FormControl, Select, TextInput } from '@primer
 import { type ReactNode, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { UPDATE_ISSUE_TITLE, UPDATE_PR_TITLE } from '@/lib/github'
+import { itemKey } from '@/lib/project-table-dom'
 import {
   DEFAULT_RULE,
   type NumberStyle,
@@ -36,7 +37,7 @@ const NUMBER_STYLES: { value: NumberStyle; label: string }[] = [
  *  same reason. */
 export function RenameBody(props: PaletteProps): ReactNode {
   const [rule, setRule] = useState<RuleState>(DEFAULT_RULE)
-  const picked = props.items.filter((i) => props.selected.has(String(i.number)))
+  const picked = props.items.filter((i) => props.selected.has(itemKey(i)))
   const { rows, error, changed } = previewRename(picked, rule)
 
   const templateRef = useRef<HTMLInputElement>(null)

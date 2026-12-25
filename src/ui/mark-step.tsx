@@ -16,7 +16,7 @@ import {
   markRows,
   verbQuery,
 } from '@/lib/mark-verbs'
-import { issueStates } from '@/lib/project-table-dom'
+import { issueStates, itemKey } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites, type QueueRun } from '@/lib/write-queue'
 import { type PaletteProps, goTo, PaletteRow } from '@/ui/palette'
@@ -38,8 +38,8 @@ const RUN_LABELS: Record<MarkVerb, QueueRun> = {
  *  calls this too, once a reason is picked. `contentId` — not `itemId` — is
  *  what the six mark mutations take (see github.ts's `ProjectItem`). */
 function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
-  const byNumber = new Map(props.items.map((i) => [String(i.number), i]))
-  const picked = [...props.selected].flatMap((n) => byNumber.get(n) ?? [])
+  const byKey = new Map(props.items.map((i) => [itemKey(i), i]))
+  const picked = [...props.selected].flatMap((k) => byKey.get(k) ?? [])
   const started = enqueueWrites(
     picked.map((item) => ({
       query: verbQuery(verb),

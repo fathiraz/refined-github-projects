@@ -6,6 +6,7 @@ import {
   type IssueRef,
   issueRefOf,
   projectRows,
+  refKey,
 } from '@/lib/project-table-dom'
 import { request } from '@/lib/query-client'
 import { enqueueWrites, reportFailure, type QueueRun } from '@/lib/write-queue'
@@ -39,17 +40,17 @@ export function ensureFieldsSlot(dialog: HTMLElement): HTMLElement {
   return slot
 }
 
-/** Issue numbers loaded in the table before the current create. The table sits
- *  behind a modal backdrop and cannot be scrolled, so the only way a number
- *  that is not in here appears is a create. */
-let known = new Set<number>()
+/** Issues loaded in the table before the current create, by repository and
+ *  number. The table sits behind a modal backdrop and cannot be scrolled, so the
+ *  only way an issue that is not in here appears is a create. */
+let known = new Set<string>()
 
 export function snapshotRows(): void {
   known = new Set(
     projectRows()
       .map(issueRefOf)
       .filter((r): r is IssueRef => r !== null)
-      .map((r) => r.number),
+      .map(refKey),
   )
 }
 
@@ -57,7 +58,7 @@ export function newRowRef(): IssueRef | null {
   return (
     projectRows()
       .map(issueRefOf)
-      .find((r): r is IssueRef => r !== null && !known.has(r.number)) ?? null
+      .find((r): r is IssueRef => r !== null && !known.has(refKey(r))) ?? null
   )
 }
 

@@ -1,4 +1,5 @@
 import type { ProjectItem } from '@/lib/github'
+import { itemKey } from '@/lib/project-table-dom'
 
 export type MoveAction = 'top' | 'bottom' | 'before' | 'after'
 
@@ -12,16 +13,16 @@ export interface ReorderOp {
 /** Build the target order, then emit one op per moved item naming its explicit
  *  predecessor. Chaining matters: the queue runs these one second apart, so
  *  each op has to be correct against the order the previous one left behind.
- *  `selected` holds issue numbers — the ids the selection store keys on. */
+ *  `selected` holds `itemKey`s — what the selection store keys on. */
 export function reorderOps(
   items: readonly ProjectItem[],
   selected: ReadonlySet<string>,
   action: MoveAction,
   targetItemId: string | null = null,
 ): ReorderOp[] {
-  const picked = items.filter((i) => selected.has(String(i.number)))
+  const picked = items.filter((i) => selected.has(itemKey(i)))
   if (picked.length === 0) return []
-  const rest = items.filter((i) => !selected.has(String(i.number)))
+  const rest = items.filter((i) => !selected.has(itemKey(i)))
 
   let order: ProjectItem[]
   if (action === 'top') {
@@ -37,7 +38,7 @@ export function reorderOps(
   }
 
   return order.flatMap((item, i) =>
-    selected.has(String(item.number))
+    selected.has(itemKey(item))
       ? [{ itemId: item.itemId, afterId: order[i - 1]?.itemId ?? null }]
       : [],
   )

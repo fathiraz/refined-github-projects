@@ -1,10 +1,10 @@
 /**
- * The DOM has no ProjectV2Item id — only the issue number in the row's link.
- * `fetchProjectFields` resolves this to the real id via its `itemIds` map.
+ * The one key a selected item goes by: `owner/repo#number`, lowercased. Two
+ * repositories can both hold #12, so the bare number never names an item. An API
+ * item (`ProjectItem`) and a table row (its link, via `itemIdOf`) reduce to it.
  */
-export function itemIdOf(row: HTMLElement): string | null {
-  const href = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.getAttribute('href')
-  return href?.match(/\/issues\/(\d+)/)?.[1] ?? null
+export function itemKey(i: { repo: string; number: number }): string {
+  return `${i.repo}#${i.number}`.toLowerCase()
 }
 
 export interface IssueRef {
@@ -13,13 +13,26 @@ export interface IssueRef {
   number: number
 }
 
-/** The whole `/owner/repo/issues/121` href, where `itemIdOf` takes only the
- *  number. `ISSUE_PROJECT_ITEM` needs all three parts, and the row's own link
- *  is the only place on the page that carries the repo. */
+/** The whole `/owner/repo/issues/121` href. `ISSUE_PROJECT_ITEM` needs all three
+ *  parts, and the row's own link is the only place on the page that carries the
+ *  repo. A pull request (`/pull/`) or a draft has no such link. */
 export function issueRefOf(row: HTMLElement): IssueRef | null {
   const href = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.getAttribute('href')
   const m = href?.match(/\/([^/]+)\/([^/]+)\/issues\/(\d+)/)
   return m ? { owner: m[1], name: m[2], number: Number(m[3]) } : null
+}
+
+export const refKey = (r: IssueRef): string =>
+  itemKey({ repo: `${r.owner}/${r.name}`, number: r.number })
+
+/**
+ * A row's `itemKey`, read off its issue link — the DOM has no ProjectV2Item id.
+ * `fetchProject` pairs the same key with the real ids. Null for anything that is
+ * not an issue row: a pull request, a draft, a group header.
+ */
+export function itemIdOf(row: HTMLElement): string | null {
+  const ref = issueRefOf(row)
+  return ref ? refKey(ref) : null
 }
 
 export function projectRows(): HTMLElement[] {
@@ -34,6 +47,13 @@ export function contextFromUrl(
   const m = url.match(/github\.com\/(users|orgs)\/([^/]+)\/projects\/(\d+)/)
   if (!m) return null
   return { login: m[2], number: Number(m[3]), isOrg: m[1] === 'orgs' }
+}
+
+/** Which project a URL is on, whatever its view: `/projects/1` and
+ *  `/projects/1/views/3` are one. The selection is scoped by it. */
+export function projectKey(url: string): string | null {
+  const ctx = contextFromUrl(url)
+  return ctx ? `${ctx.isOrg ? 'orgs' : 'users'}/${ctx.login}/${ctx.number}`.toLowerCase() : null
 }
 
 /**
@@ -70,13 +90,14 @@ export function rowGutterCell(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>(':scope > [role="gridcell"]:first-child')
 }
 
-/** A group header is a row that carries a cell but no column header, holds no
- *  item, and isn't the inline "add item" combobox row. Ported from the
- *  predicate `main` ran against live GitHub markup for a year. */
+/** A group header is a row that carries a cell but no gridcell, no column
+ *  header, and isn't the inline "add item" combobox row. Every item row — issue,
+ *  pull request or draft — has a gridcell, so none of them is taken for a header.
+ *  (Keying on "no issue link" made pull-request and draft rows look like headers.) */
 export function isGroupHeaderRow(el: Element): boolean {
   return (
     el.matches('[role="row"]') &&
-    itemIdOf(el as HTMLElement) === null &&
+    el.querySelector('[role="gridcell"]') === null &&
     el.querySelector('[role="cell"], [role="rowheader"]') !== null &&
     el.querySelector('[role="columnheader"]') === null &&
     el.querySelector('input[role="combobox"]') === null

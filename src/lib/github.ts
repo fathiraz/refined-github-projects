@@ -245,9 +245,10 @@ export interface ProjectField {
 }
 
 /** One project row, in the project's own board order — the order
- *  `updateProjectV2ItemPosition` reasons about. `number` is the issue/PR number
- *  the selection store keys on; `contentId` is the Issue/PullRequest node id
- *  that rename and the mark verbs mutate. */
+ *  `updateProjectV2ItemPosition` reasons about. The selection store keys on
+ *  `itemKey(item)` (repository and number); `contentId` is the Issue/PullRequest
+ *  node id that rename and the mark verbs mutate. Draft issues and items the
+ *  viewer cannot read are not here: they have no issue to edit. */
 export interface ProjectItem {
   itemId: string
   number: number
@@ -280,13 +281,18 @@ interface RawField {
 }
 interface RawItem {
   id: string
-  content: {
-    __typename: 'Issue' | 'PullRequest'
-    id: string
-    number: number
-    title: string
-    repository: { id: string; nameWithOwner: string }
-  } | null
+  /** `null` when the viewer cannot read the item. A draft issue is
+   *  `{ __typename: 'DraftIssue' }` and carries none of the fields below. */
+  content:
+    | {
+        __typename: 'Issue' | 'PullRequest'
+        id: string
+        number: number
+        title: string
+        repository: { id: string; nameWithOwner: string }
+      }
+    | { __typename: 'DraftIssue' }
+    | null
 }
 
 export async function fetchProject(
@@ -308,15 +314,18 @@ export async function fetchProject(
     if (!project) throw new Error(`Project ${login}/${number} not found`)
     head ??= project
     for (const node of project.items.nodes) {
-      if (!node.content) continue
+      const c = node.content
+      // An allowlist, not "has content": a draft has content with no repository,
+      // and a future union member would be the same surprise.
+      if (c?.__typename !== 'Issue' && c?.__typename !== 'PullRequest') continue
       items.push({
         itemId: node.id,
-        number: node.content.number,
-        contentId: node.content.id,
-        title: node.content.title,
-        typename: node.content.__typename,
-        repo: node.content.repository.nameWithOwner,
-        repoId: node.content.repository.id,
+        number: c.number,
+        contentId: c.id,
+        title: c.title,
+        typename: c.__typename,
+        repo: c.repository.nameWithOwner,
+        repoId: c.repository.id,
       })
     }
     cursor = project.items.pageInfo.hasNextPage ? project.items.pageInfo.endCursor : null

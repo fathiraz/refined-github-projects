@@ -14,7 +14,7 @@ import { persistFields } from '@/lib/field-cache'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
 import { fetchProject } from '@/lib/github'
 import { fetchItemDetails } from '@/lib/item-details'
-import { contextFromUrl, itemIdOf } from '@/lib/project-table-dom'
+import { contextFromUrl, itemIdOf, itemKey } from '@/lib/project-table-dom'
 
 /** 400ms open delay avoids a card on every pass of the mouse; 150ms close
  *  grace survives the gap between the gutter cell and the card itself. */
@@ -30,7 +30,7 @@ const CLOSE_GRACE = 150
  */
 export function RowHovercard(): ReactNode {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const [issueNumber, setIssueNumber] = useState<string | null>(null)
+  const [issueKey, setIssueKey] = useState<string | null>(null)
   const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -42,7 +42,7 @@ export function RowHovercard(): ReactNode {
     clearTimeout(openTimer.current)
     openTimer.current = setTimeout(() => {
       setAnchor(el)
-      setIssueNumber(id)
+      setIssueKey(id)
     }, OPEN_DELAY)
   }
 
@@ -51,7 +51,7 @@ export function RowHovercard(): ReactNode {
     clearTimeout(closeTimer.current)
     closeTimer.current = setTimeout(() => {
       setAnchor(null)
-      setIssueNumber(null)
+      setIssueKey(null)
       setPos(null)
     }, CLOSE_GRACE)
   }
@@ -102,8 +102,8 @@ export function RowHovercard(): ReactNode {
   })
 
   const itemId = useMemo(
-    () => project?.items.find((i) => String(i.number) === issueNumber)?.itemId ?? null,
-    [project, issueNumber],
+    () => project?.items.find((i) => itemKey(i) === issueKey)?.itemId ?? null,
+    [project, issueKey],
   )
 
   const { data } = useQuery({
@@ -125,7 +125,7 @@ export function RowHovercard(): ReactNode {
     })
   }, [anchor, data])
 
-  if (!anchor || !issueNumber || !pos) return null
+  if (!anchor || !issueKey || !pos) return null
 
   return (
     <div

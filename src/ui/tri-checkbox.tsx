@@ -1,9 +1,12 @@
 import { CheckIcon, DashIcon } from '@primer/octicons-react'
 import { selection, triState, useSelection } from '@/lib/selection-store'
 
-export function TriCheckbox({ ids, label }: { ids: string[]; label: string }) {
-  const state = triState(ids, useSelection())
-  const toggle = () => selection.setMany(ids, state !== 'all')
+/** `ids` is a getter, read on every render and again on click: the DOM it reads
+ *  from keeps changing (rows load, GitHub reuses row elements), so a list captured
+ *  at mount would act on rows that are no longer there. */
+export function TriCheckbox({ ids, label }: { ids: () => string[]; label: string }) {
+  const state = triState(ids(), useSelection())
+  const toggle = () => selection.toggleMany(ids())
   return (
     <span
       className="rgp-cb"
