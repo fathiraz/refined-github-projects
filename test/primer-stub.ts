@@ -25,6 +25,9 @@ const host =
 const Button = (props: Props) =>
   host('button', { type: 'button', 'data-variant': props.variant })(props)
 const TextInput = host('input')
+// A badge and an avatar keep the props a test reads: the colour and the size.
+const Label = (props: Props) => host('span', { 'data-variant': props.variant })(props)
+const Avatar = (props: Props) => host('img', { 'data-size': props.size })(props)
 const Flash = (props: Props) => host('div', { 'data-variant': props.variant })(props)
 const FormControl = Object.assign(host('div'), {
   Label: host('label'),
@@ -33,7 +36,8 @@ const FormControl = Object.assign(host('div'), {
 })
 
 export const primerStub = {
-  Avatar: host('img'),
+  Avatar,
+  Label,
   Button,
   TextInput,
   Textarea: host('textarea'),
