@@ -13,13 +13,15 @@ export const ITEM_DETAILS = `
             body
             state
             repository { id nameWithOwner }
-            assignees(first: 10) { nodes { id login } }
+            assignees(first: 10) { nodes { id login avatarUrl } }
             labels(first: 20) { nodes { id name color } }
             issueType { id name color }
             milestone { id title }
             parent { id number title repository { nameWithOwner } }
-            blockedBy(first: 20) { nodes { id number title } }
-            blocking(first: 20) { nodes { id number title } }
+            subIssuesSummary { total completed }
+            subIssues(first: 5) { nodes { id number title state } }
+            blockedBy(first: 20) { totalCount nodes { id number title } }
+            blocking(first: 20) { totalCount nodes { id number title } }
           }
         }
         fieldValues(first: 50) {
@@ -76,15 +78,23 @@ export interface ItemDetails {
   state: string
   repo: string
   repoId: string
-  assignees: { id: string; login: string }[]
+  assignees: { id: string; login: string; avatarUrl: string }[]
   labels: { id: string; name: string; color: string }[]
   issueType: { id: string; name: string; color: string } | null
   /** Read-only. Milestone is not an editable field in this scope (Self-review
    *  deviation #10) — the 1g hovercard displays it, nothing writes it. */
   milestone: { id: string; title: string } | null
   parent: { id: string; number: number; title: string; repo: string } | null
+  /** GitHub's own counts, not the length of the five fetched nodes. */
+  subIssues: {
+    total: number
+    completed: number
+    nodes: { id: string; number: number; title: string; state: string }[]
+  }
   blockedBy: { id: string; number: number; title: string }[]
+  blockedByTotal: number
   blocking: { id: string; number: number; title: string }[]
+  blockingTotal: number
   fieldValues: ItemFieldValue[]
 }
 
@@ -153,10 +163,63 @@ export async function fetchItemDetails(itemId: string): Promise<ItemDetails> {
           repo: c.parent.repository.nameWithOwner,
         }
       : null,
+    subIssues: {
+      total: c.subIssuesSummary?.total ?? 0,
+      completed: c.subIssuesSummary?.completed ?? 0,
+      nodes: c.subIssues?.nodes ?? [],
+    },
     blockedBy: c.blockedBy?.nodes ?? [],
+    blockedByTotal: c.blockedBy?.totalCount ?? 0,
     blocking: c.blocking?.nodes ?? [],
+    blockingTotal: c.blocking?.totalCount ?? 0,
     fieldValues: (node.fieldValues?.nodes ?? [])
       .map(flatten)
       .filter((v: ItemFieldValue | null): v is ItemFieldValue => v !== null),
   }
+}
+
+export interface RelationRow {
+  label: string
+  /** Sub-issues only: whole percent complete, from GitHub's counts. */
+  progress?: number
+  /** `done` is set on sub-issues only: closed is true, open is false. */
+  entries: { id: string; text: string; done?: boolean }[]
+  /** How many more exist than `entries` shows. */
+  more: number
+}
+
+const entryOf = (i: { id: string; number: number; title: string }) => ({
+  id: i.id,
+  text: `#${i.number} ${i.title}`,
+})
+
+/** The hovercard's Parent, Sub-issues, Blocked by and Blocking rows, in that
+ *  order. A relation the item does not have is left out. */
+export function relationRows(d: ItemDetails): RelationRow[] {
+  const rows: RelationRow[] = []
+  if (d.parent) rows.push({ label: 'Parent', entries: [entryOf(d.parent)], more: 0 })
+  const { total, completed, nodes } = d.subIssues
+  if (total > 0) {
+    rows.push({
+      label: `Sub-issues · ${completed}/${total}`,
+      progress: Math.round((completed / total) * 100),
+      entries: nodes.map((n) => ({ ...entryOf(n), done: n.state === 'CLOSED' })),
+      more: Math.max(0, total - nodes.length),
+    })
+  }
+  if (d.blockedBy.length > 0) {
+    rows.push({
+      label: 'Blocked by',
+      entries: d.blockedBy.map(entryOf),
+      more: Math.max(0, d.blockedByTotal - d.blockedBy.length),
+    })
+  }
+  if (d.blocking.length > 0) {
+    rows.push({
+      label: 'Blocking',
+      entries: d.blocking.map(entryOf),
+      more: Math.max(0, d.blockingTotal - d.blocking.length),
+    })
+  }
+  return rows
 }

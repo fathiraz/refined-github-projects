@@ -12,13 +12,16 @@ const details: ItemDetails = {
   state: 'OPEN',
   repo: 'fathiraz/nistip',
   repoId: 'R_1',
-  assignees: [{ id: 'U_1', login: 'fathiraz' }],
+  assignees: [{ id: 'U_1', login: 'fathiraz', avatarUrl: 'https://example.com/a.png' }],
   labels: [{ id: 'LA_1', name: 'documentation', color: '0075ca' }],
   issueType: { id: 'IT_1', name: 'Bug', color: 'RED' },
   milestone: { id: 'MI_1', title: 'v2' },
   parent: { id: 'I_9', number: 9, title: 'Parent', repo: 'fathiraz/nistip' },
+  subIssues: { total: 0, completed: 0, nodes: [] },
   blockedBy: [{ id: 'I_12', number: 12, title: 'Blocker' }],
+  blockedByTotal: 1,
   blocking: [{ id: 'I_13', number: 13, title: 'Blocked' }],
+  blockingTotal: 1,
   fieldValues: [
     {
       fieldId: 'F_status',
