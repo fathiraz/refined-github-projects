@@ -376,8 +376,8 @@ v2 does these differently on purpose, so they are not rows. The ones marked (to 
 - The README no longer advertises the sprint widget or per-group counters (PR 13).
 - With no usable token the in-page bar is replaced by the token nudge (a message and a Set up GitHub token button), or by a danger flash after three failed status reads; no palette step, dialog or chord opens until a token exists. The nudge reads the status again when the tab regains focus, so it clears once a token is saved on the setup tab. Main showed the nudge in the bar and the onboarding coach. (to confirm)
 - The field list is not behind an Edit fields chip. Focusing the bar input, its "…" button or ⌘K opens it for the selected items, and typing filters it. (to confirm)
-- An Apply that cannot start shows the bar's one warning, "A run is already in progress. Wait for one to finish before starting another.", and keeps the staged edit; main said "Could not start the bulk update. Try again." v2 has no message to a background step that can fail to start, so a refused start means a live run. (to confirm)
-- The assignee, label and issue-type pickers pick one option at a time and stage it as a chip, so several go out in one Apply by staging several chips; main ticked checkboxes in one list. The assignee picker shows the login only. (to confirm)
+- An Apply that cannot start shows the bar's warning "A run is already in progress. Wait for one to finish before starting another." and keeps the staged edit, because v2 has no background step that fails to start, so a refused start means a live run; a plan with no writes (an issue type on pull requests alone) shows "Nothing to change on the selected items." instead and never reaches the queue. Main said "Could not start the bulk update. Try again." (to confirm)
+- The assignee, label and issue-type pickers pick one option at a time and stage it as a chip, so several go out in one Apply by staging several chips; main ticked checkboxes in one list. The assignee picker shows no display name beside the avatar and login. (to confirm)
 
 ## Open decisions
 
