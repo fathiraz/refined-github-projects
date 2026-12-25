@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   type CSSProperties,
   type ReactNode,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -33,44 +34,51 @@ export function RowHovercard(): ReactNode {
   const cardRef = useRef<HTMLDivElement>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const clicked = useRef<HTMLElement | null>(null)
 
-  function open(el: HTMLElement, id: string) {
-    clearTimeout(closeTimer.current)
-    clearTimeout(openTimer.current)
-    openTimer.current = setTimeout(() => {
-      setAnchor(el)
-      setIssueKey(id)
-    }, OPEN_DELAY)
-  }
-
-  function dismiss() {
+  const dismiss = useCallback(() => {
     setAnchor(null)
     setIssueKey(null)
     setPos(null)
-  }
+  }, [])
 
-  function close() {
-    clearTimeout(openTimer.current)
-    clearTimeout(closeTimer.current)
-    closeTimer.current = setTimeout(dismiss, CLOSE_GRACE)
-  }
-
-  function cancelClose() {
-    clearTimeout(closeTimer.current)
-  }
-
+  // Everything runs off these document listeners, none off React's
+  // onPointerEnter/Leave: the checkbox is a React root of its own, and React
+  // ignores a pointerover whose relatedTarget it manages, so a direct move from
+  // the checkbox onto the card never reached the card's own handlers.
   useEffect(() => {
-    function slotFor(e: Event): HTMLElement | null {
-      return (e.target as HTMLElement).closest<HTMLElement>('.rgp-slot-gutter')
+    const slotFor = (el: EventTarget | null) =>
+      (el as HTMLElement | null)?.closest<HTMLElement>('.rgp-slot-gutter') ?? null
+    const inCard = (el: EventTarget | null) => !!el && !!cardRef.current?.contains(el as Node)
+
+    function open(el: HTMLElement, id: string) {
+      clearTimeout(closeTimer.current)
+      clearTimeout(openTimer.current)
+      openTimer.current = setTimeout(() => {
+        // GitHub may have reused the row while the delay ran.
+        const row = el.closest<HTMLElement>('[role="row"]')
+        if (!el.isConnected || !row || itemIdOf(row) !== id) return
+        setAnchor(el)
+        setIssueKey(id)
+      }, OPEN_DELAY)
     }
     function onOver(e: Event) {
-      const slot = slotFor(e)
+      if (inCard(e.target)) return clearTimeout(closeTimer.current)
+      const slot = slotFor(e.target)
       const row = slot?.closest<HTMLElement>('[role="row"]')
       const id = row && itemIdOf(row)
-      if (slot && id) open(slot, id)
+      if (slot && id && slot !== clicked.current) open(slot, id)
     }
     function onOut(e: Event) {
-      if (slotFor(e)) close()
+      const slot = slotFor(e.target)
+      const to = (e as MouseEvent).relatedTarget
+      if (slot && !slot.contains(to as Node | null)) clicked.current = null
+      if (!slot && !inCard(e.target)) return
+      // Moving within the slot, or between the slot and the card, is not leaving.
+      if (inCard(to) || (slot && slot.contains(to as Node | null))) return
+      clearTimeout(openTimer.current)
+      clearTimeout(closeTimer.current)
+      closeTimer.current = setTimeout(dismiss, CLOSE_GRACE)
     }
     document.addEventListener('pointerover', onOver)
     document.addEventListener('pointerout', onOut)
@@ -84,7 +92,7 @@ export function RowHovercard(): ReactNode {
       document.removeEventListener('focusin', onOver)
       document.removeEventListener('focusout', onOut)
     }
-  }, [])
+  }, [dismiss])
 
   // While the card is open: a click on its anchor (ticking the box) or outside
   // it closes it, and so does GitHub reusing the row for another issue or
@@ -93,7 +101,11 @@ export function RowHovercard(): ReactNode {
   useEffect(() => {
     if (!anchor) return
     function onDown(e: Event) {
-      if (!cardRef.current?.contains(e.target as Node)) dismiss()
+      if (cardRef.current?.contains(e.target as Node)) return
+      // A click on the anchor (ticking the box) keeps the card shut until the
+      // pointer leaves the slot; the box's own focus and redraw fire pointerover.
+      if ((e.target as HTMLElement).closest('.rgp-slot-gutter') === anchor) clicked.current = anchor
+      dismiss()
     }
     const observer = new MutationObserver(() => {
       const row = anchor!.closest<HTMLElement>('[role="row"]')
@@ -110,7 +122,7 @@ export function RowHovercard(): ReactNode {
       document.removeEventListener('pointerdown', onDown, true)
       observer.disconnect()
     }
-  }, [anchor, issueKey])
+  }, [anchor, issueKey, dismiss])
 
   // The same project read the selection bar uses, so the row-number → real
   // itemId lookup this card needs is just a cache read.
@@ -155,8 +167,6 @@ export function RowHovercard(): ReactNode {
           transformOrigin: pos.above ? 'bottom left' : 'top left',
         } as CSSProperties
       }
-      onPointerEnter={cancelClose}
-      onPointerLeave={close}
     >
       {isError && !data ? (
         <div className="rgp-hover-loading">Could not load details.</div>

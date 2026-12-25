@@ -76,6 +76,7 @@ const rowOf = (label: string) =>
     (r) => r.querySelector('.rgp-hover-label')?.textContent === label,
   )!
 
+const box = (n = 1) => slot(n).querySelector<HTMLElement>('.rgp-cb')!
 const flush = () => act(() => vi.advanceTimersByTimeAsync(0))
 const hover = async (n = 1) => {
   await act(async () => {
@@ -108,6 +109,12 @@ beforeEach(async () => {
   setUrl('https://github.com/users/example/projects/1/views/1')
   document.body.innerHTML = `<div id="host"></div><div id="table">${issueRow(1)}${issueRow(2)}</div>`
   container = document.getElementById('host')!
+  // Like the real gutter, each slot is a React root of its own: React ignores a
+  // pointerover whose relatedTarget it manages, which is what F1 turns on.
+  await act(async () => {
+    for (const n of [1, 2])
+      createRoot(slot(n)).render(createElement('span', { className: 'rgp-cb' }, 'x'))
+  })
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   root = createRoot(container)
   await act(async () => {
@@ -295,6 +302,67 @@ describe('the cache', () => {
 })
 
 describe('closing', () => {
+  it('stays open when the pointer goes from the checkbox straight onto the card', async () => {
+    await hover()
+    await act(async () => {
+      box().dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: card() }))
+      card()!
+        .querySelector('.rgp-hover-title')!
+        .dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: box() }))
+      await vi.advanceTimersByTimeAsync(150)
+    })
+    expect(card()).not.toBeNull()
+  })
+
+  it('stays closed after a click on the checkbox until the pointer leaves the slot', async () => {
+    await hover()
+    await pointerdown(box())
+    expect(card()).toBeNull()
+
+    // A focus and a small move inside the same slot must not bring it back.
+    await act(async () => {
+      box().dispatchEvent(new Event('focusin', { bubbles: true }))
+      box().dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: slot() }))
+      slot().dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: box() }))
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(card()).toBeNull()
+
+    await act(async () => {
+      box().dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }))
+      await vi.advanceTimersByTimeAsync(150)
+    })
+    await hover()
+    expect(card()).not.toBeNull()
+  })
+
+  it('does not open for an issue the row stopped showing while the delay ran', async () => {
+    await act(async () => {
+      slot().dispatchEvent(new Event('pointerover', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(200)
+      document.querySelector('#table a')!.setAttribute('href', `/${REPO}/issues/2`)
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await flush()
+    expect(card()).toBeNull()
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('opens on keyboard focus after the delay and closes on blur', async () => {
+    await act(async () => {
+      box().dispatchEvent(new Event('focusin', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(400)
+    })
+    await flush()
+    expect(cardText()).toContain('Plan the launch #1')
+
+    await act(async () => {
+      box().dispatchEvent(new Event('focusout', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(150)
+    })
+    expect(card()).toBeNull()
+  })
+
   it('closes when the pointer leaves the anchor', async () => {
     await hover()
     await leave()
