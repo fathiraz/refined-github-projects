@@ -31,7 +31,6 @@
     "@tanstack/react-db": "^0.3.0",
     "@tanstack/react-query": "^5.102.0",
     "@webext-core/messaging": "^3.0.1",
-    "ky": "^2.1.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
