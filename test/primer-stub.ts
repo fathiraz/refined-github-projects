@@ -46,6 +46,8 @@ export const primerStub = {
     IconButton: host('button'),
   }),
   ProgressBar: host('span'),
+  // The tooltip text rides on the wrapper so a test can read it.
+  Tooltip: ({ children, text }: Props) => createElement('span', { 'data-tooltip': text }, children),
   Spinner: host('span'),
   Dialog: host('div'),
   Flash,

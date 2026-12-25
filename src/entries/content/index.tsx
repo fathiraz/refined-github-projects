@@ -13,12 +13,14 @@ import { CreateIssueFields } from '@/ui/create-issue-fields'
 import { QueueToast } from '@/ui/queue-toast'
 import { RowHovercard } from '@/ui/row-hovercard'
 import { SelectionBar } from '@/ui/selection-bar'
+import { syncSprintButton } from '@/ui/sprint-step'
 import './style.css'
 
 export default defineContentScript({
   matches: ['https://github.com/users/*/projects/*', 'https://github.com/orgs/*/projects/*'],
   main() {
     mountRows()
+    syncSprintButton()
     installShortcuts({
       selectAll: () => selection.setMany(loadedIds(), true),
       clear: () => selection.clear(),
@@ -30,6 +32,7 @@ export default defineContentScript({
       requestAnimationFrame(() => {
         scheduled = false
         mountRows()
+        syncSprintButton()
       })
     }).observe(document.body, {
       childList: true,

@@ -287,7 +287,6 @@ const item = (
 ): SprintItem => ({
   id,
   title,
-  createdAt: '2026-01-01T00:00:00Z',
   values,
 })
 const inSprint = (iterationId: string) => ({ F_sprint: { iterationId } })
@@ -729,7 +728,6 @@ const iterField = (id: string, open: Iteration[], done: Iteration[]) => ({
 })
 const node = (id: string, content: unknown, fieldValues: unknown[], extra = {}) => ({
   id,
-  createdAt: '2026-12-01T00:00:00Z',
   content,
   fieldValues: { pageInfo: { hasNextPage: false }, nodes: fieldValues },
   ...extra,
@@ -831,7 +829,6 @@ describe('fetchSprintData', () => {
     expect(data.items[0]).toEqual({
       id: 'I1',
       title: 'one',
-      createdAt: '2026-12-01T00:00:00Z',
       values: {
         F_sprint: { iterationId: ACTIVE },
         F_status: { optionId: 'O_doing' },

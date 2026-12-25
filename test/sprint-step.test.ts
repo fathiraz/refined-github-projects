@@ -26,7 +26,9 @@ import { fmt, fmtRange, SPRINT_RUN } from '@/lib/sprint-plan'
 import { type SprintSettings, sprintSettingsStorage, v1SprintSettingsStorage } from '@/lib/storage'
 import { cancelQueue, enqueueWrites } from '@/lib/write-queue'
 import { QueueToast } from '@/ui/queue-toast'
-import { SprintBody } from '@/ui/sprint-step'
+import { palette } from '@/lib/palette-store'
+import { sweepSlots } from '@/lib/slots'
+import { SprintBody, syncSprintButton } from '@/ui/sprint-step'
 import { ACTIONS, Palette, type PaletteProps, paletteRows } from '@/ui/palette'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -81,7 +83,6 @@ const item = (
 ): SprintItem => ({
   id,
   title,
-  createdAt: '2026-12-01T00:00:00Z',
   values,
 })
 const inSprint = (id: string) => ({ F_sprint: { iterationId: id } })
@@ -138,6 +139,7 @@ beforeEach(async () => {
   executeMutation.mockReset()
   // A write that never answers keeps a run live, which is the state a second start is refused in.
   executeMutation.mockImplementation(() => new Promise(() => {}))
+  palette.set(null)
   await sprintSettingsStorage.setValue({})
   await v1SprintSettingsStorage.setValue({})
 })
@@ -871,5 +873,53 @@ describe('End Sprint', () => {
     expect(text()).not.toContain('Open items will be moved to')
     expect(buttons().filter((b) => b.textContent === 'Cancel')).toHaveLength(0)
     expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
+/** GitHub's project header, as seen live: the status-update button sits in a wrapper div, which is
+ *  one of the children of the header actions div. */
+const ANCHOR = 'projects.header.view_status_updates'
+const header = (withAnchor = true) => {
+  const nav = document.createElement('div')
+  nav.setAttribute('role', 'navigation')
+  nav.innerHTML = `<div class="actions"><div class="wrap">${
+    withAnchor ? `<button data-telemetry-action="${ANCHOR}">Add status update</button>` : ''
+  }</div><div class="insights">Insights</div><div class="more">More</div></div>`
+  document.body.append(nav)
+  return nav
+}
+const sync = () => act(() => syncSprintButton())
+
+describe('the Sprint button in the project header', () => {
+  afterEach(() => {
+    document.querySelectorAll('[role=navigation]').forEach((n) => n.remove())
+    act(() => sweepSlots())
+  })
+
+  it('mounts once, right before the status-update button wrapper, across observer passes', async () => {
+    const nav = header()
+    await sync()
+    await sync()
+    await sync()
+    const actions = nav.querySelector('.actions')!
+    expect(nav.querySelectorAll('.rgp-slot-sprint')).toHaveLength(1)
+    const slot = nav.querySelector('.rgp-slot-sprint')!
+    expect(slot.parentElement).toBe(actions)
+    expect(slot.nextElementSibling).toBe(nav.querySelector('.wrap'))
+    expect(slot.textContent).toContain('Sprint')
+  })
+
+  it('mounts again after GitHub removes it', async () => {
+    const nav = header()
+    await sync()
+    nav.querySelector('.rgp-slot-sprint')!.remove()
+    await sync()
+    expect(nav.querySelectorAll('.rgp-slot-sprint')).toHaveLength(1)
+  })
+
+  it('does not mount without the status-update button', async () => {
+    const nav = header(false)
+    await sync()
+    expect(nav.querySelector('.rgp-slot')).toBeNull()
   })
 })

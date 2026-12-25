@@ -37,6 +37,11 @@
   margin-left: 4px;
 }
 
+/* The Sprint button sits in GitHub's header actions row, which spaces its own children. */
+.rgp-slot-sprint {
+  margin-left: 0;
+}
+
 /* One checkbox column. The gutter cell is a fixed width on the header row and on
    every data row, so anchoring to its right edge is the only placement that
    survives a row number growing from 1 to 143. The 9px inset is the slack

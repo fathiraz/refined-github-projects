@@ -14,6 +14,7 @@ import {
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
+import { palette, usePaletteStep } from '@/lib/palette-store'
 import {
   groupHeaderRows,
   groupItemIds,
@@ -43,7 +44,9 @@ export function SelectionBar() {
   const selected = useSelection()
   const [chips, setChips] = useState<Chip[]>([])
   const [query, setQuery] = useState('')
-  const [step, setStep] = useState<Step | null>(null)
+  const step = usePaletteStep()
+  // The step this bar last set itself. A different one came from outside (the Sprint button).
+  const ownStep = useRef<Step | null>(null)
   const [active, setActive] = useState(0)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -76,6 +79,19 @@ export function SelectionBar() {
 
   const items = allItems
   const byKey = useMemo(() => new Map(items.map((i) => [itemKey(i), i])), [items])
+
+  // Opens, closes or moves the palette, remembering that the bar did it.
+  function setStep(next: Step | null) {
+    ownStep.current = next
+    palette.set(next)
+  }
+
+  // A step set from outside, like the Sprint button's, opens as a row pick does: the same reset and
+  // focus. It runs after render because at zero selection the input only exists once a step is open.
+  useEffect(() => {
+    if (step !== ownStep.current) goTo(step)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
 
   // Resets the per-step scratch state (query, highlighted row, typed-value
   // draft) and hands focus back to the bar's own input — except into a typed
@@ -256,10 +272,10 @@ export function SelectionBar() {
             }
             onChange={(e) => {
               setQuery(e.target.value)
-              setStep((s) => s ?? { kind: 'root' })
+              setStep(palette.snapshot() ?? { kind: 'root' })
               setActive(0)
             }}
-            onFocus={() => setStep((s) => s ?? { kind: 'root' })}
+            onFocus={() => setStep(palette.snapshot() ?? { kind: 'root' })}
             onKeyDown={onKeyDown}
           />
         </div>

@@ -452,8 +452,7 @@ export async function fetchProject(
   // `items.get(n)` returned undefined and the write was dropped without a word.
   do {
     const res: FieldsResponse = await request<FieldsResponse>(query, { login, number, cursor })
-    const project: RawProject | null | undefined = (isOrg ? res.organization : res.user)
-      ?.projectV2
+    const project: RawProject | null | undefined = (isOrg ? res.organization : res.user)?.projectV2
     if (!project) throw new Error(`Project ${login}/${number} not found`)
     head ??= project
     for (const node of project.items.nodes) {
@@ -714,7 +713,6 @@ export const SPRINT_ITEMS = `
           pageInfo { hasNextPage endCursor }
           nodes {
             id
-            createdAt
             content {
               __typename
               ... on DraftIssue { title }
@@ -757,16 +755,12 @@ export interface Iteration {
 /** One field's value on an item, by the kind the sprint rules compare. A date or any other kind
  *  is left out: nothing here reads it. */
 export type SprintValue =
-  | { iterationId: string }
-  | { optionId: string }
-  | { text: string }
-  | { number: number }
+  { iterationId: string } | { optionId: string } | { text: string } | { number: number }
 
 /** A project item as the sprint rules see it. A draft is an item like the rest. */
 export interface SprintItem {
   id: string
   title: string
-  createdAt: string
   /** Keyed by field id. */
   values: Record<string, SprintValue>
 }
@@ -792,7 +786,6 @@ interface RawSprintResponse {
       pageInfo: { hasNextPage: boolean; endCursor: string | null }
       nodes: {
         id: string
-        createdAt: string
         /** `null` when the viewer cannot read the item. */
         content: { __typename: string; title?: string } | null
         fieldValues: { pageInfo: { hasNextPage: boolean }; nodes: RawSprintValue[] }
@@ -848,7 +841,7 @@ export async function fetchSprintData(
         const value = sprintValue(v)
         if (value && v.field?.id !== undefined) values[v.field.id] = value
       }
-      items.push({ id: raw.id, title: raw.content.title ?? '', createdAt: raw.createdAt, values })
+      items.push({ id: raw.id, title: raw.content.title ?? '', values })
     }
     cursor = res.node.items.pageInfo.hasNextPage ? res.node.items.pageInfo.endCursor : null
   } while (cursor !== null)
