@@ -13,6 +13,11 @@ vi.mock('@/lib/csv', async (original) => ({
   ...(await original<typeof import('@/lib/csv')>()),
   downloadCsv: download,
 }))
+const clearSelection = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/selection-store', async (original) => {
+  const real = await original<typeof import('@/lib/selection-store')>()
+  return { ...real, selection: { ...real.selection, clear: clearSelection } }
+})
 const enqueue = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/write-queue', async (original) => ({
   ...(await original<typeof import('@/lib/write-queue')>()),
@@ -81,6 +86,7 @@ beforeEach(() => {
   fetchValues.mockReset()
   download.mockReset()
   enqueue.mockReset()
+  clearSelection.mockReset()
 })
 
 afterEach(() => {
@@ -109,7 +115,7 @@ describe('the export step', () => {
     expect(csv).toBe('"Title"\r\n"Example task 1"\r\n"Example task 3"')
     expect(now).toBeInstanceOf(Date)
     expect(props.close).toHaveBeenCalledTimes(1)
-    expect(props.selected.size).toBe(2)
+    expect(clearSelection).not.toHaveBeenCalled()
     expect(enqueue).not.toHaveBeenCalled()
   })
 
