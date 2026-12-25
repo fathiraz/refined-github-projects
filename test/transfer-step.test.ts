@@ -72,8 +72,7 @@ const propsFor = (all: ProjectItem[], selected: Set<string>, over: Partial<Palet
     active: 0,
     setActive: vi.fn(),
     draft: '',
-    setDraft: vi.fn(),
-    focusInput: vi.fn(),
+    goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),
     ...over,
@@ -572,14 +571,14 @@ describe('leaving the step', () => {
     const props = propsFor(all, keys(all))
     await show(props)
     await click(button('Cancel'))
-    expect(props.setStep).toHaveBeenLastCalledWith({ kind: 'root' })
-    ;(props.setStep as ReturnType<typeof vi.fn>).mockClear()
+    expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
+    ;(props.goTo as ReturnType<typeof vi.fn>).mockClear()
     act(() => {
       host
         .querySelector('input')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
-    expect(props.setStep).toHaveBeenLastCalledWith({ kind: 'root' })
+    expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
     expect(enqueue).not.toHaveBeenCalled()
   })
 

@@ -14,7 +14,7 @@ import {
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 import { surround } from '@/ui/field-editor'
-import { goTo, type PaletteProps } from '@/ui/palette'
+import { type PaletteProps } from '@/ui/palette'
 
 const TABS: { key: RenameTab; label: string }[] = [
   { key: 'replace', label: 'Replace' },
@@ -198,7 +198,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
         </div>
       </div>
       <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => goTo(props, { kind: 'root' })}>
+        <Button size="small" variant="invisible" onClick={() => props.goTo({ kind: 'root' })}>
           Cancel
         </Button>
         <Button size="small" variant="primary" disabled={changed === 0 || error !== null} onClick={fire}>

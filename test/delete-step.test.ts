@@ -48,8 +48,7 @@ const propsFor = (all: ProjectItem[], selected: Set<string>, over: Partial<Palet
     active: 0,
     setActive: vi.fn(),
     draft: '',
-    setDraft: vi.fn(),
-    focusInput: vi.fn(),
+    goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),
     ...over,
@@ -300,7 +299,7 @@ describe('a stale snapshot never deletes', () => {
     const props = propsFor(all, keys(all.slice(0, 3)))
     show(props)
     click(button('Cancel'))
-    expect(props.setStep).toHaveBeenCalledWith({ kind: 'root' })
+    expect(props.goTo).toHaveBeenCalledWith({ kind: 'root' })
   })
 })
 
@@ -310,14 +309,14 @@ describe('leaving the step', () => {
     const props = propsFor(all, keys(all))
     show(props)
     click(button('Cancel'))
-    expect(props.setStep).toHaveBeenLastCalledWith({ kind: 'root' })
-    ;(props.setStep as ReturnType<typeof vi.fn>).mockClear()
+    expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
+    ;(props.goTo as ReturnType<typeof vi.fn>).mockClear()
     act(() => {
       host
         .querySelector('button')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
-    expect(props.setStep).toHaveBeenLastCalledWith({ kind: 'root' })
+    expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
     expect(enqueue).not.toHaveBeenCalled()
   })
 })

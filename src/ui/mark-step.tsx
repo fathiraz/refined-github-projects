@@ -19,7 +19,7 @@ import {
 import { issueStates, itemKey } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites, type QueueRun } from '@/lib/write-queue'
-import { type PaletteProps, goTo, PaletteRow } from '@/ui/palette'
+import { type PaletteProps, PaletteRow } from '@/ui/palette'
 
 const SECTIONS: MarkRow['section'][] = ['Status', 'Visibility', 'Conversation']
 
@@ -98,7 +98,7 @@ export function markBody(props: PaletteProps): ReactNode {
                 label={row.label}
                 kbd={row.kbd}
                 onSelect={() =>
-                  row.verb === 'lock' ? goTo(props, { kind: 'lock' }) : fire(props, row.verb)
+                  row.verb === 'lock' ? props.goTo({ kind: 'lock' }) : fire(props, row.verb)
                 }
               />
             ))}
@@ -135,7 +135,7 @@ export function LockBody(props: PaletteProps): ReactNode {
         </RadioGroup>
       </div>
       <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => goTo(props, { kind: 'mark' })}>
+        <Button size="small" variant="invisible" onClick={() => props.goTo({ kind: 'mark' })}>
           Cancel
         </Button>
         <Button size="small" variant="primary" onClick={() => fire(props, 'lock', reason)}>

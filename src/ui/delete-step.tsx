@@ -13,7 +13,7 @@ import {
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
-import { type PaletteProps, goTo } from '@/ui/palette'
+import { type PaletteProps } from '@/ui/palette'
 
 /** Delete: one confirm step, no undo. What it lists and what Confirm sends are
  *  the snapshot taken when it opened, so a selection that moves underneath it
@@ -35,7 +35,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
     ;(typedRequired ? wordRef : cancelRef).current?.focus()
   }, [typedRequired])
 
-  const back = () => goTo(props, { kind: 'root' })
+  const back = () => props.goTo({ kind: 'root' })
 
   function confirm() {
     if (!canConfirm) return
