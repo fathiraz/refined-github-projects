@@ -348,6 +348,79 @@ describe('closing', () => {
     expect(request).not.toHaveBeenCalled()
   })
 
+  it('opens after the delay, stays while the pointer is on the card, and closes on leave, blur or click', async () => {
+    const at = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    const over = (el: Element, relatedTarget: Element | null = null) =>
+      act(async () => {
+        el.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget }))
+      })
+    const out = (el: Element, relatedTarget: Element | null = null) =>
+      act(async () => {
+        el.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget }))
+      })
+    const focus = (type: 'focusin' | 'focusout') =>
+      act(async () => {
+        box().dispatchEvent(new Event(type, { bubbles: true }))
+      })
+
+    // Hover: nothing until the 400 ms delay has run.
+    await over(slot())
+    await at(399)
+    expect(card()).toBeNull()
+    await at(1)
+    await flush()
+    expect(cardText()).toContain('Plan the launch #1')
+
+    // From the checkbox onto the card: stays open. Off the card: closes.
+    await out(box(), card())
+    await over(card()!.querySelector('.rgp-hover-title')!, box())
+    await at(150)
+    expect(card()).not.toBeNull()
+    await out(card()!.querySelector('.rgp-hover-title')!, document.body)
+    await at(150)
+    expect(card()).toBeNull()
+
+    // Keyboard focus opens it after the delay, and blur closes it.
+    await focus('focusin')
+    await at(399)
+    expect(card()).toBeNull()
+    await at(1)
+    await flush()
+    expect(card()).not.toBeNull()
+    await focus('focusout')
+    await at(150)
+    expect(card()).toBeNull()
+
+    // A click on the anchor closes it.
+    await over(slot())
+    await at(400)
+    await flush()
+    expect(card()).not.toBeNull()
+    await pointerdown(box())
+    expect(card()).toBeNull()
+  })
+
+  it('a click inside the open delay cancels the open and keeps the card shut until the pointer leaves', async () => {
+    await act(async () => {
+      slot().dispatchEvent(new Event('pointerover', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(200)
+    })
+    await pointerdown(box())
+    await act(async () => {
+      box().dispatchEvent(new Event('focusin', { bubbles: true }))
+      slot().dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: box() }))
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(card()).toBeNull()
+
+    await act(async () => {
+      box().dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }))
+      await vi.advanceTimersByTimeAsync(150)
+    })
+    await hover()
+    expect(card()).not.toBeNull()
+  })
+
   it('opens on keyboard focus after the delay and closes on blur', async () => {
     await act(async () => {
       box().dispatchEvent(new Event('focusin', { bubbles: true }))

@@ -80,6 +80,16 @@ export function RowHovercard(): ReactNode {
       clearTimeout(closeTimer.current)
       closeTimer.current = setTimeout(dismiss, CLOSE_GRACE)
     }
+    // A click on a slot (ticking the box) cancels a pending open and keeps the
+    // card shut until the pointer leaves the slot: the box's own focus and
+    // redraw fire pointerover again. Capture, because the slot stops bubbling.
+    function onDown(e: Event) {
+      const slot = slotFor(e.target)
+      if (!slot || inCard(e.target)) return
+      clicked.current = slot
+      clearTimeout(openTimer.current)
+    }
+    document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('pointerover', onOver)
     document.addEventListener('pointerout', onOut)
     document.addEventListener('focusin', onOver)
@@ -87,6 +97,7 @@ export function RowHovercard(): ReactNode {
     return () => {
       clearTimeout(openTimer.current)
       clearTimeout(closeTimer.current)
+      document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('pointerover', onOver)
       document.removeEventListener('pointerout', onOut)
       document.removeEventListener('focusin', onOver)
@@ -101,11 +112,7 @@ export function RowHovercard(): ReactNode {
   useEffect(() => {
     if (!anchor) return
     function onDown(e: Event) {
-      if (cardRef.current?.contains(e.target as Node)) return
-      // A click on the anchor (ticking the box) keeps the card shut until the
-      // pointer leaves the slot; the box's own focus and redraw fire pointerover.
-      if ((e.target as HTMLElement).closest('.rgp-slot-gutter') === anchor) clicked.current = anchor
-      dismiss()
+      if (!cardRef.current?.contains(e.target as Node)) dismiss()
     }
     const observer = new MutationObserver(() => {
       const row = anchor!.closest<HTMLElement>('[role="row"]')
