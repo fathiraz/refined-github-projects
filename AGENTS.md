@@ -102,7 +102,7 @@ This repository contains "Refined GitHub Projects", a browser extension built wi
 - **UI:** React 19 + `@primer/react` v38. **No `sx` prop, no `Box` component** — v38 removed both. Style with plain CSS classes and Primer CSS custom properties (`var(--bgColor-default)`, `var(--borderColor-default)`, etc.).
 - **Fetching:** `@tanstack/react-query` in the content script — its declarative `retry`/`retryDelay` absorb rate limits and `Retry-After`.
 - **Mutation queue:** `@tanstack/pacer`'s `AsyncQueuer` — paces writes only, `concurrency: 1`, `wait: 500`. It does not inspect HTTP errors; the query client's retry policy already did.
-- **Storage:** `@tanstack/db` custom `SyncConfig` collections over `browser.storage.local` (`src/lib/field-cache.ts`), never `localStorage`.
+- **Storage:** WXT `storage` over `browser.storage.local` (`src/lib/storage.ts`), never `localStorage`.
 - **State:** in-memory module-level pub/sub stores in `src/lib/*-store.ts`, read via `useSyncExternalStore`.
 - **API:** plain `async`/`await` over native `fetch`, background-only, in `src/lib/gql.ts` — no retry loop there.
 - **Messaging:** `@webext-core/messaging` with a hand-written `ProtocolMap` in `src/lib/messages.ts`.
@@ -119,13 +119,13 @@ Three layers, each with exactly one job:
    │ Content Script     │       │ Background SW            │    │ Popup              │
    │ React, light DOM   │ wxt   │ entries/background.ts    │    │ React              │
    │ TanStack Query      │ msgs  │  owns PAT + fetch()      │    │ token setup        │
-   │ + Pacer + DB        │ ───▶  │  gql.ts: no retry        │    │                    │
+   │ + Pacer             │ ───▶  │  gql.ts: no retry        │    │                    │
    │ module stores       │ ◀───  │                          │    └────────────────────┘
    └────────────────────┘       └──────────────────────────┘
 ```
 
 - The **background** owns the PAT and every `fetch` — `gql()` injects the token, classifies the HTTP status, and returns a discriminated `GqlResult`, with no retry loop.
-- The **content script** owns TanStack Query (`src/lib/query-client.ts`), whose `retry`/`retryDelay` absorb `Retry-After`, and TanStack DB (`src/lib/field-cache.ts`), which persists project field metadata to `browser.storage.local`.
+- The **content script** owns TanStack Query (`src/lib/query-client.ts`), whose `retry`/`retryDelay` absorb `Retry-After`, which also holds the project's fields and items for the palette and the create-issue section.
 - **Pacer** (`src/lib/write-queue.ts`) sits between the UI and the mutation dispatcher doing nothing but pacing.
 
 Errors cross the background↔content message boundary **as data, not as thrown `Error`s** — extension messaging does not reliably preserve custom fields like `_tag` and `retryAfter`, which the retry policy needs. `src/lib/gql.ts` serializes; `src/lib/query-client.ts` (`rehydrate`) reconstructs the real `GithubError` before `request()` throws it, so `shouldRetry`/`retryDelayMs` can `instanceof` it.
@@ -133,7 +133,7 @@ Errors cross the background↔content message boundary **as data, not as thrown 
 Cross-cutting modules:
 - **Errors** (`src/lib/errors.ts`): tagged ADT of plain `Error` subclasses, each with a literal `_tag` and its `name` set — `GithubRateLimitError`, `GithubServerError`, `GithubClientError`, `GithubGraphQLError`, `GithubNetworkError`, `GithubDecodeError`. An HTTP status is mapped by `classifyHttpError(...)`; callers narrow with a `switch` on `_tag` (`instanceof` also works).
 - **Stores** (`src/lib/selection-store.ts`, `src/lib/write-queue.ts`): each holds a module-local `current`/`state`, a `Set` of listeners, and a `subscribe(fn)` returning an unsubscribe, exposed to React via `useSyncExternalStore`.
-- **Field cache** (`src/lib/field-cache.ts`): a TanStack DB collection with a custom `SyncConfig` — the `browser.storage.onChanged` listener is registered **before** the first `browser.storage.local.get()` read, so writes landing mid-fetch aren't lost.
+- **Project fields:** `useProjectFields()` (`src/lib/use-project-fields.ts`) reads them through one TanStack Query key; nothing is persisted across page loads.
 
 **Where to add new code:**
 - New GitHub API call → add the query/mutation string to `src/lib/github.ts` and call it through `request()` from `src/lib/query-client.ts`. Keep the query literal and greppable.
@@ -151,7 +151,7 @@ Cross-cutting modules:
 2. **Security & Data Flow:**
    - NEVER execute `fetch` calls to GitHub directly from Content Scripts.
    - The UI (React components) must use WXT Messaging (`sendMessage`) to reach the Background Service Worker.
-   - The Background Service Worker handles all PAT retrieval from storage and executes the GraphQL requests. The PAT never enters a TanStack DB collection, never enters `localStorage`, and never crosses into page context.
+   - The Background Service Worker handles all PAT retrieval from storage and executes the GraphQL requests. The PAT never enters a query cache, never enters `localStorage`, and never crosses into page context.
 
 3. **DOM Stability:**
    - GitHub's DOM updates frequently and is virtualised. When anchoring Content Script UI, prefer `[data-hovercard-subject-tag]` / ARIA roles over volatile CSS class names (see `src/lib/project-table-dom.ts`), and re-mount idempotently via a `MutationObserver` keyed on a `data-rgp` mark.

@@ -213,8 +213,7 @@ export function SelectionBar() {
           active={active}
           setActive={setActive}
           draft={draft}
-          setDraft={setDraft}
-          focusInput={focusInput}
+          goTo={goTo}
           busy={busy}
           setBusy={setBusy}
         />

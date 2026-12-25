@@ -18,7 +18,7 @@ import {
   transferOwner,
 } from '@/lib/transfer-plan'
 import { enqueueWrites } from '@/lib/write-queue'
-import { type PaletteProps, PaletteRow, goTo } from '@/ui/palette'
+import { type PaletteProps, PaletteRow } from '@/ui/palette'
 
 /** Destinations used this session, newest first. Module state: the palette
  *  unmounts when it closes, and the next Transfer should still lead with where
@@ -31,7 +31,7 @@ export function resetRecentRepos(): void {
 }
 
 const note = (text: string) => (
-  <p className="rgp-transfer-note" role="status">
+  <p className="rgp-step-note" role="status">
     {text}
   </p>
 )
@@ -78,7 +78,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
     ;(searchRef.current ?? cancelRef.current)?.focus()
   }, [owner])
 
-  const back = () => goTo(props, { kind: 'root' })
+  const back = () => props.goTo({ kind: 'root' })
 
   function choose(repo: TransferRepo) {
     setSnapshot(
@@ -224,7 +224,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
         back()
       }}
     >
-      <p className="rgp-transfer-title">
+      <p className="rgp-step-title">
         <ArrowRightIcon size={14} />
         Transfer {plural(selected.size, 'selected item')} to another repository.
       </p>
@@ -262,7 +262,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
             </Button>
           ) : null}
           {showSkipped ? (
-            <ul className="rgp-transfer-skipped">
+            <ul className="rgp-step-list rgp-step-list-wrap">
               {skipped.map((s) => (
                 <li key={s.key}>
                   {s.title} — {SKIP_LABEL[s.reason]}

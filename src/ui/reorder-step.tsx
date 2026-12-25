@@ -7,7 +7,7 @@ import { itemKey } from '@/lib/project-table-dom'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
-import { goTo, PaletteRow, type PaletteProps } from '@/ui/palette'
+import { PaletteRow, type PaletteProps } from '@/ui/palette'
 
 /** Both reorder rows and the target picker fire through here — the only
  *  difference is whether `targetItemId` is set. Fires immediately, no
@@ -53,7 +53,7 @@ const ROWS = [
     Icon: ArrowRightIcon,
     title: 'Custom position',
     hint: 'Place before / after a chosen item.',
-    onClick: (props: PaletteProps) => goTo(props, { kind: 'target', action: 'before' }),
+    onClick: (props: PaletteProps) => props.goTo({ kind: 'target', action: 'before' }),
   },
 ]
 

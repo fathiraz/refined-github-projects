@@ -10,11 +10,10 @@ import {
   useState,
 } from 'react'
 import { Spinner } from '@primer/react'
-import { persistFields } from '@/lib/field-cache'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
-import { fetchProject } from '@/lib/github'
 import { fetchItemDetails } from '@/lib/item-details'
-import { contextFromUrl, itemIdOf, itemKey } from '@/lib/project-table-dom'
+import { itemIdOf, itemKey } from '@/lib/project-table-dom'
+import { useProjectFields } from '@/lib/use-project-fields'
 
 /** 400ms open delay avoids a card on every pass of the mouse; 150ms close
  *  grace survives the gap between the gutter cell and the card itself. */
@@ -35,7 +34,6 @@ export function RowHovercard(): ReactNode {
   const cardRef = useRef<HTMLDivElement>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const ctx = contextFromUrl(location.href)
 
   function open(el: HTMLElement, id: string) {
     clearTimeout(closeTimer.current)
@@ -85,25 +83,15 @@ export function RowHovercard(): ReactNode {
       document.removeEventListener('focusin', onOver)
       document.removeEventListener('focusout', onOut)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Shares selection-bar.tsx's exact query key so both components dedupe onto
-  // one network fetch, and so the row-number → real itemId lookup this card
-  // needs is just a cache read, not a second fetch of its own.
-  const { data: project } = useQuery({
-    queryKey: ['fields', ctx?.login, ctx?.number],
-    enabled: ctx !== null,
-    queryFn: async () => {
-      const res = await fetchProject(ctx!.login, ctx!.number, ctx!.isOrg)
-      await persistFields(res.fields)
-      return res
-    },
-  })
+  // The same project read the selection bar uses, so the row-number → real
+  // itemId lookup this card needs is just a cache read.
+  const { items } = useProjectFields()
 
   const itemId = useMemo(
-    () => project?.items.find((i) => itemKey(i) === issueKey)?.itemId ?? null,
-    [project, issueKey],
+    () => items.find((i) => itemKey(i) === issueKey)?.itemId ?? null,
+    [items, issueKey],
   )
 
   const { data } = useQuery({

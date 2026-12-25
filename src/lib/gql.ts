@@ -1,32 +1,8 @@
-import ky from 'ky'
 import { GithubError, classifyHttpError } from '@/lib/errors'
 import type { GqlResult, SerializedGithubError } from '@/lib/messages'
 import { patStorage } from '@/lib/storage'
 
 const TIMEOUT_MS = 30_000
-
-const api = ky.create({
-  prefix: 'https://api.github.com',
-  timeout: TIMEOUT_MS,
-  // Classify ourselves — keep Retry-After / rate-limit headers readable.
-  throwHttpErrors: false,
-  // AGENTS.md §1: the HTTP layer never retries. query-client.ts owns
-  // Retry-After so the content script can render the paused countdown.
-  retry: 0,
-  headers: { 'GitHub-Feature-Request': 'ProjectV2' },
-  hooks: {
-    beforeRequest: [
-      // ky 2.x hands hooks a single state object, not a positional request.
-      async ({ request }) => {
-        // An explicit token (validateToken, checking a PAT not yet saved)
-        // is already on the request and wins.
-        if (request.headers.has('Authorization')) return
-        const pat = await patStorage.getValue()
-        request.headers.set('Authorization', `Bearer ${pat ?? ''}`)
-      },
-    ],
-  },
-})
 
 interface GraphQLBody {
   data?: unknown
@@ -55,9 +31,20 @@ export async function githubFetch(
 ): Promise<{ ok: true; res: Response } | { ok: false; error: SerializedGithubError }> {
   let res: Response
   try {
-    res = await api.post('graphql', {
-      json: { query, variables },
-      headers: token === undefined ? undefined : { Authorization: `Bearer ${token}` },
+    // No retry here: query-client.ts owns Retry-After so the content script can
+    // render the paused countdown. HTTP errors are classified below, not thrown.
+    // `AbortSignal.timeout` also bounds the body read (`decode`), so a stalled
+    // response cannot hold the single-slot write queue open.
+    res = await fetch('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: {
+        // An explicit token (validateToken, checking a PAT not yet saved) wins.
+        Authorization: `Bearer ${token ?? (await patStorage.getValue()) ?? ''}`,
+        'Content-Type': 'application/json',
+        'GitHub-Feature-Request': 'ProjectV2',
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch (cause) {
     return { ok: false, error: serialize(new GithubError({ _tag: 'GithubNetworkError', cause })) }
@@ -93,6 +80,14 @@ export async function decode<T = unknown>(res: Response): Promise<GqlResult<T>> 
   try {
     body = (await res.json()) as GraphQLBody
   } catch (cause) {
+    // The deadline fired while the body was still arriving: the call hung, the
+    // payload was not malformed.
+    if (
+      cause instanceof DOMException &&
+      (cause.name === 'TimeoutError' || cause.name === 'AbortError')
+    ) {
+      return { ok: false, error: serialize(new GithubError({ _tag: 'GithubNetworkError', cause })) }
+    }
     return {
       ok: false,
       error: serialize(

@@ -155,18 +155,6 @@ export function headerGutterCell(): HTMLElement | null {
   return headerRow()?.querySelector<HTMLElement>(':scope > [role="cell"]:first-child') ?? null
 }
 
-/** Item titles for the queue's status line and its failure list. Keyed by the
- *  same issue number `itemIdOf` returns, read off the same anchor. */
-export function rowTitles(): Map<string, string> {
-  const out = new Map<string, string>()
-  for (const row of projectRows()) {
-    const id = itemIdOf(row)
-    const title = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.textContent?.trim()
-    if (id && title) out.set(id, title)
-  }
-  return out
-}
-
 /** GitHub renders the item's state as an octicon inside the title cell. Pin and
  *  lock state are nowhere in the row markup, so the Mark step pairs those verbs
  *  instead of counting them. A selected id with no row on screen — virtualised

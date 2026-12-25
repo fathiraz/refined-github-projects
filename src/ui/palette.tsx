@@ -21,7 +21,6 @@ import {
   type Step,
   PALETTE_ID,
   filterFields,
-  isTyped,
   optionDomId,
 } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
@@ -140,14 +139,14 @@ export interface PaletteProps {
   active: number
   setActive: (i: number) => void
   /** The typed-value step's scratch input. Owned by the bar for the same
-   *  reason `active` is: `goTo` (below) resets it at every transition — in
-   *  both this file and selection-bar.tsx — instead of a `useEffect` reacting
-   *  to `step` changing. */
+   *  reason `active` is: `goTo` resets it at every transition instead of a
+   *  `useEffect` reacting to `step` changing. */
   draft: string
-  setDraft: (v: string) => void
-  /** Refocuses the bar's own `<input>`. Every transition except into a typed
-   *  field hands focus back to it. */
-  focusInput: () => void
+  /** Moves to another step, or closes the palette with `null`. Resets the
+   *  query, highlighted row, typed-value draft and busy flag, and hands focus
+   *  back to the bar's input. Owned by selection-bar.tsx, which also drives
+   *  transitions the palette cannot (chords, Escape, Enter, Apply). */
+  goTo: (next: Step | null) => void
   /** Set once a `fire()`/`apply()` gets refused by `enqueueWrites` because a
    *  differently-named run is already live. One flag, owned by the bar like
    *  `active`/`draft`, shared by every step instead of each keeping its own. */
@@ -166,23 +165,6 @@ export function BusyFlash() {
       {BUSY_MESSAGE}
     </Flash>
   )
-}
-
-/** Resets the per-step scratch state (query, highlighted row, typed-value
- *  draft, the busy flag) and refocuses the bar's input, then commits the
- *  transition. This is what used to be a `useEffect(() => ..., [step])` —
- *  React's lint calls out setting state synchronously inside an effect, so
- *  the reset now runs inline at the point of the transition instead of
- *  reacting to it after the fact. selection-bar.tsx defines its own
- *  equivalent for the transitions it triggers directly (Mark, …, Escape,
- *  Enter, Apply). */
-export function goTo(props: PaletteProps, next: Step): void {
-  props.setQuery('')
-  props.setActive(0)
-  props.setDraft('')
-  props.setBusy(false)
-  props.setStep(next)
-  if (!(next.kind === 'field' && isTyped(next.field))) props.focusInput()
 }
 
 /** `dataType` maps to the closest existing octicon — the mockup's `◐ ↻ ⏱`
@@ -320,14 +302,14 @@ function rootBody(props: PaletteProps): ReactNode {
               chevron={row.kind === 'field'}
               onSelect={() => {
                 if (row.kind === 'field') {
-                  goTo(props, { kind: 'field', field: row.field })
+                  props.goTo({ kind: 'field', field: row.field })
                 } else if (row.action.kind === 'create') {
                   // Mockup 9a: GitHub's dialog is the create flow. This row's
                   // whole job is to put the user in front of it.
                   focusAddItem()
                   props.close()
                 } else {
-                  goTo(props, { kind: row.action.kind })
+                  props.goTo({ kind: row.action.kind })
                 }
               }}
             />
@@ -347,7 +329,7 @@ function selectedItems(props: PaletteProps): ProjectItem[] {
 export function Palette(props: PaletteProps) {
   const { step } = props
   const heading = step.kind === 'field' ? step.field.name : HEADINGS[step.kind]
-  const back = step.kind === 'root' ? null : () => goTo(props, { kind: 'root' })
+  const back = step.kind === 'root' ? null : () => props.goTo({ kind: 'root' })
 
   function body(p: PaletteProps): ReactNode {
     switch (p.step.kind) {
@@ -361,9 +343,9 @@ export function Palette(props: PaletteProps) {
             bar={{ query: p.query, active: p.active, setActive: p.setActive }}
             onCommit={(chip) => {
               p.addChip(chip)
-              goTo(p, { kind: 'root' })
+              p.goTo({ kind: 'root' })
             }}
-            onCancel={() => goTo(p, { kind: 'root' })}
+            onCancel={() => p.goTo({ kind: 'root' })}
           />
         )
       case 'mark':
@@ -380,8 +362,13 @@ export function Palette(props: PaletteProps) {
         return <TransferBody {...p} />
       case 'delete':
         return <DeleteBody {...p} />
-      default:
+      case 'duplicate':
+        // The duplicate dialog renders in selection-bar.tsx, not in the palette.
         return null
+      default: {
+        const unreachable: never = p.step
+        return unreachable
+      }
     }
   }
 

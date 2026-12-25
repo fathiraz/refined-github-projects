@@ -72,8 +72,7 @@ const propsFor = (all: ProjectItem[], selected: Set<string>, over: Partial<Palet
     active: 0,
     setActive: vi.fn(),
     draft: '',
-    setDraft: vi.fn(),
-    focusInput: vi.fn(),
+    goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),
     ...over,
@@ -321,16 +320,16 @@ describe('choosing a destination shows what will and will not move', () => {
     await click(row('repo-b'))
     expect(text()).toContain('3 items cannot be transferred to example-org/repo-b.')
     expect(text()).toContain('Proceed to transfer the remaining 1 eligible item.')
-    expect(host.querySelectorAll('.rgp-transfer-skipped li')).toHaveLength(0)
+    expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
-    const lines = [...host.querySelectorAll('.rgp-transfer-skipped li')].map((li) => li.textContent)
+    const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)
     expect(lines).toEqual([
       'Example task 2 — Pull request (GitHub only transfers issues)',
       'Example task 3 — Already in the destination repository',
       'example-org/repo-z#99 — Could not resolve item details',
     ])
     await click(button('Hide details'))
-    expect(host.querySelectorAll('.rgp-transfer-skipped li')).toHaveLength(0)
+    expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
   })
 
   it('explains what GitHub does on transfer, from its own documentation', async () => {
@@ -365,7 +364,7 @@ describe('choosing a destination shows what will and will not move', () => {
     expect(button('Transfer 1 item to example-org/repo-b (1 of 3)').disabled).toBe(false)
     await click(button('Show details'))
     expect(
-      [...host.querySelectorAll('.rgp-transfer-skipped li')].map((li) => li.textContent),
+      [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent),
     ).toEqual([
       'Example task 1 — A private repository issue cannot go to a public repository',
       'Example task 2 — You need moderate access to the repository the issue is in',
@@ -572,14 +571,14 @@ describe('leaving the step', () => {
     const props = propsFor(all, keys(all))
     await show(props)
     await click(button('Cancel'))
-    expect(props.setStep).toHaveBeenLastCalledWith({ kind: 'root' })
-    ;(props.setStep as ReturnType<typeof vi.fn>).mockClear()
+    expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
+    ;(props.goTo as ReturnType<typeof vi.fn>).mockClear()
     act(() => {
       host
         .querySelector('input')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
-    expect(props.setStep).toHaveBeenLastCalledWith({ kind: 'root' })
+    expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
     expect(enqueue).not.toHaveBeenCalled()
   })
 

@@ -59,11 +59,35 @@ test('decode surfaces a malformed body as serialized data, never a throw', async
   if (!res.ok) expect(res.error._tag).toBe('GithubDecodeError')
 })
 
+test('every GitHub call carries an abort signal', async () => {
+  await patStorage.setValue('t')
+  let init: RequestInit | undefined
+  globalThis.fetch = (async (_input: unknown, i?: RequestInit) => {
+    init = i
+    return Response.json({ data: {} })
+  }) as unknown as typeof fetch
+
+  await gql('query{viewer{login}}', {})
+  expect(init?.signal).toBeInstanceOf(AbortSignal)
+})
+
+test('a body that times out is a network error, not a decode error', async () => {
+  await patStorage.setValue('t')
+  globalThis.fetch = (async () => ({
+    ok: true,
+    status: 200,
+    headers: new Headers(),
+    json: () => Promise.reject(new DOMException('timed out', 'TimeoutError')),
+  })) as unknown as typeof fetch
+
+  expect(await gql('q', {})).toMatchObject({ ok: false, error: { _tag: 'GithubNetworkError' } })
+})
+
 test('the beforeRequest hook injects the stored PAT', async () => {
   await patStorage.setValue('stored-pat')
   let seen: string | null = null
-  globalThis.fetch = (async (req: Request) => {
-    seen = req.headers.get('Authorization')
+  globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+    seen = new Headers(init?.headers).get('Authorization')
     return Response.json({ data: {} })
   }) as unknown as typeof fetch
 
@@ -74,8 +98,8 @@ test('the beforeRequest hook injects the stored PAT', async () => {
 test('an explicit token overrides the stored PAT', async () => {
   await patStorage.setValue('stored-pat')
   let seen: string | null = null
-  globalThis.fetch = (async (req: Request) => {
-    seen = req.headers.get('Authorization')
+  globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+    seen = new Headers(init?.headers).get('Authorization')
     return Response.json({ data: {} })
   }) as unknown as typeof fetch
 
@@ -107,8 +131,8 @@ describe('the token stays local', () => {
     async (_name, respond) => {
       await patStorage.setValue(TOKEN)
       const urls: string[] = []
-      globalThis.fetch = (async (req: Request) => {
-        urls.push(req.url)
+      globalThis.fetch = (async (input: string) => {
+        urls.push(input)
         return respond()
       }) as unknown as typeof fetch
       const logged = consoleCalls()
@@ -144,10 +168,19 @@ test('a request that hangs for 30 seconds fails as a network error, once, and is
   await patStorage.setValue('t')
   vi.useFakeTimers()
   try {
+    // Fake timers do not drive the platform's own AbortSignal.timeout, so build
+    // an equivalent signal on the (faked) setTimeout.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const c = new AbortController()
+      setTimeout(() => c.abort(new DOMException('timed out', 'TimeoutError')), ms)
+      return c.signal
+    })
     let sent = 0
-    globalThis.fetch = (() => {
+    globalThis.fetch = ((_input: unknown, init?: RequestInit) => {
       sent++
-      return new Promise(() => {})
+      return new Promise((_resolve, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+      )
     }) as unknown as typeof fetch
     let settled: Awaited<ReturnType<typeof gql>> | undefined
     const pending = gql('query Q { viewer { login } }', {}).then((r) => (settled = r))

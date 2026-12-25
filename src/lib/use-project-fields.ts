@@ -1,14 +1,10 @@
-import { useLiveQuery } from '@tanstack/react-db'
 import { useQuery } from '@tanstack/react-query'
-import { fieldCollection, persistFields } from '@/lib/field-cache'
 import { fetchProject, type ProjectField, type ProjectItem } from '@/lib/github'
 import { contextFromUrl } from '@/lib/project-table-dom'
 
 export interface ProjectFields {
   projectId: string | undefined
-  /** The network result when it has landed, else the `browser.storage.local`
-   *  cache, else empty — so the palette and the create-issue section both
-   *  render their field list on a cold start instead of an empty panel. */
+  /** The network result once it has landed, else empty. */
   fields: ProjectField[]
   items: ProjectItem[]
 }
@@ -22,18 +18,12 @@ export function useProjectFields(): ProjectFields {
   const { data } = useQuery({
     queryKey: ['fields', ctx?.login, ctx?.number],
     enabled: ctx !== null,
-    queryFn: async () => {
-      const res = await fetchProject(ctx!.login, ctx!.number, ctx!.isOrg)
-      await persistFields(res.fields)
-      return res
-    },
+    queryFn: () => fetchProject(ctx!.login, ctx!.number, ctx!.isOrg),
   })
-
-  const { data: cached } = useLiveQuery((q) => q.from({ f: fieldCollection }))
 
   return {
     projectId: data?.projectId,
-    fields: data?.fields ?? cached ?? [],
+    fields: data?.fields ?? [],
     items: data?.items ?? [],
   }
 }
