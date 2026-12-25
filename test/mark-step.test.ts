@@ -252,3 +252,23 @@ test('Lock with each of the four reasons queues that reason on every item', asyn
     ]),
   )
 })
+
+test('each Mark row shows its chord letter: C for status, P for pin, L for lock', async () => {
+  const hints = () =>
+    Object.fromEntries(
+      [...host.querySelectorAll('.rgp-palette-row')].map((r) => [
+        r.querySelector('.rgp-palette-label')?.textContent,
+        r.querySelector('.rgp-kbd')?.textContent,
+      ]),
+    )
+  await showMark(propsFor(), ['issue-opened', 'issue-closed'])
+  expect(hints()).toEqual({
+    'Close 1 open issue': 'C',
+    'Close 1 open issue as not planned': 'C',
+    'Reopen 1 closed issue': 'C',
+    'Pin issues': 'P',
+    'Unpin issues': 'P',
+    'Lock conversations': 'L',
+    'Unlock conversations': 'L',
+  })
+})

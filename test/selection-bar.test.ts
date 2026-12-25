@@ -120,6 +120,45 @@ describe('Enter in the selection bar', () => {
   })
 })
 
+describe('the chord handler', () => {
+  const chord = (key: string, target: EventTarget, init: KeyboardEventInit) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+    act(() => {
+      target.dispatchEvent(e)
+    })
+    return e
+  }
+
+  it('opens the palette root on cmd-shift-B from a text field and takes the key from the browser', () => {
+    const field = document.createElement('input')
+    document.body.append(field)
+    const e = chord('B', field, { metaKey: true, shiftKey: true })
+    field.remove()
+    expect(e.defaultPrevented).toBe(true)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it('leaves a key that is no chord to the page', () => {
+    const e = chord('b', document.body, { metaKey: true })
+    expect(e.defaultPrevented).toBe(false)
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('treats a select and an ARIA combobox as text fields, so a bare R opens nothing there', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>',
+    )
+    for (const id of ['sel', 'inner']) {
+      const e = chord('r', document.getElementById(id)!, {})
+      expect(e.defaultPrevented).toBe(false)
+    }
+    expect(palette.snapshot()).toBeNull()
+    document.getElementById('sel')!.remove()
+    document.querySelector('[role="combobox"]')!.remove()
+  })
+})
+
 describe('the palette store', () => {
   it('holds the open step, tells subscribers, and toggles a step open and shut', () => {
     const seen = vi.fn()
