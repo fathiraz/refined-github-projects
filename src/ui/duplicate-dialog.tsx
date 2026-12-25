@@ -32,11 +32,12 @@ function rowsFor(d: ItemDetails): Row[] {
 
 /** Mockup 1e's summary line — recomputed from the live toggles, not just the
  *  defaults, so unchecking a box updates it immediately. */
-function summary(rows: Row[], choices: DuplicateChoices): string {
-  const on = rows.filter((r) => choices[r.key]).length
-  if (on === rows.length) return 'Everything'
+function summary(rows: Row[], choices: DuplicateChoices, hasParent: boolean): string {
+  const total = rows.length + (hasParent ? 1 : 0)
+  const on = rows.filter((r) => choices[r.key]).length + (hasParent && choices.parent ? 1 : 0)
+  if (on === total) return 'Everything'
   if (on === 0) return 'Nothing'
-  return `${on} of ${plural(rows.length, 'section')}`
+  return `${on} of ${plural(total, 'section')}`
 }
 
 export interface DuplicateDialogProps {
@@ -59,7 +60,7 @@ const RETURN_FOCUS = { current: document.body }
  *  `onClose` is wired to Esc and the header's ✕ alike, and only ever drops
  *  the dialog — the selection behind it survives (Q1). */
 export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogProps): ReactNode {
-  const { data, isPending, isError, error } = useQuery({
+  const { data, isPending, isLoadingError, error } = useQuery({
     queryKey: ['itemDetails', item?.itemId ?? null],
     queryFn: () => fetchItemDetails(item!.itemId),
     enabled: item !== undefined,
@@ -98,7 +99,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [onClose])
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <Dialog
         title="Deep duplicate"
@@ -108,7 +109,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
         onClose={onClose}
         returnFocusRef={RETURN_FOCUS}
       >
-        <Flash variant="danger">{error.message || 'An error occurred.'}</Flash>
+        <Flash variant="danger" role="alert">{error.message || 'An error occurred.'}</Flash>
         <div className="rgp-palette-foot">
           <Button size="small" onClick={onClose}>
             Close
@@ -179,7 +180,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
             onChange={(e) => setChoices({ ...live, title: e.target.value })}
           />
         </FormControl>
-        <div className="rgp-dup-summary">Carrying over — {summary(rows, live)}</div>
+        <div className="rgp-dup-summary">Carrying over — {summary(rows, live, data.parent !== null)}</div>
         <div className="rgp-dup-grid">
           {rows.map((r) => (
             <button

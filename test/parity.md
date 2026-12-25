@@ -382,4 +382,4 @@ Still missing, being built:
 
 - `edit-meta-picker-search`: a search box in the assignee, label and issue-type pickers; Task 12a builds it.
 
-Reproduce on a live board first, then fix what reproduces: `create-issue-keyboard-submit`, `create-issue-staged-survive-rerender`, `native-checkbox-hidden`, `duplicate-create-more`.
+Reproduce on a live board first, then fix what reproduces: `create-issue-keyboard-submit`, `create-issue-staged-survive-rerender`, `native-checkbox-hidden`.

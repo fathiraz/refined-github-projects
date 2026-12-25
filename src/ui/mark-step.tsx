@@ -24,7 +24,7 @@ import { type PaletteProps, PaletteRow } from '@/ui/palette'
 
 const SECTIONS: MarkRow['section'][] = ['Status', 'Visibility', 'Conversation']
 
-/** Same six mutations, six different queue cards — each verb narrates its own
+/** Same six mutations, seven different queue cards — each verb narrates its own
  *  run instead of falling back to the generic "Bulk update" wording. */
 const RUN_LABELS: Record<MarkVerb, QueueRun> = {
   close: { title: 'Close', verb: 'Closing' },

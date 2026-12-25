@@ -203,7 +203,7 @@ test('the relationships start off, say so in the subtitle, and are copied only o
     'Everything except relationships carries over by default — toggle what you want.',
   )
   expect(rowsOn()).toMatchObject({ 'Blocked by 1': false, 'Blocking 1': false, 'Parent #9 Parent': false })
-  expect(summary()).toBe('Carrying over — 5 of 7 sections')
+  expect(summary()).toBe('Carrying over — 5 of 8 sections')
 
   await click(moreBox())
   await click(button('Duplicate'))
@@ -228,16 +228,27 @@ test('ticked relationships link the copy to the source parent and keep Blocked b
 
 test('the summary reads Everything when every row is on, Nothing when none is, otherwise N of M sections', async () => {
   await openDialog()
-  await click(rowOf('Blocked by'))
-  await click(rowOf('Blocking'))
+  for (const label of ['Parent', 'Blocked by', 'Blocking']) await click(rowOf(label))
   expect(summary()).toBe('Carrying over — Everything')
 
-  for (const label of ['Description', 'Assignees', 'Labels', 'Issue type', 'Fields', 'Blocked by', 'Blocking'])
+  for (const label of ['Description', 'Assignees', 'Labels', 'Issue type', 'Fields', 'Parent', 'Blocked by', 'Blocking'])
     await click(rowOf(label))
   expect(summary()).toBe('Carrying over — Nothing')
 
   await click(rowOf('Labels'))
-  expect(summary()).toBe('Carrying over — 1 of 7 sections')
+  expect(summary()).toBe('Carrying over — 1 of 8 sections')
+})
+
+test('an unticked Parent row keeps the summary from saying Everything', async () => {
+  request.mockResolvedValue(
+    reply({ blockedBy: { totalCount: 0, nodes: [] }, blocking: { totalCount: 0, nodes: [] } }),
+  )
+  await openDialog()
+  expect(rowsOn()['Parent #9 Parent']).toBe(false)
+  expect(summary()).toBe('Carrying over — 5 of 6 sections')
+
+  await click(rowOf('Parent'))
+  expect(summary()).toBe('Carrying over — Everything')
 })
 
 test('an edited description is the body the copy is created with', async () => {
@@ -310,6 +321,7 @@ test('a failed details read, or a pull request, shows the error view in place of
 
     expect(subtitle()).toBe('Something went wrong while loading the item.')
     expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe(message)
+    expect(dialog()!.querySelector('[data-variant=danger]')?.getAttribute('role')).toBe('alert')
     expect(dialog()!.querySelector('.rgp-dup-dialog')).toBeNull()
     expect(button('Duplicate')).toBeUndefined()
     expect(dialog()!.querySelector('input')).toBeNull()
@@ -327,4 +339,19 @@ test('an error with no message reads "An error occurred."', async () => {
   await openDialog()
 
   expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe('An error occurred.')
+})
+
+test('a refetch that fails after a good read keeps the form and the edited title', async () => {
+  await openDialog()
+  await type(titleInput()!, 'My own title')
+
+  request.mockRejectedValue(new Error('GitHub is down'))
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ['itemDetails', 'PVTI_1'] })
+  })
+  await tick()
+
+  expect(titleInput()?.value).toBe('My own title')
+  expect(dialog()!.querySelector('[data-variant=danger]')).toBeNull()
+  expect(subtitle()).not.toBe('Something went wrong while loading the item.')
 })
