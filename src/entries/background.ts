@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
 import { decode, gql, githubFetch } from '@/lib/gql'
 import { onMessage, type TokenInfo } from '@/lib/messages'
@@ -6,6 +7,10 @@ import { patStorage, tokenMetaStorage } from '@/lib/storage'
 const VIEWER = 'query RgpViewer { viewer { login } }'
 
 export default defineBackground(() => {
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'install') void browser.runtime.openOptionsPage()
+  })
+
   onMessage('githubGraphql', ({ data }) => gql(data.query, data.variables))
 
   onMessage('validateToken', async ({ data }) => {
@@ -37,6 +42,8 @@ export default defineBackground(() => {
     if (!pat) return null
     return (await tokenMetaStorage.getValue()) ?? { login: '', scopes: null, checkedAt: 0 }
   })
+
+  onMessage('openOptions', () => browser.runtime.openOptionsPage())
 
   onMessage('clearToken', async () => {
     await patStorage.setValue(null)

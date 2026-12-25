@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs'
+import { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
+
+vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
+// The real provider pulls in Primer's CSS, which vitest cannot load. This keeps the one thing the
+// pages decide: the colour mode they hand it, shown as the attribute the real provider sets.
+vi.mock('@primer/react/next', async () => {
+  const { createElement } = await import('react')
+  return {
+    ThemeProvider: ({ colorMode, children }: { colorMode: string; children: React.ReactNode }) =>
+      createElement('div', { 'data-color-mode': colorMode }, children),
+  }
+})
+const send = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/messages', async (original) => ({
+  ...(await original<typeof import('@/lib/messages')>()),
+  sendMessage: send,
+}))
+
+import { PAT_URL } from '@/lib/scopes'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+// A placeholder, never a real credential.
+const TOKEN = 'ghp_EXAMPLE0000'
+const CONNECTED = { login: 'example-user', scopes: ['repo'], checkedAt: 1 }
+
+let openOptionsPage: ReturnType<typeof vi.fn>
+
+/** Mounts a page the way the browser does: its module renders into #root when imported. */
+async function mount(page: 'popup' | 'options', status: unknown) {
+  send.mockImplementation(async (name: string) => (name === 'getTokenStatus' ? status : undefined))
+  vi.resetModules()
+  document.getElementById('root')?.remove()
+  const root = document.createElement('div')
+  root.id = 'root'
+  document.body.append(root)
+  await act(async () => {
+    await import(page === 'popup' ? '@/entries/popup/main' : '@/entries/options/main')
+  })
+  await act(async () => new Promise((r) => setTimeout(r, 0)))
+  return root
+}
+
+beforeEach(() => {
+  send.mockReset()
+  openOptionsPage = vi.fn(async () => {})
+  fakeBrowser.runtime.openOptionsPage = openOptionsPage as never
+  fakeBrowser.runtime.getManifest = (() => ({ version: '9.9.9' })) as never
+})
+
+afterEach(() => {
+  document.getElementById('root')?.remove()
+})
+
+const type = (input: HTMLInputElement, text: string) =>
+  act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+const click = (el: Element) => act(async () => (el as HTMLElement).click())
+const button = (root: HTMLElement, text: string) =>
+  [...root.querySelectorAll('button')].find((b) => b.textContent === text)!
+
+describe('the popup', () => {
+  it('shows the name, the manifest version and the tagline in the header, and the open-a-table line with the select-all and clear keycaps in the footer', async () => {
+    const root = await mount('popup', null)
+    expect(root.querySelector('.rgp-popup-title')?.textContent).toBe('Refined GitHub Projects')
+    expect(root.querySelector('.rgp-popup-version')?.textContent).toBe('v9.9.9')
+    expect(root.querySelector('.rgp-popup-tagline')?.textContent).toBe(
+      'Bulk power tools for GitHub Projects.',
+    )
+    const footer = root.querySelector('.rgp-popup-footer')!
+    expect(footer.textContent).toContain('Open a GitHub Projects table to start.')
+    expect([...footer.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘A', 'Esc'])
+  })
+
+  it('toggles the typed token between hidden and shown with the eye button, keeping what was typed', async () => {
+    const root = await mount('popup', null)
+    const field = () => root.querySelector('input')!
+    await type(field(), TOKEN)
+    expect(field().type).toBe('password')
+
+    await click(root.querySelector('[aria-label="Show token"]')!)
+    expect(field().type).toBe('text')
+    expect(field().value).toBe(TOKEN)
+
+    await click(root.querySelector('[aria-label="Hide token"]')!)
+    expect(field().type).toBe('password')
+    expect(field().value).toBe(TOKEN)
+  })
+
+  it('links "Need one? Generate a PAT with the right scopes." to the GitHub new-token page prefilled with the project, read:org and repo scopes and the extension name', async () => {
+    const root = await mount('popup', null)
+    const link = [...root.querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Generate a PAT with the right scopes'),
+    )!
+    expect(link.textContent).toBe('Need one? Generate a PAT with the right scopes.')
+    expect(link.getAttribute('href')).toBe(PAT_URL)
+    const url = new URL(link.getAttribute('href')!)
+    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/settings/tokens/new')
+    expect(url.searchParams.get('scopes')?.split(',').sort()).toEqual(['project', 'read:org', 'repo'])
+    expect(url.searchParams.get('description')).toBe('Refined GitHub Projects')
+  })
+
+  it('opens the setup page from Open full setup, both before a token is saved and once connected', async () => {
+    let root = await mount('popup', null)
+    await click(button(root, 'Open full setup'))
+    expect(openOptionsPage).toHaveBeenCalledTimes(1)
+
+    root = await mount('popup', CONNECTED)
+    await click(button(root, 'Open full setup'))
+    expect(openOptionsPage).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows a stored token whose meta was never saved (a v1.5.0 upgrade) as Connected, with no token field and no stub buttons', async () => {
+    const root = await mount('popup', { login: '', scopes: null, checkedAt: 0 })
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Connected')
+    expect(root.querySelector('input')).toBeNull()
+    expect(button(root, 'Change token')).toBeDefined()
+    for (const gone of ['Replay tour', 'Show me the demo', 'Not sure what it does?'])
+      expect(root.textContent).not.toContain(gone)
+  })
+
+  it('has no demo card or demo button before a token is saved either', async () => {
+    const root = await mount('popup', null)
+    for (const gone of ['Replay tour', 'Show me the demo', 'Not sure what it does?'])
+      expect(root.textContent).not.toContain(gone)
+  })
+})
+
+describe('the setup page', () => {
+  it('opens as its own tab, with the hero, a four-point checklist and the token card', async () => {
+    const html = readFileSync('src/entries/options/index.html', 'utf8')
+    expect(html).toContain('<meta name="manifest.open_in_tab" content="true" />')
+
+    const root = await mount('options', null)
+    expect(root.querySelector('.rgp-setup-hero-title')?.textContent).toBe('Refined GitHub Projects')
+    expect(root.querySelectorAll('.rgp-setup-checklist li')).toHaveLength(4)
+    expect(root.querySelector('.rgp-setup-token-title')?.textContent).toBe('Connect your GitHub token')
+    expect(root.querySelector('.rgp-setup-token-card input')).not.toBeNull()
+  })
+})
+
+describe('the popup and the setup page', () => {
+  it('hand the theme provider the system colour mode', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      const root = await mount(page, null)
+      expect(root.querySelector('[data-color-mode]')?.getAttribute('data-color-mode')).toBe('auto')
+    }
+  })
+})

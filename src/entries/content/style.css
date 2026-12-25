@@ -1313,3 +1313,11 @@ label.rgp-palette-field {
 .rgp-ci-value {
   color: var(--fgColor-muted);
 }
+
+.rgp-bar-nudge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}

@@ -8,7 +8,6 @@ describe('popupView', () => {
     const v = popupView({ ...base, ready: false })
     expect(v.kind).toBe('loading')
     expect(v.showField).toBe(false)
-    expect(v.showDemoCard).toBe(false)
   })
 
   it('is cold with no token', () => {
@@ -31,20 +30,17 @@ describe('popupView', () => {
     expect(v.primaryDisabled).toBe(true)
   })
 
-  it('is rejected when validation returns an error, keeping the demo card', () => {
+  it('is rejected when validation returns an error', () => {
     const v = popupView({ ...base, token: 'ghp_x', error: 'Bad credentials' })
     expect(v.kind).toBe('rejected')
     expect(v.showField).toBe(true)
     expect(v.fieldInvalid).toBe(true)
-    expect(v.showDemoCard).toBe(true)
   })
 
   it('is connected once a token resolves, and hides the field', () => {
     const v = popupView({ ...base, info: { login: 'fathiraz', scopes: ['repo'], checkedAt: 0 } })
     expect(v.kind).toBe('connected')
     expect(v.showField).toBe(false)
-    expect(v.showDemoCard).toBe(false)
-    expect(v.showReplayTour).toBe(true)
   })
 
   it('returns to a blank field while changing a connected token', () => {
@@ -67,11 +63,6 @@ const connectedBase = {
 test('confirming a disconnect is its own state', () => {
   expect(popupView({ ...connectedBase, confirming: true }).kind).toBe('confirm')
   expect(popupView({ ...connectedBase, confirming: true }).showField).toBe(false)
-})
-
-test('the demo card never appears over a connected or confirming popup', () => {
-  expect(popupView(connectedBase).showDemoCard).toBe(false)
-  expect(popupView({ ...connectedBase, confirming: true }).showDemoCard).toBe(false)
 })
 
 test('an in-flight validation outranks a stale confirm', () => {

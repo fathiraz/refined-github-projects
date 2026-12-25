@@ -17,14 +17,22 @@ const host =
   (tag: string, extra: Record<string, unknown> = {}) =>
   ({ children, ...rest }: Props) => {
     const props = { ...rest, ...extra }
-    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual', 'labelWrap'])
+    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual', 'labelWrap', 'validationStatus'])
       delete props[style]
     return createElement(tag, props, children)
   }
 
 const Button = (props: Props) =>
   host('button', { type: 'button', 'data-variant': props.variant })(props)
-const TextInput = host('input')
+const Input = host('input')
+// A field with a trailing action (the token reveal) wraps the input and the action together.
+const TextInput = Object.assign(
+  ({ trailingAction, ...rest }: Props) =>
+    trailingAction
+      ? createElement('span', null, createElement(Input, rest), trailingAction as ReactNode)
+      : createElement(Input, rest),
+  { Action: (props: Props) => host('button', { type: 'button' })({ ...props, icon: undefined }) },
+)
 // A badge and an avatar keep the props a test reads: the colour and the size.
 const Label = (props: Props) => host('span', { 'data-variant': props.variant })(props)
 const Avatar = (props: Props) => host('img', { 'data-size': props.size })(props)
