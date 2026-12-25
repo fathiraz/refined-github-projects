@@ -93,6 +93,7 @@ describe('the token nudge', () => {
     expect(host.querySelector('[data-variant]')?.textContent).toContain(MISSING_TEXT)
     expect(host.querySelector('input')).toBeNull()
     expect(host.querySelector('.rgp-bar-count')).toBeNull()
+    expect(host.querySelector('[data-variant="warning"]')?.getAttribute('role')).toBe('status')
     const buttons = [...host.querySelectorAll('button')]
     expect(buttons.map((b) => b.textContent)).toEqual(['Set up GitHub token'])
 
@@ -159,6 +160,38 @@ describe('the token nudge', () => {
     expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
   })
 
+  it('drops a step opened from outside while the nudge shows, and it never reappears once a token is there', async () => {
+    let status: unknown = null
+    answer(() => status)
+    await mount()
+    expect(host.textContent).toContain(MISSING_TEXT)
+
+    await act(async () => palette.set({ kind: 'sprint' }))
+    expect(palette.snapshot()).toBeNull()
+
+    status = CONNECTED
+    await act(async () => {
+      selection.setMany([itemKey(project.items[0] as never)], true)
+      window.dispatchEvent(new Event('visibilitychange'))
+    })
+    await settle()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('drops a step set before the status resolved when the status turns out to be no token', async () => {
+    let resolve!: (v: unknown) => void
+    send.mockImplementation(() => new Promise((r) => (resolve = r)))
+    await mount()
+    await act(async () => palette.set({ kind: 'sprint' }))
+    expect(palette.snapshot()).not.toBeNull()
+
+    await act(async () => resolve(null))
+    await settle()
+    expect(host.textContent).toContain(MISSING_TEXT)
+    expect(palette.snapshot()).toBeNull()
+  })
+
   it('says it could not verify access after three failed reads 800 ms apart, in a danger flash with no button and never the add-a-token text', async () => {
     vi.useFakeTimers()
     send.mockRejectedValue(new Error('worker gone'))
@@ -181,6 +214,7 @@ describe('the token nudge', () => {
 
     const flash = host.querySelector('[data-variant="danger"]')
     expect(flash?.textContent).toBe(UNREADABLE_TEXT)
+    expect(flash?.getAttribute('role')).toBe('alert')
     expect(host.querySelector('button')).toBeNull()
     expect(host.textContent).not.toContain('Add a GitHub token')
     expect(host.querySelector('input')).toBeNull()

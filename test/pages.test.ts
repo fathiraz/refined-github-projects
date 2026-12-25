@@ -1,8 +1,23 @@
 import { readFileSync } from 'node:fs'
 import { act } from 'react'
+import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
+/** The React roots the pages created in this test, so cleanup can unmount them. */
+const roots = vi.hoisted((): Root[] => [])
+// Each page renders into a root it creates itself at import; keep them to unmount.
+vi.mock('react-dom/client', async (original) => {
+  const real = await original<typeof import('react-dom/client')>()
+  return {
+    ...real,
+    createRoot: (...args: Parameters<typeof real.createRoot>) => {
+      const root = real.createRoot(...args)
+      roots.push(root)
+      return root
+    },
+  }
+})
 vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
 // The real provider pulls in Primer's CSS, which vitest cannot load. This keeps the one thing the
 // pages decide: the colour mode they hand it, shown as the attribute the real provider sets.
@@ -33,7 +48,7 @@ let openOptionsPage: ReturnType<typeof vi.fn>
 async function mount(page: 'popup' | 'options', status: unknown) {
   send.mockImplementation(async (name: string) => (name === 'getTokenStatus' ? status : undefined))
   vi.resetModules()
-  document.getElementById('root')?.remove()
+  await unmountPages()
   const root = document.createElement('div')
   root.id = 'root'
   document.body.append(root)
@@ -51,8 +66,15 @@ beforeEach(() => {
   fakeBrowser.runtime.getManifest = (() => ({ version: '9.9.9' })) as never
 })
 
-afterEach(() => {
+async function unmountPages() {
+  await act(async () => roots.splice(0).forEach((r) => r.unmount()))
   document.getElementById('root')?.remove()
+}
+
+afterEach(async () => {
+  await unmountPages()
+  expect(roots).toHaveLength(0)
+  expect(document.getElementById('root')).toBeNull()
 })
 
 const type = (input: HTMLInputElement, text: string) =>

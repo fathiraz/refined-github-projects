@@ -19,7 +19,7 @@ export function TokenNudge({ gate }: { gate: 'missing' | 'unreadable' }) {
   return (
     <div className="rgp-bar">
       {gate === 'missing' ? (
-        <Flash variant="warning" className="rgp-bar-nudge">
+        <Flash variant="warning" role="status" className="rgp-bar-nudge">
           <span>Add a GitHub token to use Refined GitHub Projects.</span>
           <Button size="small" onClick={() => void sendMessage('openOptions', undefined)}>
             Set up GitHub token

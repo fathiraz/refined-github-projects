@@ -99,6 +99,12 @@ export function SelectionBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
+  // No step stays armed while the token nudge shows: one opened from outside (the Sprint button)
+  // would otherwise pop open once a token exists. Declared after the effect above, so it wins.
+  useEffect(() => {
+    if (gate !== 'ok' && step) palette.set(null)
+  }, [gate, step])
+
   // Resets the per-step scratch state (query, highlighted row, typed-value
   // draft) and hands focus back to the bar's own input — except into a typed
   // field, whose own `<TextInput autoFocus>` should keep it. Called at every
