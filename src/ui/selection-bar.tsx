@@ -174,7 +174,9 @@ export function SelectionBar() {
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (step && rows[active]) commit(rows[active])
-      else apply()
+      // Only the palette-less bar and root apply. Another step's own controls
+      // own Enter, and one with no rows (Export CSV) must not queue writes.
+      else if (!step || step.kind === 'root') apply()
     } else if (e.key === 'Backspace' && query === '' && chips.length > 0) {
       setChips(chips.slice(0, -1))
     } else if (e.key === 'Escape') {
