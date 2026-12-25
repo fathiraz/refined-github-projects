@@ -5,11 +5,11 @@ import {
   deleteConfirmed,
   planDelete,
   snapshotDelete,
-  snapshotStale,
   TYPED_CONFIRM_FROM,
 } from '@/lib/delete-plan'
 import { DELETE_ITEM, type ProjectItem } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
+import { snapshotStale } from '@/lib/review-snapshot'
 
 const item = (n: number, patch: Partial<ProjectItem> = {}): ProjectItem => ({
   itemId: `PVTI_${n}`,
@@ -35,7 +35,7 @@ describe('the delete mutation', () => {
   })
 
   it('names its queue run so the card reads Bulk delete and Removing', () => {
-    expect(DELETE_RUN).toEqual({ title: 'Bulk delete', verb: 'Removing' })
+    expect(DELETE_RUN).toEqual({ title: 'Bulk delete', verb: 'Removing', exclusive: true })
   })
 })
 

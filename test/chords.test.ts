@@ -58,6 +58,33 @@ describe('chordFor', () => {
     ).toBeNull()
   })
 
+  it('starts transfer from a bare T', () => {
+    expect(chordFor(ev({ key: 't' }), 1)).toEqual({ kind: 'transfer' })
+    expect(chordFor(ev({ key: 'T' }), 5)).toEqual({ kind: 'transfer' })
+  })
+
+  it('starts transfer from cmd-shift-M', () => {
+    expect(chordFor(ev({ key: 'M', metaKey: true, shiftKey: true }), 2)).toEqual({
+      kind: 'transfer',
+    })
+    expect(chordFor(ev({ key: 'm', ctrlKey: true, shiftKey: true }), 2)).toEqual({
+      kind: 'transfer',
+    })
+  })
+
+  it('needs a selection to transfer, and cmd-M without shift is left to the browser', () => {
+    expect(chordFor(ev({ key: 't' }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'M', metaKey: true, shiftKey: true }), 0)).toBeNull()
+    expect(chordFor(ev({ key: 'm', metaKey: true }), 3)).toBeNull()
+  })
+
+  it('never types a bare T as transfer, but cmd-shift-M still works from the bar input', () => {
+    expect(chordFor(ev({ key: 't', inInput: true }), 3)).toBeNull()
+    expect(chordFor(ev({ key: 'M', metaKey: true, shiftKey: true, inInput: true }), 3)).toEqual({
+      kind: 'transfer',
+    })
+  })
+
   it('never fires a bare letter while a text field has focus', () => {
     expect(chordFor(ev({ key: 'r', inInput: true }), 3)).toBeNull()
     expect(chordFor(ev({ key: 'R', metaKey: true, shiftKey: true, inInput: true }), 3)).toEqual({

@@ -17,15 +17,15 @@ const host =
   (tag: string, extra: Record<string, unknown> = {}) =>
   ({ children, ...rest }: Props) => {
     const props = { ...rest, ...extra }
-    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual'])
+    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual', 'labelWrap'])
       delete props[style]
     return createElement(tag, props, children)
   }
 
-const Button = host('button', { type: 'button' })
+const Button = (props: Props) =>
+  host('button', { type: 'button', 'data-variant': props.variant })(props)
 const TextInput = host('input')
-const Flash = ({ children, variant }: Props) =>
-  createElement('div', { role: 'alert', 'data-variant': variant }, children)
+const Flash = (props: Props) => host('div', { 'data-variant': props.variant })(props)
 const FormControl = Object.assign(host('div'), {
   Label: host('label'),
   Caption: host('span'),

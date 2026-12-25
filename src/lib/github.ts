@@ -68,6 +68,32 @@ export const DELETE_ITEM = `
     deleteProjectV2Item(input: { projectId: $project, itemId: $item }) { deletedItemId }
   }`
 
+/** Moves one issue to another repository. `$id` is the issue's node id (`ProjectItem.contentId`),
+ *  `$repo` the destination repository's. */
+export const TRANSFER_ISSUE = `
+  mutation RgpTransferIssue($id: ID!, $repo: ID!) {
+    transferIssue(input: { issueId: $id, repositoryId: $repo }) { issue { id } }
+  }`
+
+/** One account's repositories, most recently pushed first. `repositoryOwner` covers
+ *  users and organisations alike, and GitHub only transfers inside one account.
+ *  `ownerAffiliations: [OWNER]` because the default also lists repositories the
+ *  account merely collaborates on, which belong to someone else. */
+export const OWNER_REPOS = `
+  query RgpOwnerRepos($owner: String!, $after: String) {
+    repositoryOwner(login: $owner) {
+      repositories(
+        first: 100
+        after: $after
+        ownerAffiliations: [OWNER]
+        orderBy: { field: PUSHED_AT, direction: DESC }
+      ) {
+        pageInfo { hasNextPage endCursor }
+        nodes { id nameWithOwner isPrivate isArchived hasIssuesEnabled viewerPermission }
+      }
+    }
+  }`
+
 export const CLOSE_ISSUE = `
   mutation RgpCloseIssue($id: ID!) { closeIssue(input: { issueId: $id }) { issue { id } } }`
 
@@ -309,6 +335,7 @@ export async function fetchProject(
 ): Promise<{ projectId: string; fields: ProjectField[]; items: ProjectItem[] }> {
   const query = isOrg ? ORG_PROJECT_FIELDS : USER_PROJECT_FIELDS
   const items: ProjectItem[] = []
+  const seen = new Set<string>()
   let cursor: string | null = null
   let head: RawProject | null = null
 
@@ -321,6 +348,10 @@ export async function fetchProject(
     if (!project) throw new Error(`Project ${login}/${number} not found`)
     head ??= project
     for (const node of project.items.nodes) {
+      // Pages come in board order, which someone else can change between two
+      // requests, so an item can arrive on both. One item is one write, never two.
+      if (seen.has(node.id)) continue
+      seen.add(node.id)
       const c = node.content
       // An allowlist, not "has content": a draft has content with no repository,
       // and a future union member would be the same surprise.
@@ -349,4 +380,42 @@ export async function fetchProject(
     })),
     items,
   }
+}
+
+export interface TransferRepo {
+  id: string
+  nameWithOwner: string
+  isPrivate: boolean
+  isArchived: boolean
+  hasIssuesEnabled: boolean
+  /** The viewer's role there (`READ`, `TRIAGE`, `WRITE`, …); null when GitHub does not say. */
+  viewerPermission: string | null
+}
+
+/** Ten pages of a hundred. A larger account is cut here and `truncated` says so. */
+export const REPO_PAGE_CAP = 10
+
+interface OwnerReposResponse {
+  repositoryOwner: {
+    repositories: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null }
+      nodes: TransferRepo[]
+    }
+  } | null
+}
+
+export async function fetchOwnerRepos(
+  owner: string,
+): Promise<{ repos: TransferRepo[]; truncated: boolean }> {
+  const repos: TransferRepo[] = []
+  let after: string | null = null
+  for (let page = 0; page < REPO_PAGE_CAP; page++) {
+    const res: OwnerReposResponse = await request<OwnerReposResponse>(OWNER_REPOS, { owner, after })
+    const list = res.repositoryOwner?.repositories
+    if (!list) return { repos, truncated: false }
+    repos.push(...list.nodes)
+    if (!list.pageInfo.hasNextPage) return { repos, truncated: false }
+    after = list.pageInfo.endCursor
+  }
+  return { repos, truncated: true }
 }

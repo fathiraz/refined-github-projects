@@ -553,6 +553,60 @@ describe('the queue run', () => {
   })
 })
 
+describe('an exclusive run', () => {
+  const exclusive = { title: 'Transfer', verb: 'Transferring', exclusive: true }
+
+  it('is refused while a run of its own name is live, and accepted once that run has ended', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(shouldRetry).mockReturnValue(false)
+      vi.mocked(request).mockResolvedValue(undefined as never)
+      expect(enqueueWrites([task('I1')], exclusive)).toBe(true)
+      expect(enqueueWrites([task('I1')], exclusive)).toBe(false)
+      expect(currentState()).toMatchObject({ title: 'Transfer', total: 1 })
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(currentState()).toMatchObject({ running: false, done: 1, total: 1 })
+      expect(enqueueWrites([task('I2')], exclusive)).toBe(true)
+      expect(vi.mocked(request)).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not change how two plain runs of one name behave: they still join', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(shouldRetry).mockReturnValue(false)
+      vi.mocked(request).mockResolvedValue(undefined as never)
+      expect(enqueueWrites([task('I1')])).toBe(true)
+      expect(enqueueWrites([task('I2')])).toBe(true)
+      expect(currentState()).toMatchObject({ title: 'Bulk update', total: 2 })
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(vi.mocked(request)).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is not blocked by Retry Failed, which ends the run it re-sends', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(shouldRetry).mockReturnValue(false)
+      vi.mocked(retryDelayMs).mockReturnValue(0)
+      vi.mocked(request).mockRejectedValueOnce(serverError()).mockResolvedValue(undefined as never)
+      enqueueWrites([task('I1')], exclusive)
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(currentState()).toMatchObject({ running: false, failed: 1 })
+      retryFailed()
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(vi.mocked(request)).toHaveBeenCalledTimes(2)
+      expect(currentState()).toMatchObject({ running: false, done: 1, failed: 0 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('retry failed', () => {
   it('re-sends only the writes that failed on the wire', async () => {
     vi.useFakeTimers()
