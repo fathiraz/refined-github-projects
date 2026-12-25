@@ -29,6 +29,7 @@ export type Step =
   | { kind: 'transfer' }
   | { kind: 'delete' }
   | { kind: 'export' }
+  | { kind: 'sprint' }
 
 /** A resolved edit waiting on Apply. `optionId` is null for text, number and
  *  date fields, where `display` *is* the value being written. */

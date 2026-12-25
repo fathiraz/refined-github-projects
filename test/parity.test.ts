@@ -38,7 +38,6 @@ const APPROVED_CUTS: Readonly<Record<string, string>> = {
   'sprint-scope-added': '2026-12-23',
   'sprint-filter-injection': '2026-12-23',
   'sprint-group-header-widget': '2026-12-24',
-  'sprint-status-bar-button': '2026-12-24',
   'safari-build': '2026-12-23',
   'check-manifest-script': '2026-12-23',
   'duplicate-section-editing': '2026-12-23',

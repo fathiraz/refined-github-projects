@@ -37,7 +37,7 @@ export const primerStub = {
   Button,
   TextInput,
   Textarea: host('textarea'),
-  Select: host('select'),
+  Select: Object.assign(host('select'), { Option: host('option') }),
   Checkbox: host('input', { type: 'checkbox' }),
   Radio: host('input', { type: 'radio' }),
   RadioGroup: Object.assign(host('div'), { Label: host('span') }),
@@ -45,6 +45,9 @@ export const primerStub = {
     Button: host('button'),
     IconButton: host('button'),
   }),
+  ProgressBar: host('span'),
+  // The tooltip text rides on the wrapper so a test can read it.
+  Tooltip: ({ children, text }: Props) => createElement('span', { 'data-tooltip': text }, children),
   Spinner: host('span'),
   Dialog: host('div'),
   Flash,

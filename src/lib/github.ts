@@ -690,3 +690,176 @@ export async function fetchItemValues(ids: string[]): Promise<ItemValues[]> {
   }
   return rows
 }
+
+/** What End Sprint and the progress view read: every item of one project, drafts included, with
+ *  the four value kinds the sprint rules compare, plus each iteration field's dates. It is its
+ *  own read, apart from `fetchProject`, which skips drafts: End Sprint moves them. The iteration
+ *  fields come back on every page; only the first is used. */
+export const SPRINT_ITEMS = `
+  query RgpSprintItems($project: ID!, $cursor: String) {
+    node(id: $project) {
+      ... on ProjectV2 {
+        fields(first: 50) {
+          pageInfo { hasNextPage }
+          nodes {
+            ... on ProjectV2IterationField {
+              id
+              configuration {
+                iterations { id title startDate duration }
+                completedIterations { id title startDate duration }
+              }
+            }
+          }
+        }
+        items(first: 100, after: $cursor) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            id
+            content {
+              __typename
+              ... on DraftIssue { title }
+              ... on Issue { title }
+              ... on PullRequest { title }
+            }
+            fieldValues(first: 50) {
+              pageInfo { hasNextPage }
+              nodes {
+                __typename
+                ... on ProjectV2ItemFieldIterationValue {
+                  iterationId field { ... on ProjectV2FieldCommon { id } }
+                }
+                ... on ProjectV2ItemFieldSingleSelectValue {
+                  optionId field { ... on ProjectV2FieldCommon { id } }
+                }
+                ... on ProjectV2ItemFieldTextValue {
+                  text field { ... on ProjectV2FieldCommon { id } }
+                }
+                ... on ProjectV2ItemFieldNumberValue {
+                  number field { ... on ProjectV2FieldCommon { id } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }`
+
+export interface Iteration {
+  id: string
+  title: string
+  /** `YYYY-MM-DD`. */
+  startDate: string
+  /** Days. The end date is `startDate + duration`, exclusive. */
+  duration: number
+}
+
+/** One field's value on an item, by the kind the sprint rules compare. A date or any other kind
+ *  is left out: nothing here reads it. */
+export type SprintValue =
+  { iterationId: string } | { optionId: string } | { text: string } | { number: number }
+
+/** A project item as the sprint rules see it. A draft is an item like the rest. */
+export interface SprintItem {
+  id: string
+  title: string
+  /** Keyed by field id. */
+  values: Record<string, SprintValue>
+}
+
+interface RawSprintValue {
+  __typename?: string
+  field?: { id?: string }
+  iterationId?: string | null
+  optionId?: string | null
+  text?: string | null
+  number?: number | null
+}
+
+interface RawSprintResponse {
+  node: {
+    fields: {
+      pageInfo: { hasNextPage: boolean }
+      nodes: {
+        id?: string
+        configuration?: { iterations: Iteration[]; completedIterations: Iteration[] }
+      }[]
+    }
+    items: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null }
+      nodes: {
+        id: string
+        /** `null` when the viewer cannot read the item. */
+        content: { __typename: string; title?: string } | null
+        fieldValues: { pageInfo: { hasNextPage: boolean }; nodes: RawSprintValue[] }
+      }[]
+    }
+  } | null
+}
+
+function sprintValue(v: RawSprintValue): SprintValue | undefined {
+  switch (v.__typename) {
+    case 'ProjectV2ItemFieldIterationValue':
+      return v.iterationId == null ? undefined : { iterationId: v.iterationId }
+    case 'ProjectV2ItemFieldSingleSelectValue':
+      return v.optionId == null ? undefined : { optionId: v.optionId }
+    case 'ProjectV2ItemFieldTextValue':
+      return v.text == null ? undefined : { text: v.text }
+    case 'ProjectV2ItemFieldNumberValue':
+      return v.number == null ? undefined : { number: v.number }
+    default:
+      return undefined
+  }
+}
+
+/** Reads every item or throws. A cut-off read would let an open item pass for done, or the
+ *  reverse, and End Sprint writes on that, so it never returns a partial set. Pages go one after
+ *  another. An item the viewer cannot read has no title and is not written, so it is not here. */
+export async function fetchSprintData(
+  projectId: string,
+  sprintFieldId: string,
+): Promise<{ iterations: Iteration[]; completedIterations: Iteration[]; items: SprintItem[] }> {
+  const items: SprintItem[] = []
+  const seen = new Set<string>()
+  let cursor: string | null = null
+  let head: RawSprintResponse['node'] = null
+
+  do {
+    const res: RawSprintResponse = await request<RawSprintResponse>(SPRINT_ITEMS, {
+      project: projectId,
+      cursor,
+    })
+    if (!res.node) throw new Error('Could not read the project')
+    head ??= res.node
+    for (const raw of res.node.items.nodes) {
+      // Pages come in board order, which someone else can change between two requests.
+      if (seen.has(raw.id)) continue
+      seen.add(raw.id)
+      if (!raw.content) continue
+      if (raw.fieldValues.pageInfo.hasNextPage) {
+        throw new Error(`${raw.id} has more than one page of field values`)
+      }
+      const values: Record<string, SprintValue> = {}
+      for (const v of raw.fieldValues.nodes) {
+        const value = sprintValue(v)
+        if (value && v.field?.id !== undefined) values[v.field.id] = value
+      }
+      items.push({ id: raw.id, title: raw.content.title ?? '', values })
+    }
+    cursor = res.node.items.pageInfo.hasNextPage ? res.node.items.pageInfo.endCursor : null
+  } while (cursor !== null)
+
+  const field = head!.fields.nodes.find((f) => f.id === sprintFieldId)
+  if (!field?.configuration) {
+    // A field on a page we did not read is not a field that is gone.
+    if (head!.fields.pageInfo.hasNextPage) {
+      throw new Error('This project has more fields than one page can read')
+    }
+    throw new Error('The sprint field is not in this project any more')
+  }
+  return {
+    iterations: field.configuration.iterations,
+    completedIterations: field.configuration.completedIterations,
+    items,
+  }
+}
