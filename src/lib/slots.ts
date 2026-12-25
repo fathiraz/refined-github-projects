@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
+/** GitHub's own React numbers its ids like ours (`_r_9_`) in the same document,
+ *  so without a prefix a label's `for` can point at GitHub's element instead. */
+export const ROOT_OPTIONS = { identifierPrefix: 'rgp-' }
+
 const roots = new Map<HTMLElement, Root>()
 
 function drop(slot: HTMLElement): void {
@@ -44,7 +48,7 @@ export function syncSlot(
   next.setAttribute('draggable', 'false')
   next.addEventListener('pointerdown', (e) => e.stopPropagation())
   insert(next)
-  const root = createRoot(next)
+  const root = createRoot(next, ROOT_OPTIONS)
   roots.set(next, root)
   root.render(render())
 }

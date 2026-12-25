@@ -8,6 +8,7 @@ import { loadedIds, mountRows } from '@/entries/content/mount-rows'
 import { installShortcuts } from '@/lib/keyboard'
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
+import { ROOT_OPTIONS } from '@/lib/slots'
 import { CreateIssueFields } from '@/ui/create-issue-fields'
 import { QueueToast } from '@/ui/queue-toast'
 import { RowHovercard } from '@/ui/row-hovercard'
@@ -50,7 +51,7 @@ export default defineContentScript({
 
     const host = document.createElement('div')
     document.body.append(host)
-    createRoot(host).render(
+    createRoot(host, ROOT_OPTIONS).render(
       <QueryClientProvider client={queryClient}>
         <ThemeProvider colorMode="auto">
           <BaseStyles>
