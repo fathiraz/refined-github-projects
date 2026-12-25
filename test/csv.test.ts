@@ -104,18 +104,26 @@ describe('downloadCsv', () => {
     })
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     let name = ''
+    let attachedAtClick = false
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
       name = this.download
+      attachedAtClick = this.isConnected
     })
     downloadCsv('"a"', now)
-    return { name: () => name, blob: () => blob!, revoke }
+    return { name: () => name, blob: () => blob!, revoke, attachedAtClick: () => attachedAtClick }
   }
 
   it('names the file by the UTC date of now', () => {
     const { name } = run(new Date('2026-12-25T23:30:00Z'))
     expect(name()).toBe('github-projects-2026-12-25.csv')
+  })
+
+  it('puts the link on the page for the click, as Firefox needs, and takes it off after', () => {
+    const { attachedAtClick } = run(new Date('2026-12-25T12:00:00Z'))
+    expect(attachedAtClick()).toBe(true)
+    expect(document.querySelector('a[download]')).toBeNull()
   })
 
   it('writes a UTF-8 BOM and the csv MIME type', async () => {

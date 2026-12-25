@@ -37,13 +37,17 @@ export function toCsv(fields: ProjectField[], rows: ItemValues[]): string {
   return [header, ...lines].join('\r\n')
 }
 
-/** The BOM makes Excel read the file as UTF-8. The object URL is revoked on a
- *  timer, not straight after the click, which can still be starting the download. */
+/** The BOM makes Excel read the file as UTF-8. Firefox ignores a click on a link
+ *  that is not on the page, so the link is attached for the click and removed. The
+ *  object URL is revoked on a timer, not straight after the click, which can still
+ *  be starting the download. */
 export function downloadCsv(csv: string, now: Date): void {
   const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
   link.download = `github-projects-${now.toISOString().slice(0, 10)}.csv`
+  document.body.append(link)
   link.click()
+  link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
