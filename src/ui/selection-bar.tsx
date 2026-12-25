@@ -52,7 +52,8 @@ export function SelectionBar() {
   const [active, setActive] = useState(0)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
-  const [nothing, setNothing] = useState(false)
+  // What the "nothing to change" warning was raised for: it shows only while both still hold.
+  const [nothing, setNothing] = useState<{ chips: Chip[]; selected: ReadonlySet<string> } | null>(null)
   const [recent, setRecent] = useState<readonly string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = () => inputRef.current?.focus()
@@ -115,7 +116,7 @@ export function SelectionBar() {
     setActive(0)
     setDraft('')
     setBusy(false)
-    setNothing(false)
+    setNothing(null)
     setStep(next)
     // The dialog manages its own focus (Primer's Dialog auto-focuses on
     // mount). Focusing the bar's input here would make it the trap's
@@ -181,7 +182,7 @@ export function SelectionBar() {
     })
     // An issue-only field on pull requests alone writes nothing: say so, keep the chips.
     if (tasks.length === 0) {
-      setNothing(true)
+      setNothing({ chips, selected })
       return
     }
     const started = enqueueWrites(tasks)
@@ -333,7 +334,9 @@ export function SelectionBar() {
       {/* Palette already renders its own BusyFlash while a step is open —
           this one covers Apply firing with the palette already closed. */}
       {busy && !step ? <BusyFlash /> : null}
-      {nothing ? <Flash variant="warning">Nothing to change on the selected items.</Flash> : null}
+      {nothing?.chips === chips && nothing.selected === selected ? (
+        <Flash variant="warning">Nothing to change on the selected items.</Flash>
+      ) : null}
 
       {chips.length > 0 ? (
         <div className="rgp-bar-row">
@@ -344,7 +347,6 @@ export function SelectionBar() {
             onClick={() => {
               setChips([])
               setQuery('')
-              setNothing(false)
             }}
           >
             Clear

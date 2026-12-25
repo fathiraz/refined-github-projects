@@ -75,7 +75,8 @@ import { palette } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
-import { BUSY_MESSAGE } from '@/ui/palette'
+import { fetchRepoOptions } from '@/ui/field-editor'
+import { BUSY_MESSAGE, paletteRows } from '@/ui/palette'
 import { RowHovercard } from '@/ui/row-hovercard'
 import { SelectionBar } from '@/ui/selection-bar'
 
@@ -212,6 +213,7 @@ describe('labels, assignees and issue types', () => {
     await openField('Assignees')
     expect(optionText()).toEqual(['example-user-1'])
     await click(optionOf('example-user-1'))
+    expect(host.querySelector('.rgp-chip-value')!.textContent).toContain('example-user-1')
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [ADD_ASSIGNEES, { id: 'C_R_1_1', ids: ['U_1'] }],
@@ -234,6 +236,41 @@ describe('labels, assignees and issue types', () => {
     expect(options().map((o) => [o.querySelector('img')?.getAttribute('src'), o.textContent])).toEqual([
       ['https://avatars.example.com/u/1', 'example-user-1'],
       ['https://avatars.example.com/u/2', 'example-user-2'],
+    ])
+  })
+
+  it('reads an assignable user with both the display name and the login, for the pickers that share it', async () => {
+    request.mockImplementation(async () => ({
+      repository: {
+        assignableUsers: {
+          nodes: [
+            { id: 'U_1', login: 'example-user-1', name: 'Example One', avatarUrl: 'https://avatars.example.com/u/1' },
+            { id: 'U_2', login: 'example-user-2', name: null, avatarUrl: 'https://avatars.example.com/u/2' },
+          ],
+        },
+      },
+    }))
+    expect(await fetchRepoOptions('RGP_ASSIGNEES', 'example-org', 'example-repo', '')).toEqual([
+      { id: 'U_1', name: 'Example One', login: 'example-user-1', avatarUrl: 'https://avatars.example.com/u/1' },
+      { id: 'U_2', name: 'example-user-2', login: 'example-user-2', avatarUrl: 'https://avatars.example.com/u/2' },
+    ])
+    expect(REPO_ASSIGNEES).toMatch(/login\s+name\s+avatarUrl/)
+  })
+
+  it('shows the display name, not the login, in the Random assign list', async () => {
+    request.mockImplementation(async () => ({
+      repository: {
+        assignableUsers: {
+          nodes: [
+            { id: 'U_1', login: 'example-user-1', name: 'Example One', avatarUrl: 'https://avatars.example.com/u/1' },
+          ],
+        },
+      },
+    }))
+    await act(async () => palette.set({ kind: 'assign' }))
+    await settle()
+    expect([...host.querySelectorAll('.rgp-assign-name')].map((n) => n.textContent)).toEqual([
+      'Example One',
     ])
   })
 
@@ -438,6 +475,16 @@ describe('the field list', () => {
     expect(sections.Relationships).toEqual(['Blocked by', 'Blocking', 'Parent'])
   })
 
+  it('keeps Recent newest first and sorts the other sections A to Z', () => {
+    const fields = project.fields as never[]
+    const rows = paletteRows(fields, '', [], 1, ['F_zeta', 'rgp:assignees', 'F_due'])
+    const bySection = (name: string) =>
+      rows.flatMap((r) => (r.kind === 'field' && r.section === name ? [r.field.name] : []))
+    expect(bySection('Recent')).toEqual(['Zeta', 'Assignees', 'Due'])
+    expect(bySection('Project fields')).toEqual(['Estimate', 'Sprint', 'Status'])
+    expect(bySection('Issue properties')).toEqual(['Comment', 'Description', 'Issue type', 'Labels', 'Title'])
+  })
+
   it('says so when no field matches the query, and only then', async () => {
     await setValue(bar(), 'zzzz')
     expect(palettes()).toContain('No fields match the query, try a different search.')
@@ -479,6 +526,33 @@ describe('Apply with nothing to write', () => {
     expect(host.textContent).toContain('Nothing to change on the selected items.')
     expect(host.textContent).not.toContain(BUSY_MESSAGE)
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+  })
+})
+
+describe('the Nothing to change warning', () => {
+  const NOTHING = 'Nothing to change on the selected items.'
+  async function trigger() {
+    select(PR_3)
+    request.mockImplementation(async () => ({
+      repository: {
+        issueTypes: { nodes: [{ id: 'T_bug', name: 'Bug', color: 'RED', isEnabled: true }] },
+      },
+    }))
+    await pick('Issue type', 'Bug')
+    await apply()
+    expect(host.textContent).toContain(NOTHING)
+  }
+
+  it('goes when the staged chip is removed', async () => {
+    await trigger()
+    await click(host.querySelector('.rgp-chip-x')!)
+    expect(host.textContent).not.toContain(NOTHING)
+  })
+
+  it('goes when the selection changes', async () => {
+    await trigger()
+    await act(async () => select(PR_3, ISSUE_1))
+    expect(host.textContent).not.toContain(NOTHING)
   })
 })
 

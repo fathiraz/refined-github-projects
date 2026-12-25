@@ -236,10 +236,15 @@ export function paletteRows(
   count: number,
   recent: readonly string[] = [],
 ): PaletteRowSpec[] {
-  const all = [...NATIVE_FIELDS, ...fields].sort((a, b) => a.name.localeCompare(b.name))
+  const all = [...NATIVE_FIELDS, ...fields]
+  // Recent keeps the order applied, newest first; every other section reads A to Z.
   const bySection = SECTIONS.flatMap((section) =>
     filterFields(
-      all.filter((f) => sectionOf(f, recent) === section),
+      section === 'Recent'
+        ? recent.flatMap((id) => all.filter((f) => f.id === id))
+        : all
+            .filter((f) => sectionOf(f, recent) === section)
+            .sort((a, b) => a.name.localeCompare(b.name)),
       query,
       chips,
     ).map((field) => ({ kind: 'field' as const, section, field })),

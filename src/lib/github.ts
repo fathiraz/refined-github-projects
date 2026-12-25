@@ -225,7 +225,7 @@ export const UNLOCK_ISSUE = `
 export const REPO_ASSIGNEES = `
   query RgpRepoAssignees($owner: String!, $name: String!, $q: String!) {
     repository(owner: $owner, name: $name) {
-      assignableUsers(first: 20, query: $q) { nodes { id login avatarUrl(size: 40) } }
+      assignableUsers(first: 20, query: $q) { nodes { id login name avatarUrl(size: 40) } }
     }
   }`
 
@@ -372,6 +372,8 @@ export interface FieldOption {
   color?: string
   /** Set on assignee options; the picker draws it as an avatar. */
   avatarUrl?: string
+  /** Set on assignee options; the field picker shows it in place of `name`. */
+  login?: string
   /** Set on iteration options; the picker shows them under the title. */
   startDate?: string
   duration?: number

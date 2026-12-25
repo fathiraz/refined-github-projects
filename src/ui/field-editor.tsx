@@ -76,6 +76,7 @@ export function surround(
 interface RawUser {
   id: string
   login: string
+  name: string | null
   avatarUrl: string
 }
 interface RawLabel {
@@ -110,7 +111,8 @@ export async function fetchRepoOptions(
     )
     return res.repository.assignableUsers.nodes.map((u) => ({
       id: u.id,
-      name: u.login,
+      name: u.name ?? u.login,
+      login: u.login,
       avatarUrl: u.avatarUrl,
     }))
   }
@@ -328,7 +330,10 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     if (repos.length === 0) {
       return <Flash variant="warning">No repository in this selection.</Flash>
     }
-    const options = editor === 'issueType' ? filterOptions(repoOptions ?? [], query) : repoOptions ?? []
+    // The field picker names a person by login, as main's did; Random assign keeps the display name.
+    const options = (
+      editor === 'issueType' ? filterOptions(repoOptions ?? [], query) : (repoOptions ?? [])
+    ).map((o) => ({ ...o, name: o.login ?? o.name }))
     return (
       <>
         <div className="rgp-target-search">
