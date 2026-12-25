@@ -129,6 +129,7 @@ export async function fetchRepoOptions(
   return res.repository.issueTypes.nodes
     .filter((t) => t.isEnabled)
     .map((t) => ({ id: t.id, name: t.name, color: t.color }))
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /** What every repository-scoped picker says once the selection spans more than one

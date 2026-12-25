@@ -262,6 +262,24 @@ describe('labels, assignees and issue types', () => {
     ])
   })
 
+  it('lists the issue types A to Z and reads the most GitHub allows an organization', async () => {
+    request.mockImplementation(async () => ({
+      repository: {
+        issueTypes: {
+          nodes: ['Task', 'Bug', 'Feature'].map((name, i) => ({
+            id: `T_${i}`,
+            name,
+            color: 'GRAY',
+            isEnabled: true,
+          })),
+        },
+      },
+    }))
+    await openField('Issue type')
+    expect(optionText()).toEqual(['Bug', 'Feature', 'Task'])
+    expect(REPO_ISSUE_TYPES).toContain('issueTypes(first: 25)')
+  })
+
   it('searches assignees, labels and issue types with a labelled box, a spinner while loading and a No matches line', async () => {
     for (const [field, query] of [
       ['Assignees', REPO_ASSIGNEES],
@@ -443,6 +461,23 @@ describe('Apply that cannot start', () => {
     enqueue.mockReturnValue(false)
     await apply()
     expect(host.querySelector('.rgp-busy')!.textContent).toBe(BUSY_MESSAGE)
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+  })
+})
+
+describe('Apply with nothing to write', () => {
+  it('says there is nothing to change, keeps the chip and never reaches the queue', async () => {
+    select(PR_3)
+    request.mockImplementation(async () => ({
+      repository: {
+        issueTypes: { nodes: [{ id: 'T_bug', name: 'Bug', color: 'RED', isEnabled: true }] },
+      },
+    }))
+    await pick('Issue type', 'Bug')
+    await apply()
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).not.toContain(BUSY_MESSAGE)
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
   })
 })

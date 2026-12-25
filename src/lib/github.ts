@@ -239,7 +239,7 @@ export const REPO_LABELS = `
 export const REPO_ISSUE_TYPES = `
   query RgpRepoIssueTypes($owner: String!, $name: String!) {
     repository(owner: $owner, name: $name) {
-      issueTypes(first: 20) { nodes { id name color isEnabled } }
+      issueTypes(first: 25) { nodes { id name color isEnabled } }
     }
   }`
 
