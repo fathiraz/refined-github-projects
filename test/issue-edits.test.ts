@@ -600,15 +600,31 @@ describe('relationships', () => {
     expect(optionText()).toEqual([`#9 Blocker nine${REPO}`])
   })
 
-  it('never offers an issue in the selection as its own parent, blocker or blocked item', async () => {
+  it('never offers an issue in the selection as its own parent, blocker or blocked item, and skips one ticked after its chip was staged', async () => {
+    // Staged first: the target is unselected when each chip is staged, then ticked before Apply.
+    searchReturns({ ...NINE, id: ISSUE_2.contentId })
+    select(ISSUE_1)
+    for (const field of ['Parent', 'Blocked by', 'Blocking']) await pick(field, 'Blocker nine', 'Blocker')
+    select(ISSUE_1, ISSUE_2)
+    await settle()
+    expect(host.textContent).not.toContain('will be skipped')
+    await apply()
+    expect(written().map((w) => [w.query, w.variables])).toEqual([
+      [ADD_SUB_ISSUE, { parent: 'C_R_1_2', child: 'C_R_1_1' }],
+      [ADD_BLOCKED_BY, { id: 'C_R_1_1', blocker: 'C_R_1_2' }],
+      [ADD_BLOCKED_BY, { id: 'C_R_1_2', blocker: 'C_R_1_1' }],
+    ])
+    // The picker: with both issues selected, neither is listed, for any of the three fields.
     searchReturns(
       { ...NINE, id: ISSUE_1.contentId, title: 'Selected one' },
       { ...TEN, id: ISSUE_2.contentId, title: 'Selected two' },
       NINE,
     )
+    select(ISSUE_1, ISSUE_2)
+    await settle()
     for (const field of ['Parent', 'Blocked by', 'Blocking']) {
       await openField(field)
-      await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker')
+      await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker n')
       await settle()
       expect(optionText()).toEqual([`#9 Blocker nine${REPO}`])
       await click(optionOf('Blocker nine'))
@@ -638,22 +654,6 @@ describe('relationships', () => {
     await rerender()
     await pick('Parent', 'Blocker nine', 'Blocker')
     expect(host.textContent).toContain('1 pull request in the selection will be skipped')
-  })
-
-  it('skips an item that is its own target at Apply, and does not call it a skipped pull request', async () => {
-    // The target is unselected when each chip is staged, then ticked before Apply.
-    searchReturns({ ...NINE, id: ISSUE_2.contentId })
-    select(ISSUE_1)
-    for (const field of ['Parent', 'Blocked by', 'Blocking']) await pick(field, 'Blocker nine', 'Blocker')
-    select(ISSUE_1, ISSUE_2)
-    await settle()
-    expect(host.textContent).not.toContain('will be skipped')
-    await apply()
-    expect(written().map((w) => [w.query, w.variables])).toEqual([
-      [ADD_SUB_ISSUE, { parent: 'C_R_1_2', child: 'C_R_1_1' }],
-      [ADD_BLOCKED_BY, { id: 'C_R_1_1', blocker: 'C_R_1_2' }],
-      [ADD_BLOCKED_BY, { id: 'C_R_1_2', blocker: 'C_R_1_1' }],
-    ])
   })
 
   it('does not warn when the selection holds issues only', async () => {
@@ -707,10 +707,15 @@ describe('rename', () => {
     ])
   })
 
-  it('inserts a token button at the caret, not at the end', async () => {
-    await open(ISSUE_1, ISSUE_2)
+  it('inserts each of the four token buttons at the caret, not at the end', async () => {
+    // Numbers that differ from the row positions, so {n} and {number} read differently.
+    const first = item(41)
+    const second = item(42)
+    project.items = [first, second]
+    await open(first, second)
     await tab('Template')
     const template = () => inputs()[0]
+    const frame = () => act(async () => void (await new Promise((r) => requestAnimationFrame(r))))
     await setValue(template(), 'ab')
     template().setSelectionRange(1, 1)
     expect([...host.querySelectorAll('.rgp-rename-token')].map((b) => b.textContent)).toEqual([
@@ -719,12 +724,18 @@ describe('rename', () => {
       '{number}',
       '{date}',
     ])
-    await click(buttons('{n}')[0])
-    expect(template().value).toBe('a{n}b')
-    expect(document.activeElement).toBe(template())
-    await act(async () => void (await new Promise((r) => requestAnimationFrame(r))))
-    await click(buttons('{date}')[0])
-    expect(template().value).toBe('a{n}{date}b')
+    let expected = 'a'
+    for (const token of ['{n}', '{title}', '{number}', '{date}']) {
+      await click(buttons(token)[0])
+      expected += token
+      expect(template().value).toBe(`${expected}b`)
+      expect(document.activeElement).toBe(template())
+      await frame()
+    }
+    expect(preview()).toEqual([
+      expect.stringMatching(/^a1Example task 4141\d{4}-\d{2}-\d{2}b$/),
+      expect.stringMatching(/^a2Example task 4242\d{4}-\d{2}-\d{2}b$/),
+    ])
   })
 })
 
