@@ -62,13 +62,13 @@ export function DeleteBody(props: PaletteProps): ReactNode {
         back()
       }}
     >
-      <p className="rgp-delete-title">
+      <p className="rgp-step-title">
         <TrashIcon size={14} />
         {count === 0 ? 'Nothing to delete' : `Delete ${plural(count, 'item')}?`}
       </p>
       {stale ? <Flash variant="warning">The selection changed. Reopen to review.</Flash> : null}
       {snapshot.projectId === undefined ? (
-        <p className="rgp-delete-note">The project has not loaded yet.</p>
+        <p className="rgp-step-note">The project has not loaded yet.</p>
       ) : null}
       {count > 0 ? (
         <>
@@ -76,7 +76,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
             Removes {plural(count, 'item')} from the project. The issues and pull requests are not
             deleted.
           </Flash>
-          <ul className="rgp-delete-list">
+          <ul className="rgp-step-list">
             {shown.map((title, i) => (
               <li key={i}>{title}</li>
             ))}
@@ -87,7 +87,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
             </Button>
           ) : null}
           {pullRequests > 0 ? (
-            <p className="rgp-delete-note">
+            <p className="rgp-step-note">
               {pullRequests} of these{' '}
               {pullRequests === 1 ? 'is a pull request' : 'are pull requests'}.
             </p>
@@ -95,7 +95,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
         </>
       ) : null}
       {unresolved > 0 ? (
-        <p className="rgp-delete-note">
+        <p className="rgp-step-note">
           {unresolved} selected {unresolved === 1 ? 'item is' : 'items are'} not loaded and will not
           be deleted.
         </p>

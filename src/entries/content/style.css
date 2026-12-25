@@ -522,7 +522,8 @@ label.rgp-palette-field {
   padding: 10px 12px 0;
 }
 
-.rgp-delete-title {
+/* Shared by the delete and transfer steps. */
+.rgp-step-title {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -531,7 +532,13 @@ label.rgp-palette-field {
   font-weight: 600;
 }
 
-.rgp-delete-list {
+.rgp-step-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-step-list {
   margin: 0;
   padding: 6px 6px 6px 24px;
   font-size: 12px;
@@ -540,20 +547,32 @@ label.rgp-palette-field {
   background: var(--bgColor-muted);
 }
 
-.rgp-delete-list li {
+.rgp-step-list li {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rgp-delete-note,
+/* Titles wrap here, unlike the one-line list: the reason is the part that matters.
+   Every item is listed; a long list scrolls instead of pushing the picker away. */
+.rgp-step-list-wrap {
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.rgp-step-list-wrap li {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .rgp-delete-warn {
   margin: 0;
   font-size: 12px;
+  font-weight: 600;
+  color: var(--fgColor-danger);
 }
-
-.rgp-delete-note { color: var(--fgColor-muted); }
-.rgp-delete-warn { font-weight: 600; color: var(--fgColor-danger); }
 
 /* The shell's own foot bar spans the panel edge to edge, so it cancels the
    body's side padding. */
@@ -589,35 +608,6 @@ label.rgp-palette-field {
   bottom: 0;
   flex-wrap: wrap;
   background: var(--overlay-bgColor, var(--bgColor-default));
-}
-
-.rgp-transfer-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-block: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.rgp-transfer-note {
-  margin-block: 0;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
-
-/* Titles wrap here, unlike delete's one-line list: the reason is the part that matters. */
-.rgp-transfer-skipped {
-  margin-block: 0;
-  padding: 6px 6px 6px 24px;
-  font-size: 12px;
-  border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
-  background: var(--bgColor-muted);
-  overflow-wrap: anywhere;
-  /* Every skipped item is listed; a long list scrolls instead of pushing the picker away. */
-  max-height: 160px;
-  overflow: auto;
 }
 
 .rgp-transfer-panel {
