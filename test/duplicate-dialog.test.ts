@@ -80,7 +80,12 @@ const reply = (content: Record<string, unknown> = {}) => ({
       labels: { nodes: [{ id: 'LA_1', name: 'docs', color: '0075ca' }] },
       issueType: { id: 'IT_1', name: 'Bug', color: 'RED' },
       milestone: null,
-      parent: { id: 'I_9', number: 9, title: 'Parent', repository: { nameWithOwner: 'example-org/example-repo' } },
+      parent: {
+        id: 'I_9',
+        number: 9,
+        title: 'Parent',
+        repository: { nameWithOwner: 'example-org/example-repo' },
+      },
       subIssuesSummary: { total: 0, completed: 0 },
       subIssues: { nodes: [] },
       blockedBy: { totalCount: 1, nodes: [{ id: 'I_12', number: 12, title: 'Blocker' }] },
@@ -89,7 +94,12 @@ const reply = (content: Record<string, unknown> = {}) => ({
     },
     fieldValues: {
       nodes: [
-        { name: 'Todo', optionId: 'O_todo', color: 'GRAY', field: { id: 'F_status', name: 'Status', dataType: 'SINGLE_SELECT' } },
+        {
+          name: 'Todo',
+          optionId: 'O_todo',
+          color: 'GRAY',
+          field: { id: 'F_status', name: 'Status', dataType: 'SINGLE_SELECT' },
+        },
       ],
     },
   },
@@ -134,14 +144,17 @@ const openDialog = async () => {
 }
 const dialog = () => document.querySelector('[role=dialog]')
 const subtitle = () => dialog()?.querySelector('.stub-dialog-subtitle')?.textContent
-const titleInput = () => dialog()?.querySelector<HTMLInputElement>('.rgp-dup-dialog input:not([type=checkbox])')
+const titleInput = () =>
+  dialog()?.querySelector<HTMLInputElement>('.rgp-dup-dialog input:not([type=checkbox])')
 const click = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click())
 const button = (text: string | RegExp) =>
   [...(dialog()?.querySelectorAll('button') ?? [])].find((b) =>
     typeof text === 'string' ? b.textContent === text : text.test(b.textContent ?? ''),
   )
 const rowOf = (text: string) =>
-  [...(dialog()?.querySelectorAll('.rgp-dup-row') ?? [])].find((r) => r.textContent?.startsWith(text))
+  [...(dialog()?.querySelectorAll('.rgp-dup-row') ?? [])].find((r) =>
+    r.textContent?.startsWith(text),
+  )
 const rowsOn = () =>
   Object.fromEntries(
     [...(dialog()?.querySelectorAll('.rgp-dup-row') ?? [])].map((r) => [
@@ -162,7 +175,12 @@ const escape = () =>
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   })
 const queued = () =>
-  enqueue.mock.calls[0][0] as { query: string; variables: unknown; label: string; onData?: (d: unknown) => void }[]
+  enqueue.mock.calls[0][0] as {
+    query: string
+    variables: unknown
+    label: string
+    onData?: (d: unknown) => void
+  }[]
 const vars = (t: { variables: unknown }) =>
   typeof t.variables === 'function' ? (t.variables as () => unknown)() : t.variables
 
@@ -213,7 +231,11 @@ test('the relationships start off, say so in the subtitle, and are copied only o
   expect(subtitle()).toBe(
     'Everything except relationships carries over by default — toggle what you want.',
   )
-  expect(rowsOn()).toMatchObject({ 'Blocked by 1': false, 'Blocking 1': false, 'Parent #9 Parent': false })
+  expect(rowsOn()).toMatchObject({
+    'Blocked by 1': false,
+    'Blocking 1': false,
+    'Parent #9 Parent': false,
+  })
   expect(summary()).toBe('Carrying over — 5 of 8 sections')
 
   await click(moreBox())
@@ -242,7 +264,16 @@ test('the summary reads Everything when every row is on, Nothing when none is, o
   for (const label of ['Parent', 'Blocked by', 'Blocking']) await click(rowOf(label))
   expect(summary()).toBe('Carrying over — Everything')
 
-  for (const label of ['Description', 'Assignees', 'Labels', 'Issue type', 'Fields', 'Parent', 'Blocked by', 'Blocking'])
+  for (const label of [
+    'Description',
+    'Assignees',
+    'Labels',
+    'Issue type',
+    'Fields',
+    'Parent',
+    'Blocked by',
+    'Blocking',
+  ])
     await click(rowOf(label))
   expect(summary()).toBe('Carrying over — Nothing')
 
@@ -321,7 +352,10 @@ test('a failed details read, or a pull request, shows the error view in place of
     [() => request.mockRejectedValue(new Error('GitHub is down')), 'GitHub is down'],
     // A pull request or a draft matches no `... on Issue` fragment: its content is `{}`.
     [
-      () => request.mockResolvedValue({ node: { id: 'PVTI_1', content: {}, fieldValues: { nodes: [] } } }),
+      () =>
+        request.mockResolvedValue({
+          node: { id: 'PVTI_1', content: {}, fieldValues: { nodes: [] } },
+        }),
       'Item is not a supported type (must be a GitHub Issue)',
     ],
   ]
@@ -365,4 +399,12 @@ test('a refetch that fails after a good read keeps the form and the edited title
   expect(titleInput()?.value).toBe('My own title')
   expect(dialog()!.querySelector('[data-variant=danger]')).toBeNull()
   expect(subtitle()).not.toBe('Something went wrong while loading the item.')
+})
+
+test('a blank title disables Duplicate, so no untitled issue is queued', async () => {
+  await openDialog()
+  await type(titleInput()!, '   ')
+  expect(button('Duplicate')?.hasAttribute('disabled')).toBe(true)
+  await click(button('Duplicate'))
+  expect(enqueue).not.toHaveBeenCalled()
 })

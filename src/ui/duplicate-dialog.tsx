@@ -241,7 +241,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
           <Button size="small" variant="invisible" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="small" variant="primary" onClick={fire}>
+          <Button size="small" variant="primary" disabled={!live.title.trim()} onClick={fire}>
             Duplicate
           </Button>
         </div>

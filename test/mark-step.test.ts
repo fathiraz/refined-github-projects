@@ -89,7 +89,7 @@ const click = (el: Element | undefined) => act(async () => (el as HTMLElement).c
 const row = (label: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
 const queued = () => enqueue.mock.calls[0]
-const tasksOf = () => (queued()[0] as { query: string; variables: unknown; label: string }[])
+const tasksOf = () => queued()[0] as { query: string; variables: unknown; label: string }[]
 
 test('Close queues one closeIssue per selected item, completed, under the Close card', async () => {
   await showMark(propsFor())
@@ -97,10 +97,18 @@ test('Close queues one closeIssue per selected item, completed, under the Close 
 
   expect(enqueue).toHaveBeenCalledTimes(1)
   expect(tasksOf()).toEqual([
-    { query: CLOSE_ISSUE, variables: { id: 'CONTENT_1', reason: 'COMPLETED' }, label: 'Example task 1' },
-    { query: CLOSE_ISSUE, variables: { id: 'CONTENT_2', reason: 'COMPLETED' }, label: 'Example task 2' },
+    {
+      query: CLOSE_ISSUE,
+      variables: { id: 'CONTENT_1', reason: 'COMPLETED' },
+      label: 'Example task 1',
+    },
+    {
+      query: CLOSE_ISSUE,
+      variables: { id: 'CONTENT_2', reason: 'COMPLETED' },
+      label: 'Example task 2',
+    },
   ])
-  expect(queued()[1]).toEqual({ title: 'Close', verb: 'Closing' })
+  expect(queued()[1]).toEqual({ title: 'Close', verb: 'Closing', exclusive: true })
 })
 
 test('Close as not planned queues the same closeIssue with the NOT_PLANNED reason', async () => {
@@ -112,7 +120,7 @@ test('Close as not planned queues the same closeIssue with the NOT_PLANNED reaso
     [CLOSE_ISSUE, { id: 'CONTENT_1', reason: 'NOT_PLANNED' }],
     [CLOSE_ISSUE, { id: 'CONTENT_2', reason: 'NOT_PLANNED' }],
   ])
-  expect(queued()[1]).toEqual({ title: 'Close as not planned', verb: 'Closing' })
+  expect(queued()[1]).toEqual({ title: 'Close as not planned', verb: 'Closing', exclusive: true })
   expect(CLOSE_ISSUE).toMatch(/\$reason: IssueClosedStateReason/)
   expect(CLOSE_ISSUE).toMatch(/stateReason: \$reason/)
 })
@@ -125,7 +133,7 @@ test('Reopen queues one reopenIssue per selected item, with the contentId only',
     [REOPEN_ISSUE, { id: 'CONTENT_1' }],
     [REOPEN_ISSUE, { id: 'CONTENT_2' }],
   ])
-  expect(queued()[1]).toEqual({ title: 'Reopen', verb: 'Reopening' })
+  expect(queued()[1]).toEqual({ title: 'Reopen', verb: 'Reopening', exclusive: true })
 })
 
 test('Pin queues one pinIssue per selected item, with the contentId only', async () => {
@@ -136,7 +144,7 @@ test('Pin queues one pinIssue per selected item, with the contentId only', async
     [PIN_ISSUE, { id: 'CONTENT_1' }],
     [PIN_ISSUE, { id: 'CONTENT_2' }],
   ])
-  expect(queued()[1]).toEqual({ title: 'Pin', verb: 'Pinning' })
+  expect(queued()[1]).toEqual({ title: 'Pin', verb: 'Pinning', exclusive: true })
 })
 
 test('Unpin queues one unpinIssue per selected item, with the contentId only', async () => {
@@ -147,7 +155,7 @@ test('Unpin queues one unpinIssue per selected item, with the contentId only', a
     [UNPIN_ISSUE, { id: 'CONTENT_1' }],
     [UNPIN_ISSUE, { id: 'CONTENT_2' }],
   ])
-  expect(queued()[1]).toEqual({ title: 'Unpin', verb: 'Unpinning' })
+  expect(queued()[1]).toEqual({ title: 'Unpin', verb: 'Unpinning', exclusive: true })
 })
 
 test('Unlock queues one unlockLockable per selected item, with the contentId only', async () => {
@@ -158,7 +166,7 @@ test('Unlock queues one unlockLockable per selected item, with the contentId onl
     [UNLOCK_ISSUE, { id: 'CONTENT_1' }],
     [UNLOCK_ISSUE, { id: 'CONTENT_2' }],
   ])
-  expect(queued()[1]).toEqual({ title: 'Unlock', verb: 'Unlocking' })
+  expect(queued()[1]).toEqual({ title: 'Unlock', verb: 'Unlocking', exclusive: true })
 })
 
 test('a Mark row queues its writes on click, with no Apply step, then closes the palette', async () => {
@@ -173,7 +181,7 @@ test('a Mark row queues its writes on click, with no Apply step, then closes the
     [PIN_ISSUE, { id: 'CONTENT_1' }, 'Example task 1'],
     [PIN_ISSUE, { id: 'CONTENT_2' }, 'Example task 2'],
   ])
-  expect(queued()[1]).toEqual({ title: 'Pin', verb: 'Pinning' })
+  expect(queued()[1]).toEqual({ title: 'Pin', verb: 'Pinning', exclusive: true })
   expect(props.close).toHaveBeenCalledTimes(1)
   expect(props.setBusy).not.toHaveBeenCalled()
 })
@@ -196,7 +204,9 @@ test('the Close, Not planned and Reopen rows hide when no selected issue is in t
   ])
 
   await showMark(propsFor(), ['issue-closed', 'issue-closed'])
-  expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual(['Reopen 2 closed issues'])
+  expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
+    'Reopen 2 closed issues',
+  ])
 
   await showMark(propsFor(), ['issue-opened', 'issue-closed'])
   expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
@@ -211,7 +221,12 @@ const radios = () => [...host.querySelectorAll('input[type=radio]')] as HTMLInpu
 
 test('Lock defaults to No reason and queues lockLockable with no reason key', async () => {
   await show(createElement(LockBody, propsFor({ step: { kind: 'lock' } })))
-  expect(radios().map((r) => [r.nextElementSibling?.textContent ?? r.parentElement?.textContent, r.checked])).toEqual([
+  expect(
+    radios().map((r) => [
+      r.nextElementSibling?.textContent ?? r.parentElement?.textContent,
+      r.checked,
+    ]),
+  ).toEqual([
     ['No reason', true],
     ['Off-topic', false],
     ['Too heated', false],
@@ -224,7 +239,7 @@ test('Lock defaults to No reason and queues lockLockable with no reason key', as
   expect(tasksOf().map((t) => t.query)).toEqual([LOCK_ISSUE, LOCK_ISSUE])
   expect(tasksOf().map((t) => t.variables)).toEqual([{ id: 'CONTENT_1' }, { id: 'CONTENT_2' }])
   expect('reason' in (tasksOf()[0].variables as object)).toBe(false)
-  expect(queued()[1]).toEqual({ title: 'Lock', verb: 'Locking' })
+  expect(queued()[1]).toEqual({ title: 'Lock', verb: 'Locking', exclusive: true })
 })
 
 test('Lock with each of the four reasons queues that reason on every item', async () => {
@@ -315,4 +330,69 @@ test('each Mark row shows its chord letter: C for status, P for pin, L for lock'
     'Lock conversations': 'L',
     'Unlock conversations': 'L',
   })
+})
+
+const pr = (n: number): ProjectItem => ({ ...item(n), typename: 'PullRequest' })
+
+test.each([
+  ['Close', CLOSE_ISSUE],
+  ['as not planned', CLOSE_ISSUE],
+  ['Pin issues', PIN_ISSUE],
+  ['Unpin issues', UNPIN_ISSUE],
+])('%s sends only the issues: a selected pull request is skipped', async (label, query) => {
+  const items = [item(1), pr(2)]
+  await showMark(propsFor({ items, selected: new Set(items.map(itemKey)) }))
+  expect(host.textContent).toContain('1 pull request in the selection will be skipped')
+  await click(row(label))
+  expect(tasksOf().map((t) => [t.query, (t.variables as { id: string }).id])).toEqual([
+    [query, 'CONTENT_1'],
+  ])
+})
+
+test('Reopen skips a selected pull request too', async () => {
+  const items = [item(1), pr(2)]
+  await showMark(propsFor({ items, selected: new Set(items.map(itemKey)) }), [
+    'issue-closed',
+    'issue-closed',
+  ])
+  await click(row('Reopen'))
+  expect(tasksOf().map((t) => (t.variables as { id: string }).id)).toEqual(['CONTENT_1'])
+})
+
+test('Lock and Unlock still act on pull requests, which GitHub can lock', async () => {
+  const items = [item(1), pr(2)]
+  const props = propsFor({ items, selected: new Set(items.map(itemKey)) })
+  await showMark(props)
+  await click(row('Unlock conversations'))
+  expect(tasksOf().map((t) => (t.variables as { id: string }).id)).toEqual([
+    'CONTENT_1',
+    'CONTENT_2',
+  ])
+
+  enqueue.mockClear()
+  await show(createElement(LockBody, { ...props, step: { kind: 'lock' } }))
+  await click(lockFoot())
+  expect(tasksOf().map((t) => (t.variables as { id: string }).id)).toEqual([
+    'CONTENT_1',
+    'CONTENT_2',
+  ])
+})
+
+test('a verb with only pull requests selected sends nothing and claims no run', async () => {
+  const items = [pr(1)]
+  const props = propsFor({ items, selected: new Set(items.map(itemKey)) })
+  await showMark(props, ['issue-opened'])
+  await click(row('Pin issues'))
+  expect(enqueue).not.toHaveBeenCalled()
+  expect(props.setBusy).not.toHaveBeenCalled()
+  expect(props.close).not.toHaveBeenCalled()
+})
+
+test('nothing loaded: no write, no busy flag, and the not-loaded note instead', async () => {
+  const props = propsFor({ items: [] })
+  await showMark(props)
+  expect(host.textContent).toContain('The project has not loaded yet.')
+  await click(row('Pin issues'))
+  expect(enqueue).not.toHaveBeenCalled()
+  expect(props.setBusy).not.toHaveBeenCalled()
 })

@@ -102,7 +102,10 @@ async function runWithFirstDone(count: number) {
     ++call === 1 ? Promise.resolve() : hold) as never)
   await act(async () => root.render(createElement(QueueToast)))
   await act(async () => {
-    enqueueWrites(Array.from({ length: count }, (_, i) => task(i + 1)), CLOSE)
+    enqueueWrites(
+      Array.from({ length: count }, (_, i) => task(i + 1)),
+      CLOSE,
+    )
   })
   await wait(600)
 }
@@ -186,7 +189,13 @@ describe('the queue card once a run has settled', () => {
 })
 
 describe('the queue card when staged fields cannot be applied to a new issue', () => {
-  const CHIP = { fieldId: 'F_estimate', fieldName: 'Estimate', dataType: 'NUMBER', optionId: null, display: '4' }
+  const CHIP = {
+    fieldId: 'F_estimate',
+    fieldName: 'Estimate',
+    dataType: 'NUMBER',
+    optionId: null,
+    display: '4',
+  }
   const newRow = () =>
     document.body.insertAdjacentHTML(
       'beforeend',
@@ -220,7 +229,10 @@ describe('the queue card when staged fields cannot be applied to a new issue', (
     vi.mocked(request).mockResolvedValue(inProject([]))
     await applyNewIssue(newRow)
     await click(button('failed'))
-    expect(failures()).toEqual(['#7', "#7 created, but it isn't in this project — fields not applied."])
+    expect(failures()).toEqual([
+      '#7',
+      "#7 created, but it isn't in this project — fields not applied.",
+    ])
   })
 
   it('says so when the issue cannot be looked up', async () => {
@@ -230,16 +242,21 @@ describe('the queue card when staged fields cannot be applied to a new issue', (
     expect(failures()).toEqual(['#7', 'Something went wrong'])
   })
 
-  it('says so when another run is still going and the fields cannot be queued, once it settles', async () => {
+  it("says so when another run is still going and the fields cannot be queued, once that run's card clears", async () => {
     vi.mocked(request).mockResolvedValue(inProject([{ id: 'PVTI_7', project: { id: 'PVT_1' } }]))
     vi.mocked(executeGithubMutation).mockImplementation((() => hold) as never)
     await applyNewIssue(() => {
       enqueueWrites([task(9)], CLOSE)
       newRow()
     })
+    // The Close card is not relabelled while it runs.
+    expect(text('.rgp-queue-title')).toBe('Close · 1 item')
     release()
     await wait(600)
+    expect(card().className).toContain('rgp-queue-done')
+    await wait(5_000) // the clean Close card clears itself, and the held-back failure lands
 
+    expect(text('.rgp-queue-title')).toBe('New issue · 1 item')
     await click(button('failed'))
     expect(failures()).toEqual(['#7', 'Another run is still in progress — fields not applied.'])
   })

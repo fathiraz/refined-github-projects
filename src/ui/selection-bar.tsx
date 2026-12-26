@@ -13,7 +13,7 @@ import {
   plural,
 } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
-import { pushRecent, tasksForChip } from '@/lib/field-kinds'
+import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 import { isTypingTarget } from '@/lib/keyboard'
 import { palette, usePaletteStep } from '@/lib/palette-store'
@@ -31,6 +31,7 @@ import { useProjectFields } from '@/lib/use-project-fields'
 import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
+import { RepoScopeWarning } from '@/ui/field-editor'
 import { ACTIONS, BusyFlash, Palette, paletteRows } from '@/ui/palette'
 import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
@@ -148,6 +149,15 @@ export function SelectionBar() {
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
   const skipped = selectedItems.filter((i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0)).length
+  // A label, assignee or issue type id belongs to one repository: the selection may have grown
+  // past it since the chip was staged, and repo A's id must never reach a repo B issue.
+  const repoCount = distinctRepos(selectedItems).length
+  const repoScoped =
+    repoCount > 1
+      ? chips.find((c) =>
+          REPO_SCOPED.includes(editorOf({ id: c.fieldId, name: c.fieldName, dataType: c.dataType, options: [] })),
+        )
+      : undefined
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {
@@ -190,7 +200,7 @@ export function SelectionBar() {
   }
 
   function apply() {
-    if (!projectId || chips.length === 0) return
+    if (!projectId || chips.length === 0 || repoScoped) return
     const tasks = [...selected].flatMap((k) => {
       const item = byKey.get(k)
       return item ? chips.flatMap((c) => tasksForChip(c, item, projectId)) : []
@@ -360,6 +370,8 @@ export function SelectionBar() {
       {nothing?.chips === chips && nothing.selected === selected ? (
         <Flash variant="warning">Nothing to change on the selected items.</Flash>
       ) : null}
+
+      {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
 
       {skipped > 0 ? (
         <Flash>{plural(skipped, 'pull request')} in the selection will be skipped: issue-only edits apply to issues.</Flash>

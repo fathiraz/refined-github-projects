@@ -61,7 +61,7 @@ export const ITEM_VALUES = `
             assignees(first: 20) { pageInfo { hasNextPage } nodes { login } }
           }
           ... on Labelable {
-            labels(first: 20) { pageInfo { hasNextPage } nodes { name } }
+            labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
           }
         }
         fieldValues(first: 50) {
