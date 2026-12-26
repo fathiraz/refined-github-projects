@@ -100,6 +100,44 @@ describe('ensureFieldsSlot', () => {
     ensureFieldsSlot(dialog)
     expect(dialog.querySelectorAll('.rgp-ci-slot')).toHaveLength(1)
   })
+
+  it('moves under the description when GitHub mounts the title and description after the footer', () => {
+    document.body.innerHTML = `
+      <div role="dialog" class="CreateIssueDialogContainer-module__container__ccccc">
+        <div class="CreateIssue-module__CreateIssueContainer__ggggg">
+          <div class="MetadataFooter-module__MetadataFooterContainer__jjjjj"></div>
+        </div>
+      </div>`
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    const container = dialog.querySelector<HTMLElement>('[class*="CreateIssueContainer"]')!
+    const footer = container.querySelector<HTMLElement>('[class*="MetadataFooter"]')!
+    const slot = ensureFieldsSlot(dialog)
+
+    // React inserts what mounts late before the footer, i.e. after the slot.
+    const title = document.createElement('div')
+    title.className = 'CreateIssueFormTitle-module__container__hhhhh'
+    const description = document.createElement('div')
+    description.innerHTML = '<div class="CreateIssueForm-module__commentBox__iiiii"></div>'
+    container.insertBefore(title, footer)
+    container.insertBefore(description, footer)
+
+    expect(ensureFieldsSlot(dialog)).toBe(slot)
+    expect(dialog.querySelectorAll('.rgp-ci-slot')).toHaveLength(1)
+    expect(slot.nextElementSibling).toBe(footer)
+    expect(slot.previousElementSibling?.querySelector('[class*="commentBox"]')).not.toBeNull()
+  })
+
+  it('leaves the slot where it is while focus is inside it', () => {
+    const dialog = mountDialog()
+    const slot = ensureFieldsSlot(dialog)
+    slot.innerHTML = '<input />'
+    slot.querySelector('input')!.focus()
+    const container = dialog.querySelector<HTMLElement>('[class*="CreateIssueContainer"]')!
+    container.insertBefore(document.createElement('div'), slot.nextElementSibling)
+
+    expect(ensureFieldsSlot(dialog)).toBe(slot)
+    expect(slot.nextElementSibling?.className).not.toContain('MetadataFooter')
+  })
 })
 
 describe('newRowRef', () => {

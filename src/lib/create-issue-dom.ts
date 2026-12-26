@@ -25,18 +25,18 @@ export function createIssueDialog(): HTMLElement | null {
   return document.querySelector<HTMLElement>(DIALOG)
 }
 
-/** Idempotent, like `mountSlot` in the content script: GitHub's React can wipe
- *  the slot while re-rendering the container without touching the container
- *  itself, so presence is checked on the slot, not on a mark upstream. */
+/** Idempotent, like `mountSlot` in the content script: GitHub's React can wipe the slot while
+ *  re-rendering the container without touching the container itself, and mounts the title and
+ *  description after the footer, so presence and position are checked on the slot every call. */
 export function ensureFieldsSlot(dialog: HTMLElement): HTMLElement {
   const existing = dialog.querySelector<HTMLElement>('.rgp-ci-slot')
-  if (existing) return existing
-  const slot = document.createElement('div')
+  const slot = existing ?? document.createElement('div')
   slot.className = 'rgp-ci-slot'
   const container = dialog.querySelector<HTMLElement>(CONTAINER) ?? dialog
   const footer = container.querySelector<HTMLElement>(METADATA_FOOTER)
-  if (footer) container.insertBefore(slot, footer)
-  else container.append(slot)
+  const misplaced = footer && slot.nextElementSibling !== footer
+  if (misplaced && !slot.contains(document.activeElement)) footer.before(slot)
+  else if (!footer && !existing) container.append(slot)
   return slot
 }
 
