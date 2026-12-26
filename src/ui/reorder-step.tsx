@@ -5,7 +5,6 @@ import { type Step, PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
 import { UPDATE_ITEM_POSITION } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
-import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 import { PaletteRow, type PaletteProps } from '@/ui/palette'
 
@@ -28,7 +27,6 @@ function fire(props: PaletteProps, action: MoveAction, targetItemId: string | nu
     return
   }
   props.close()
-  selection.clear()
 }
 
 /** Root reorder step, mockup 2f: Top/Bottom fire straight away, Custom

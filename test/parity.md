@@ -339,7 +339,6 @@ Change a row in the same pull request that makes it true. Keep the pipe characte
 v2 does these differently on purpose, so they are not rows. The ones marked (to confirm) were found by the inventory and need the owner's nod; the owner approved the rest on 2026-12-25.
 
 - Writes are paced 500 ms apart and one run goes at a time. Main waited 1000 ms per write and could run several cards at once.
-- The selection is cleared after every apply, because the palette stages several fields in one Apply. Main kept it after edit, rename, reorder, duplicate, reopen, pin, unpin and unlock. Random assign keeps it, as main did. (to confirm)
 - Delete makes no claim about needing admin rights.
 - Delete confirms inside the palette (a step with Cancel, Escape and a danger button), not in a modal, so there is no backdrop to click. Its row in the Actions list is not danger-styled and has no divider or admin badge; the hint is ⌘⇧⌫.
 - Delete sends exactly the list the confirm step showed, frozen when it opened. If the selection or the project changes while it is open, Confirm is disabled until it is reopened. Main read the selection again at click time.
@@ -366,7 +365,7 @@ v2 does these differently on purpose, so they are not rows. The ones marked (to 
 - Escape does nothing while typing in a text field; main cleared the selection there too.
 - There is no toast system: a finished or failed run is reported in the queue card.
 - Close as not planned is its own Mark row beside Close, not a reason choice inside a Close Issues modal; Close still closes as Completed. Lock offers "No reason" first, and it is the default, as main's only lock path was.
-- Duplicate: with Create more ticked the dialog keeps the selection, so it can re-arm; without it the selection is cleared, like every other apply. The error view has one Close button, and no Create more or Create.
+- Duplicate: with Create more ticked the dialog stays open and re-arms to the source defaults; without it the dialog closes. The selection stays either way, as in main. The error view has one Close button, and no Create more or Create.
 - Sprint is one palette step, opened from the Sprint row at ⌘K or from the bar's input with a selection, or from the Sprint button. Settings, progress and End Sprint are views inside it: Escape inside the step and each view's Cancel go back one view, while the palette's back arrow and Escape from the bar's input go straight to the root. There is no modal, no close button, no backdrop and no group-header widget; the palette's own Escape and Back do their jobs.
 - The Sprint button is Primer's own button, placed by GitHub's status-update `data-telemetry-action` and not cloned from GitHub's markup. It opens the palette's Sprint step instead of a modal, and is absent where GitHub shows no status-update button.
 - Sprint settings are stored per project node id at `local:rgp:sprintSettings`. Main's `local:allSprintSettings` is read, never written, and only when the project has no entry of its own and main's sprint field is one of this project's iteration fields, because main's key has no owner. The acknowledged-sprint and snapshot fields are gone with the cut Track Sprint and Scope change.

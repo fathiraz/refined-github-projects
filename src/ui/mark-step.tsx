@@ -64,7 +64,8 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
     return
   }
   props.close()
-  selection.clear()
+  // Closing and locking take the items out of play; the rest keep the selection for the next verb.
+  if (verb === 'close' || verb === 'notPlanned' || verb === 'lock') selection.clear()
 }
 
 function VerbIcon({ verb }: { verb: MarkVerb }) {

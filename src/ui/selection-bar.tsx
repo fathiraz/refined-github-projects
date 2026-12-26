@@ -196,7 +196,6 @@ export function SelectionBar() {
     setRecent(pushRecent(recent, chips.map((c) => c.fieldId)))
     setChips([])
     goTo(null)
-    selection.clear()
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {

@@ -11,7 +11,6 @@ import {
   type RuleState,
   previewRename,
 } from '@/lib/rename-rules'
-import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 import { surround } from '@/ui/field-editor'
 import { type PaletteProps } from '@/ui/palette'
@@ -64,7 +63,6 @@ export function RenameBody(props: PaletteProps): ReactNode {
       return
     }
     props.close()
-    selection.clear()
   }
 
   return (

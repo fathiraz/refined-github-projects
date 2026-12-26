@@ -112,6 +112,14 @@ describe('Enter in the selection bar', () => {
     expect(enqueue).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the selection once the staged edit is queued', () => {
+    stageStatus()
+    press('Escape')
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+
   it('does nothing in the export step, which has no rows: no writes, selection kept', () => {
     stageStatus()
     press('v', document.body, { metaKey: true, shiftKey: true })
