@@ -7,7 +7,6 @@ import { type DuplicateChoices, defaultChoices, duplicateTasks } from '@/lib/dup
 import { NATIVE_FIELDS } from '@/lib/field-kinds'
 import type { ProjectItem } from '@/lib/github'
 import { fetchItemDetails, type ItemDetails } from '@/lib/item-details'
-import { selection } from '@/lib/selection-store'
 import { enqueueWrites } from '@/lib/write-queue'
 import { FieldEditor } from '@/ui/field-editor'
 import { BusyFlash } from '@/ui/palette'
@@ -156,7 +155,6 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
       setChoices(defaultChoices(details))
       setBodyOverride(null)
     } else {
-      selection.clear()
       onClose()
     }
   }

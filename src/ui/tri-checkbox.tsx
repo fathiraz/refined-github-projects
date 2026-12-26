@@ -14,6 +14,12 @@ export function TriCheckbox({ ids, label }: { ids: () => string[]; label: string
       tabIndex={0}
       aria-checked={state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'}
       aria-label={`${state === 'all' ? 'Deselect' : 'Select'} ${label}`}
+      onMouseDown={(e) => {
+        // ...nor start a drag of the row, which GitHub begins on mousedown.
+        e.stopPropagation()
+        e.preventDefault()
+        e.currentTarget.focus() // preventDefault also stops the press from focusing the box
+      }}
       onClick={(e) => {
         // Mounted inside GitHub's own clickable/expandable cell — don't let a
         // toggle also open the title's editor or collapse the group.

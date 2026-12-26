@@ -19,6 +19,7 @@ import {
   UNPIN_ISSUE,
 } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
+import { selection } from '@/lib/selection-store'
 import { LockBody, markBody } from '@/ui/mark-step'
 import type { PaletteProps } from '@/ui/palette'
 
@@ -251,6 +252,49 @@ test('Lock with each of the four reasons queues that reason on every item', asyn
       [LOCK_ISSUE, { id: 'CONTENT_2', reason }],
     ]),
   )
+})
+
+// Selection rule (owner, Q3): the verbs that take the items out of play clear the selection;
+// the others keep it, so the next verb can act on the same rows.
+const OPEN = ['issue-opened', 'issue-opened']
+const CLOSED = ['issue-closed', 'issue-closed']
+const selectBoth = () => {
+  selection.scope(null)
+  selection.clear()
+  selection.setMany(ITEMS.map(itemKey), true)
+}
+
+test.each([
+  ['Close', 'Close 2 open issues'],
+  ['Close as not planned', 'as not planned'],
+])('%s clears the selection once it is queued', async (_verb, label) => {
+  selectBoth()
+  await showMark(propsFor(), OPEN)
+  await click(row(label))
+  expect(enqueue).toHaveBeenCalledTimes(1)
+  expect(selection.snapshot().size).toBe(0)
+})
+
+test('Lock clears the selection once it is queued', async () => {
+  selectBoth()
+  await show(createElement(LockBody, propsFor({ step: { kind: 'lock' } })))
+  await click(lockFoot())
+  expect(enqueue).toHaveBeenCalledTimes(1)
+  expect(selection.snapshot().size).toBe(0)
+})
+
+test.each([
+  ['Reopen', 'Reopen 2 closed issues', CLOSED],
+  ['Pin', 'Pin issues', OPEN],
+  ['Unpin', 'Unpin issues', OPEN],
+  ['Unlock', 'Unlock conversations', OPEN],
+])('%s keeps the selection once it is queued', async (_verb, label, icons) => {
+  selectBoth()
+  await showMark(propsFor(), icons)
+  await click(row(label))
+  expect(enqueue).toHaveBeenCalledTimes(1)
+  expect(selection.snapshot().size).toBe(2)
+  selection.clear()
 })
 
 test('each Mark row shows its chord letter: C for status, P for pin, L for lock', async () => {

@@ -307,13 +307,13 @@ test('Create more keeps the dialog open and the selection, re-armed to the sourc
   expect(enqueue).toHaveBeenCalledTimes(2)
 })
 
-test('without Create more a duplicate closes the dialog and clears the selection', async () => {
+test('without Create more a duplicate closes the dialog and keeps the selection', async () => {
   await openDialog()
   await click(button('Duplicate'))
 
   expect(enqueue).toHaveBeenCalledTimes(1)
   expect(dialog()).toBeNull()
-  expect(selection.snapshot().size).toBe(0)
+  expect(selection.snapshot().has(KEY)).toBe(true)
 })
 
 test('a failed details read, or a pull request, shows the error view in place of the form, and Close keeps the selection', async () => {

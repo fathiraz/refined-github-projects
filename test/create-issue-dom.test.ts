@@ -11,6 +11,7 @@ import {
   snapshotRows,
   watchAddItemGroup,
   watchCreateClick,
+  watchCreateKey,
 } from '@/lib/create-issue-dom'
 
 /** The live dialog, minus everything RGP never touches. Hashes differ from
@@ -24,7 +25,7 @@ function mountDialog(): HTMLElement {
         <div class="prc-ScrollableRegion-ScrollableRegion--fffff">
           <div class="tmp-p-3">
             <div class="CreateIssue-module__CreateIssueContainer__ggggg">
-              <div class="CreateIssueFormTitle-module__container__hhhhh"></div>
+              <div class="CreateIssueFormTitle-module__container__hhhhh"><input placeholder="Title" /></div>
               <div><div class="CreateIssueForm-module__commentBox__iiiii"></div></div>
               <div class="MetadataFooter-module__MetadataFooterContainer__jjjjj"></div>
             </div>
@@ -40,6 +41,9 @@ function mountDialog(): HTMLElement {
     </div>`
   return document.querySelector<HTMLElement>('[role="dialog"]')!
 }
+
+const setTitle = (text: string) =>
+  (document.querySelector<HTMLInputElement>('input[placeholder="Title"]')!.value = text)
 
 function mountRows(numbers: number[]): void {
   document.body.insertAdjacentHTML(
@@ -171,6 +175,8 @@ describe('decideApply', () => {
 describe('watchCreateClick / createWasClicked / clearCreateClick', () => {
   it('records a click on the Create button, including a click on a child element', () => {
     mountDialog()
+    setTitle('Plan the launch')
+    clearCreateClick()
     const stop = watchCreateClick()
     const button = document.querySelector('[data-testid="create-issue-button"]')!
     button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -189,13 +195,57 @@ describe('watchCreateClick / createWasClicked / clearCreateClick', () => {
 
   it('clears on demand, so the next click is evidence only for the next row', () => {
     mountDialog()
+    setTitle('Plan the launch')
     const stop = watchCreateClick()
     document
       .querySelector('[data-testid="create-issue-button"]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(createWasClicked()).toBe(true)
     clearCreateClick()
     expect(createWasClicked()).toBe(false)
     stop()
+  })
+
+  it('ignores a click on Create while the title is empty or blank, which GitHub refuses', () => {
+    mountDialog()
+    clearCreateClick()
+    const stop = watchCreateClick()
+    const button = document.querySelector('[data-testid="create-issue-button"]')!
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(createWasClicked()).toBe(false)
+    setTitle('   ')
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(createWasClicked()).toBe(false)
+    stop()
+  })
+
+  it('fails closed when the dialog around the click has no title input', () => {
+    mountDialog()
+    document.querySelector('input[placeholder="Title"]')!.remove()
+    clearCreateClick()
+    const stop = watchCreateClick()
+    document
+      .querySelector('[data-testid="create-issue-button"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(createWasClicked()).toBe(false)
+    stop()
+  })
+})
+
+describe('watchCreateKey', () => {
+  it('ignores a Cmd+Enter dispatched on the document itself, which is not an element', () => {
+    clearCreateClick()
+    const stop = watchCreateKey()
+    const errors: unknown[] = []
+    const onError = (e: Event) => errors.push(e)
+    window.addEventListener('error', onError)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true }))
+
+    window.removeEventListener('error', onError)
+    stop()
+    expect(errors).toEqual([])
+    expect(createWasClicked()).toBe(false)
   })
 })
 

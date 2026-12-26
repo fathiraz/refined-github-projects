@@ -1,5 +1,12 @@
 import { ChevronDownIcon, ChevronRightIcon } from '@primer/octicons-react'
-import { type MutableRefObject, useEffect, useRef, useState } from 'react'
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { type Chip, filterFields } from '@/lib/command-bar'
 import {
@@ -15,6 +22,7 @@ import {
   snapshotRows,
   watchAddItemGroup,
   watchCreateClick,
+  watchCreateKey,
 } from '@/lib/create-issue-dom'
 import { useProjectFields } from '@/lib/use-project-fields'
 import { FieldEditor } from '@/ui/field-editor'
@@ -41,6 +49,7 @@ import { FieldEditor } from '@/ui/field-editor'
  *  state updater runs exactly once. */
 function useFieldsSlot(
   chipsRef: MutableRefObject<Chip[]>,
+  setChips: (chips: Chip[]) => void,
   projectId: string | undefined,
 ): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -52,7 +61,14 @@ function useFieldsSlot(
 
     function tryApply() {
       if (applyingRef.current) return
-      if (!projectId || chipsRef.current.length === 0) return
+      if (!projectId) return
+      // Nothing staged: the create still counts, so consume it and re-baseline, or its row stays "new"
+      // and chips staged for the next issue would be applied to it.
+      if (chipsRef.current.length === 0) {
+        clearCreateClick()
+        snapshotRows()
+        return
+      }
       // Only cleared once an apply actually starts — leaving it set while
       // `applyingRef` guards a prior in-flight apply lets the next sync()
       // tick retry once that apply finishes, instead of a fast second
@@ -69,7 +85,11 @@ function useFieldsSlot(
       const hadDialog = openRef.current
       const hasDialog = dialog !== null
 
-      if (hasDialog && !hadDialog) snapshotRows()
+      // A new dialog starts with no evidence of a create: a refused or empty one never expires itself.
+      if (hasDialog && !hadDialog) {
+        snapshotRows()
+        clearCreateClick()
+      }
       if (!hasDialog && hadDialog) clearAddItemGroup()
 
       const decision = decideApply({
@@ -81,6 +101,8 @@ function useFieldsSlot(
       if (decision === 'apply') {
         tryApply()
       }
+      // The dialog is really gone, and an apply has read what was staged: the next one starts blank.
+      if (!hasDialog && hadDialog) setChips([])
 
       openRef.current = hasDialog
       setSlot(hasDialog ? ensureFieldsSlot(dialog!) : null)
@@ -97,18 +119,21 @@ function useFieldsSlot(
     observer.observe(document.body, { childList: true, subtree: true })
     const stopGroupWatch = watchAddItemGroup()
     const stopClickWatch = watchCreateClick()
+    const stopKeyWatch = watchCreateKey()
     return () => {
       observer.disconnect()
       stopGroupWatch()
       stopClickWatch()
+      stopKeyWatch()
     }
-  }, [chipsRef, projectId])
+  }, [chipsRef, setChips, projectId])
 
   return slot
 }
 
 interface SectionProps {
-  chipsRef: MutableRefObject<Chip[]>
+  chips: Chip[]
+  setChips: Dispatch<SetStateAction<Chip[]>>
 }
 
 /** Mockup 9b: one control per field type, whatever the schema returns —
@@ -118,20 +143,10 @@ interface SectionProps {
  *  fields. Mockup 9a's "three entry states" ships as two: blank, and the
  *  view's group reflected under the header. Converting a draft item is a
  *  follow-up (Q9/Q11). */
-function FieldsSection({ chipsRef }: SectionProps) {
+function FieldsSection({ chips, setChips }: SectionProps) {
   const { fields } = useProjectFields()
-  const [chips, setChips] = useState<Chip[]>([])
   const [open, setOpen] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
-
-  // Q12: "Create more" keeps the chosen values. It does so by doing nothing —
-  // the dialog stays open, so this component stays mounted and `chips` with
-  // it. Closing the dialog unmounts it, and the next issue starts blank.
-  // `chipsRef` mirrors `chips` for `useFieldsSlot`'s close handler, which runs
-  // in the parent and outlives this component's own unmount.
-  useEffect(() => {
-    chipsRef.current = chips
-  }, [chips, chipsRef])
 
   // `filterFields` with an empty query drops fields that have no editor.
   // `fields` is already project fields only — NATIVE_FIELDS (title, body,
@@ -196,9 +211,16 @@ function FieldsSection({ chipsRef }: SectionProps) {
  *  shares the one `QueryClient`, the one `ThemeProvider` and the one write
  *  queue (Q15). It renders nothing until GitHub's dialog is on screen. */
 export function CreateIssueFields() {
+  // Held here, above the portal: GitHub wiping the slot makes a new one, which remounts the section.
+  // "Create more" keeps them because the dialog stays open; `useFieldsSlot` drops them when it closes.
+  const [chips, setChips] = useState<Chip[]>([])
+  // `chipsRef` mirrors `chips` for `useFieldsSlot`'s close handler, which reads it synchronously.
   const chipsRef = useRef<Chip[]>([])
+  useEffect(() => {
+    chipsRef.current = chips
+  }, [chips])
   const { projectId } = useProjectFields()
-  const slot = useFieldsSlot(chipsRef, projectId)
+  const slot = useFieldsSlot(chipsRef, setChips, projectId)
   if (!slot || !projectId) return null
-  return createPortal(<FieldsSection chipsRef={chipsRef} />, slot)
+  return createPortal(<FieldsSection chips={chips} setChips={setChips} />, slot)
 }

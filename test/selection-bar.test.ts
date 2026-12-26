@@ -112,6 +112,14 @@ describe('Enter in the selection bar', () => {
     expect(enqueue).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the selection once the staged edit is queued', () => {
+    stageStatus()
+    press('Escape')
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+
   it('does nothing in the export step, which has no rows: no writes, selection kept', () => {
     stageStatus()
     press('v', document.body, { metaKey: true, shiftKey: true })
@@ -294,5 +302,97 @@ describe('the Sprint button', () => {
     await act(async () => sprintButton().click())
     expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
     expect(document.activeElement).toBe(input())
+  })
+})
+
+describe('the bar', () => {
+  const key = (n: number) => `example-org/example-repo#${n}`
+  const bar = () => host.querySelector('.rgp-bar')
+  const barButton = (text: string) =>
+    [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
+  const labels = () =>
+    [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+  const pressDown = (target: EventTarget) =>
+    act(async () => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    })
+
+  it('shows while a row is selected and goes away at zero', async () => {
+    expect(bar()).not.toBeNull()
+    await act(async () => selection.clear())
+    expect(bar()).toBeNull()
+    await act(async () => selection.setMany([key(1)], true))
+    expect(bar()).not.toBeNull()
+  })
+
+  it('shows how many items are selected', async () => {
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    await act(async () => selection.setMany([key(2), key(3)], true))
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('3')
+    expect(host.querySelector('.rgp-bar-selected')?.textContent).toBe('selected')
+  })
+
+  it('is a labelled toolbar whose chips declare their shortcut, popup and open state', async () => {
+    const toolbar = host.querySelector('[role="toolbar"]')!
+    expect(toolbar.getAttribute('aria-label')).toBe('Bulk actions')
+    expect(toolbar.contains(barButton('Mark ▾'))).toBe(true)
+    const attrs = (b: HTMLElement) =>
+      ['aria-keyshortcuts', 'aria-haspopup', 'aria-expanded'].map((a) => b.getAttribute(a))
+    expect(attrs(barButton('Mark ▾'))).toEqual(['M', 'dialog', 'false'])
+
+    await act(async () => barButton('Mark ▾').click())
+    expect(attrs(barButton('Mark ▾'))).toEqual(['M', 'dialog', 'true'])
+  })
+
+  it('opens the Mark menu from the Mark chip, for the selected issues', async () => {
+    await act(async () => barButton('Mark ▾').click())
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Mark')
+    expect(labels()).toEqual(expect.arrayContaining(['Pin issues', 'Lock conversations']))
+  })
+
+  it('offers Deep duplicate in the actions menu only while exactly one item is selected', async () => {
+    await act(async () => barButton('…').click())
+    expect(labels()).toContain('Deep duplicate')
+
+    await act(async () => selection.setMany([key(2)], true))
+    expect(labels()).not.toContain('Deep duplicate')
+    expect(labels()).toContain('Rename titles')
+  })
+
+  it('closes an open palette on a press outside it, and keeps the selection', async () => {
+    await act(async () => barButton('…').click())
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+
+    await pressDown(document.body)
+
+    expect(host.querySelector('.rgp-palette')).toBeNull()
+    expect(palette.snapshot()).toBeNull()
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+
+  it('stays open for a press inside a Primer overlay, which renders in the portal root', async () => {
+    const portal = document.createElement('div')
+    portal.className = 'rgp-portal-root'
+    portal.innerHTML = '<button>Overlay option</button>'
+    document.body.append(portal)
+    await act(async () => barButton('…').click())
+
+    await pressDown(portal.querySelector('button')!)
+    portal.remove()
+
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
+
+  it('stays open for a press inside the bar or on the Sprint button, whose own click toggles it', async () => {
+    const sprint = document.createElement('div')
+    sprint.className = 'rgp-slot-sprint'
+    document.body.append(sprint)
+    await act(async () => barButton('…').click())
+
+    await pressDown(host.querySelector('.rgp-palette-heading')!)
+    await pressDown(sprint)
+    sprint.remove()
+
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
   })
 })

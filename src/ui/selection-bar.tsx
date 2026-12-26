@@ -102,6 +102,18 @@ export function SelectionBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
+  // A press outside the bar, its overlays and the Sprint button closes the palette; the selection stays.
+  // `palette.set(null)` is enough: the effect above runs `goTo` for a step set from outside.
+  useEffect(() => {
+    if (!step || step.kind === 'duplicate') return
+    const onDown = (e: Event) => {
+      if (!(e.target as Element | null)?.closest?.('.rgp-bar, .rgp-portal-root, .rgp-slot-sprint'))
+        palette.set(null)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    return () => document.removeEventListener('pointerdown', onDown, true)
+  }, [step])
+
   // No step stays armed while the token nudge shows: one opened from outside (the Sprint button)
   // would otherwise pop open once a token exists. Declared after the effect above, so it wins.
   useEffect(() => {
@@ -196,7 +208,6 @@ export function SelectionBar() {
     setRecent(pushRecent(recent, chips.map((c) => c.fieldId)))
     setChips([])
     goTo(null)
-    selection.clear()
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -236,7 +247,7 @@ export function SelectionBar() {
   const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
 
   return (
-    <div className="rgp-bar">
+    <div className="rgp-bar" role="toolbar" aria-label="Bulk actions">
       {step && step.kind !== 'duplicate' ? (
         <Palette
           step={step}
@@ -303,13 +314,22 @@ export function SelectionBar() {
           />
         </div>
 
-        <Button size="small" onClick={() => goTo({ kind: 'mark' })}>
+        <Button
+          size="small"
+          aria-keyshortcuts="M"
+          aria-haspopup="dialog"
+          aria-expanded={step?.kind === 'mark'}
+          onClick={() => goTo({ kind: 'mark' })}
+        >
           Mark ▾
         </Button>
         <Button
           size="small"
           variant="invisible"
           aria-label="More actions"
+          aria-keyshortcuts="E"
+          aria-haspopup="dialog"
+          aria-expanded={step?.kind === 'root'}
           onClick={() => goTo({ kind: 'root' })}
         >
           …
