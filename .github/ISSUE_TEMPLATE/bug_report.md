@@ -23,7 +23,7 @@ A clear description of what went wrong.
 ## Environment
 
 - Browser + version:
-- Extension version (from popup footer):
+- Extension version (from the popup header):
 
 ## GitHub URL
 

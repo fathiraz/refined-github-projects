@@ -1,166 +1,159 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { Box, Button, FormControl, Heading, Text, TextInput } from '@primer/react'
-import { sendMessage } from '@/lib/messages'
-import { PatErrorFlash, patInputSx, useTokenSetup } from '@/features/token-setup'
-import { usernameStorage } from '@/lib/storage'
-import { AppShell } from '@/ui/app-shell'
-import { EyeIcon, EyeOffIcon } from '@/ui/icons'
-import { KeyboardHint } from '@/ui/keyboard-hint'
-import { PanelCard } from '@/ui/panel-card'
-import { StatusBanner } from '@/ui/status-banner'
-import { DebugSettingsCard } from '@/features/debug-settings-card'
+import { EyeClosedIcon, EyeIcon } from '@primer/octicons-react'
+import { BaseStyles, Button, FormControl, Spinner, TextInput } from '@primer/react'
+import { ThemeProvider } from '@primer/react/next'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createRoot } from 'react-dom/client'
+import { browser } from 'wxt/browser'
+import { queryClient } from '@/lib/query-client'
+import { PAT_URL } from '@/lib/scopes'
+import { useToken } from '@/lib/use-token'
+import { AccountRow } from '@/ui/token/account-row'
+import { DisconnectConfirm } from '@/ui/token/disconnect-confirm'
+import { ScopeChips } from '@/ui/token/scope-chips'
+import { StatusCallout } from '@/ui/token/status-callout'
+import '@primer/primitives/dist/css/functional/themes/light.css'
+import '@primer/primitives/dist/css/functional/themes/dark.css'
+import './style.css'
 
-function App() {
+function Popup() {
   const {
-    token,
-    setToken,
-    loading,
-    validating,
+    view,
+    info,
     error,
-    setError,
-    saved,
-    savedLogin,
-    hasToken,
-    saveToken,
-  } = useTokenSetup()
-  const [showPat, setShowPat] = React.useState(false)
-  const [storedUsername, setStoredUsername] = React.useState('')
-
-  React.useEffect(() => {
-    usernameStorage.getValue().then((v: string) => {
-      if (v) setStoredUsername(v)
-    })
-  }, [saved])
-
+    token,
+    showToken,
+    editToken,
+    toggleReveal,
+    validate,
+    disconnect,
+    changeToken,
+    askDisconnect,
+    cancelDisconnect,
+  } = useToken()
   const version = browser.runtime.getManifest().version
-  const connectedUser = savedLogin || storedUsername
 
   return (
-    <AppShell>
-      <Box
-        sx={{
-          width: 320,
-          minHeight: 400,
-          bg: 'canvas.default',
-          p: 3,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 3,
-        }}
-      >
-        {/* Header */}
-        <Box sx={{ pb: 1 }}>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-              gap: 2,
-            }}
-          >
-            <Heading
-              as="h2"
-              sx={{ fontSize: 4, fontWeight: 'bold', m: 0, letterSpacing: '-0.02em' }}
-            >
-              Refined GitHub Projects
-            </Heading>
-            {version && (
-              <Text sx={{ fontSize: 0, color: 'fg.muted', flexShrink: 0 }}>v{version}</Text>
-            )}
-          </Box>
-          <Text as="p" sx={{ fontSize: 1, color: 'fg.muted', m: 0, mt: 1 }}>
-            Bulk power tools for GitHub Projects.
-          </Text>
-        </Box>
+    <ThemeProvider colorMode="auto">
+      <BaseStyles>
+        <div className="rgp-popup">
+          <div className="rgp-popup-panel">
+            <div className="rgp-popup-stack">
+              <header className="rgp-popup-header">
+                <div className="rgp-popup-title-row">
+                  <h1 className="rgp-popup-title">Refined GitHub Projects</h1>
+                  <span className="rgp-popup-version">v{version}</span>
+                </div>
+                <p className="rgp-popup-tagline">Bulk power tools for GitHub Projects.</p>
+              </header>
 
-        {/* Token form */}
-        <PanelCard variant="elevated" padding="medium">
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            {connectedUser && !error && (
-              <StatusBanner variant="success">Connected as @{connectedUser}</StatusBanner>
-            )}
+              {view.kind === 'loading' ? null : (
+                <>
+                  <section className="rgp-popup-card">
+                    <StatusCallout kind={view.kind} login={info?.login} error={error} />
 
-            {saved && !connectedUser && (
-              <StatusBanner variant="success">
-                {savedLogin ? `Authenticated as @${savedLogin}.` : 'Token saved.'}
-              </StatusBanner>
-            )}
+                    {view.showField ? (
+                      <>
+                        <FormControl>
+                          <FormControl.Label>Personal access token</FormControl.Label>
+                          <TextInput
+                            type={showToken ? 'text' : 'password'}
+                            block
+                            disabled={view.fieldDisabled}
+                            value={token}
+                            validationStatus={view.fieldInvalid ? 'error' : undefined}
+                            onChange={(e) => editToken(e.target.value)}
+                            placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                            trailingAction={
+                              <TextInput.Action
+                                icon={showToken ? EyeClosedIcon : EyeIcon}
+                                aria-label={showToken ? 'Hide token' : 'Show token'}
+                                onClick={toggleReveal}
+                              />
+                            }
+                          />
+                          <FormControl.Caption>
+                            Stored in your browser only. Sent only to api.github.com.{' '}
+                            <a href={PAT_URL} target="_blank" rel="noreferrer">
+                              Need one? Generate a PAT with the right scopes.
+                            </a>
+                          </FormControl.Caption>
+                        </FormControl>
 
-            {error && <PatErrorFlash error={error} onDismiss={() => setError(null)} dense />}
+                        <div className="rgp-popup-actions">
+                          <Button
+                            variant="primary"
+                            block
+                            disabled={view.primaryDisabled}
+                            leadingVisual={view.kind === 'inflight' ? <Spinner size="small" /> : undefined}
+                            onClick={() => void validate()}
+                          >
+                            {view.primaryLabel}
+                          </Button>
+                          <Button block onClick={() => void browser.runtime.openOptionsPage()}>
+                            Open full setup
+                          </Button>
+                        </div>
+                      </>
+                    ) : view.kind === 'confirm' && info ? (
+                      <DisconnectConfirm
+                        login={info.login}
+                        onKeep={cancelDisconnect}
+                        onConfirm={() => void disconnect()}
+                      />
+                    ) : info ? (
+                      <div className="rgp-popup-actions">
+                        <AccountRow info={info} />
+                        <ScopeChips scopes={info.scopes} />
+                        <Button block onClick={changeToken}>
+                          Change token
+                        </Button>
+                        <Button
+                          variant="invisible"
+                          block
+                          className="rgp-popup-tertiary"
+                          onClick={() => void browser.runtime.openOptionsPage()}
+                        >
+                          Open full setup
+                        </Button>
+                        <div className="rgp-popup-account-footer">
+                          <span className="rgp-popup-footer-copy">Stored in this browser only</span>
+                          <Button
+                            variant="invisible"
+                            className="rgp-popup-disconnect-link"
+                            onClick={askDisconnect}
+                          >
+                            Disconnect
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </section>
 
-            <FormControl>
-              <FormControl.Label sx={{ fontWeight: 'bold', fontSize: 1 }}>
-                Personal access token
-              </FormControl.Label>
-              <TextInput
-                type={showPat ? 'text' : 'password'}
-                value={token}
-                onChange={(e) => {
-                  setToken(e.target.value)
-                  setError(null)
-                }}
-                placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-                block
-                trailingAction={
-                  <TextInput.Action
-                    onClick={() => setShowPat((v) => !v)}
-                    aria-label={showPat ? 'Hide token' : 'Show token'}
-                    icon={showPat ? EyeOffIcon : EyeIcon}
-                  />
-                }
-                sx={patInputSx(Boolean(error))}
-              />
-              <FormControl.Caption>
-                Stored in your browser only. Never sent to any server.
-              </FormControl.Caption>
-            </FormControl>
-
-            {loading && <Text sx={{ fontSize: 0, color: 'fg.muted' }}>Loading saved token…</Text>}
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Button
-                variant="primary"
-                onClick={saveToken}
-                disabled={!hasToken || validating || loading}
-                sx={{ justifyContent: 'center', boxShadow: 'none' }}
-              >
-                {validating ? 'Validating…' : 'Validate and save'}
-              </Button>
-              <Button
-                variant="default"
-                onClick={() => sendMessage('openOptions', {})}
-                sx={{ justifyContent: 'center', boxShadow: 'none' }}
-              >
-                Open full setup
-              </Button>
-            </Box>
-          </Box>
-        </PanelCard>
-
-        {/* Debug settings */}
-        <DebugSettingsCard />
-
-        {/* Footer */}
-        <PanelCard variant="inset" padding="small">
-          <Text as="p" sx={{ fontSize: 0, color: 'fg.muted', m: 0, mb: 2, lineHeight: 1.5 }}>
-            Open a GitHub Projects table to start.
-          </Text>
-          <KeyboardHint
-            shortcuts={[
-              { key: '⌘A', label: 'select all' },
-              { key: 'Esc', label: 'clear' },
-            ]}
-          />
-        </PanelCard>
-      </Box>
-    </AppShell>
+                  <footer className="rgp-popup-footer">
+                    <p className="rgp-popup-footer-copy">Open a GitHub Projects table to start.</p>
+                    <div className="rgp-popup-keys">
+                      <span className="rgp-popup-key">
+                        <kbd className="rgp-popup-kbd">⌘A</kbd>
+                        select all
+                      </span>
+                      <span className="rgp-popup-key">
+                        <kbd className="rgp-popup-kbd">Esc</kbd>
+                        clear
+                      </span>
+                    </div>
+                  </footer>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </BaseStyles>
+    </ThemeProvider>
   )
 }
 
-// mount the popup root.
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={queryClient}>
+    <Popup />
+  </QueryClientProvider>,
 )

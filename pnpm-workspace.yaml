@@ -1,4 +1,0 @@
-allowBuilds:
-  esbuild: true
-  msgpackr-extract: true
-  spawn-sync: true
