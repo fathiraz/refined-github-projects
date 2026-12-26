@@ -423,7 +423,18 @@ export function Palette(props: PaletteProps) {
   }
 
   return (
-    <div className={`rgp-palette rgp-palette-${step.kind}`} role="dialog" aria-label={heading}>
+    <div
+      className={`rgp-palette rgp-palette-${step.kind}`}
+      role="dialog"
+      aria-label={heading}
+      // Esc from any focus inside a step goes back to the field list, and from there closes. A
+      // step with views of its own (Sprint) handles Esc first and prevents this.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return
+        e.preventDefault()
+        props.goTo(back ? { kind: 'root' } : null)
+      }}
+    >
       <div className="rgp-palette-head">
         {back ? (
           <button type="button" className="rgp-palette-back" aria-label="Back" onClick={back}>

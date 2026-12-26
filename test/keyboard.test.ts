@@ -12,7 +12,9 @@ test('typing targets are left alone', () => {
 test('select-all and clear fire, and unhook cleanly', () => {
   const h = { selectAll: vi.fn(), clear: vi.fn() }
   const stop = installShortcuts(h)
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }))
+  document.body.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }),
+  )
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   expect(h.selectAll).toHaveBeenCalledTimes(1)
   expect(h.clear).toHaveBeenCalledTimes(1)
@@ -26,6 +28,18 @@ test('Escape is left to an open dialog, not spent clearing the selection', () =>
   const h = { selectAll: vi.fn(), clear: vi.fn() }
   const stop = installShortcuts(h)
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  expect(h.clear).not.toHaveBeenCalled()
+  stop()
+})
+
+test('an Escape the palette already spent going back or closing does not also clear the selection', () => {
+  document.body.innerHTML = '<button id="b"></button>'
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  // The palette closed itself on this key before it bubbled here, so no dialog is left to see.
+  const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  e.preventDefault()
+  document.getElementById('b')!.dispatchEvent(e)
   expect(h.clear).not.toHaveBeenCalled()
   stop()
 })
@@ -58,7 +72,8 @@ test('selects, ARIA textboxes, comboboxes and searchboxes, and anything inside t
     <div role="combobox"><button id="cb"></button></div>
     <div role="searchbox"><b id="sb"></b></div>
     <div role="listbox"><i id="lb"></i></div><button id="b"></button>`
-  for (const id of ['s', 'tb', 'cb', 'sb']) expect(isTypingTarget(document.getElementById(id))).toBe(true)
+  for (const id of ['s', 'tb', 'cb', 'sb'])
+    expect(isTypingTarget(document.getElementById(id))).toBe(true)
   for (const id of ['lb', 'b']) expect(isTypingTarget(document.getElementById(id))).toBe(false)
 })
 

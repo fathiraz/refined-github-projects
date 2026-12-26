@@ -65,9 +65,14 @@ export function SelectionBar() {
   // ⌘K opens the palette even with nothing selected — New issue is reachable
   // at zero selection, and chordFor already returns null for chords that need
   // a selection they don't have. With no usable token no chord opens a flow.
+  // Capture phase, so a chord that fires is stopped before GitHub's own ⌘K search sees it; and
+  // while the user types in a field of the page (an issue body, where ⌘K is "insert link") no
+  // chord fires at all. Our own bar and overlays are the exception: combos still fire there.
   useEffect(() => {
     if (gate !== 'ok') return
     const onKey = (e: globalThis.KeyboardEvent) => {
+      const typing = isTypingTarget(e.target)
+      if (typing && !(e.target as Element).closest('.rgp-bar, .rgp-portal-root')) return
       const next = chordFor(
         {
           key: e.key,
@@ -75,16 +80,17 @@ export function SelectionBar() {
           ctrlKey: e.ctrlKey,
           shiftKey: e.shiftKey,
           altKey: e.altKey,
-          inInput: isTypingTarget(e.target),
+          inInput: typing,
         },
         selected.size,
       )
       if (!next) return
       e.preventDefault()
+      e.stopImmediatePropagation()
       goTo(next)
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [selected.size, gate])
 
   const items = allItems
@@ -181,6 +187,14 @@ export function SelectionBar() {
   }
 
   const rows = step ? rowsFor(step) : []
+  // Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
+  // palette, so the arrow keys, the active descendant and Enter track what is on screen.
+  const ownRows = () =>
+    step && ['mark', 'reorder', 'target'].includes(step.kind)
+      ? [...document.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+      : []
+  const rowCount = () => rows.length || ownRows().length
+  const activeId = step && rows[active] ? optionDomId(rows[active].key) : ownRows()[active]?.id
 
   function addChip(chip: Chip) {
     setChips((prev) => [...prev, chip])
@@ -221,19 +235,22 @@ export function SelectionBar() {
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    // The key that confirms an IME candidate belongs to the composition.
+    if (e.nativeEvent.isComposing) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (!step) {
         goTo({ kind: 'root' })
         return
       }
-      setActive((a) => Math.min(a + 1, rows.length - 1))
+      setActive((a) => Math.max(0, Math.min(a + 1, rowCount() - 1)))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((a) => Math.max(a - 1, 0))
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (step && rows[active]) commit(rows[active])
+      else if (ownRows()[active]) ownRows()[active].click()
       // Only the palette-less bar and root apply. Another step's own controls
       // own Enter, and one with no rows (Export CSV) must not queue writes.
       else if (!step || step.kind === 'root') apply()
@@ -310,7 +327,7 @@ export function SelectionBar() {
             aria-label="Add a field"
             aria-expanded={step !== null}
             aria-controls={PALETTE_ID}
-            aria-activedescendant={step && rows[active] ? optionDomId(rows[active].key) : undefined}
+            aria-activedescendant={activeId}
             placeholder={
               chips.length === 0 ? 'Type a field or value, or press ⌘K' : 'Add another field'
             }

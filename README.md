@@ -53,13 +53,13 @@ Every write runs through one queue card with live progress:
 
 ## Keyboard shortcuts
 
-`⌘` is `Ctrl` on Windows and Linux. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
+`⌘` is `Ctrl` on Windows and Linux. Chords do nothing while you type in a field of the page, `⌘K` included, so GitHub's own keys keep working there; the bar's own input is the exception, where the `⌘` combos still work. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
 
 | Keys | Does |
 |------|------|
 | `⌘K` | Open the palette. Needs no selection. |
 | `⌘A` | Select every loaded issue row. |
-| `Esc` | Go back to the field list; from the field list, close the palette; with no palette open, clear the selection. |
+| `Esc` | Go back to the field list, from any focus inside the palette; from the field list, close the palette; with no palette open, clear the selection. |
 | `⌘⇧E`, `⌘⇧B`, `⌘⇧K`, `E` | Open the field list |
 | `⌘⇧R`, `R` | Open Rename titles |
 | `⌘⇧J`, `O` | Open Reorder items |

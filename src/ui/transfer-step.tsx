@@ -215,15 +215,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
     : `Transfer ${plural(total, 'item')}`
 
   return (
-    <div
-      className="rgp-transfer"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        e.preventDefault()
-        e.stopPropagation()
-        back()
-      }}
-    >
+    <div className="rgp-transfer">
       <p className="rgp-step-title">
         <ArrowRightIcon size={14} />
         Transfer {plural(selected.size, 'selected item')} to another repository.

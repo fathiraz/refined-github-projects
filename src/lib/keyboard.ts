@@ -14,6 +14,8 @@ export function installShortcuts(h: { selectAll(): void; clear(): void }): () =>
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return
     if (e.key === 'Escape') {
+      // Our palette already used this Esc to go back or close.
+      if (e.defaultPrevented) return
       // A Dialog owns Escape while it's open — Primer closes it itself, and
       // clearing the selection here would strand the dialog with no item to
       // show (DuplicateDialog's `!item` branch never resolves).

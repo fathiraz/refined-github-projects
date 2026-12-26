@@ -148,13 +148,50 @@ describe('the chord handler', () => {
     return e
   }
 
-  it('opens the palette root on cmd-shift-B from a text field and takes the key from the browser', () => {
-    const field = document.createElement('input')
+  /** Whether a listener on the page (GitHub's, bubbling) still saw the key after ours ran. */
+  const pageSees = (key: string, target: EventTarget, init: KeyboardEventInit) => {
+    let seen = false
+    const spy = () => (seen = true)
+    document.addEventListener('keydown', spy)
+    const e = chord(key, target, init)
+    document.removeEventListener('keydown', spy)
+    return { e, seen }
+  }
+
+  it('leaves every chord, cmd-K and cmd-shift ones included, to a text field of the page', () => {
+    const field = document.createElement('textarea')
     document.body.append(field)
-    const e = chord('B', field, { metaKey: true, shiftKey: true })
-    field.remove()
+    try {
+      for (const init of [{ metaKey: true }, { metaKey: true, shiftKey: true }]) {
+        const { e, seen } = pageSees(init.shiftKey ? 'B' : 'k', field, init)
+        expect(e.defaultPrevented).toBe(false)
+        expect(seen).toBe(true)
+      }
+      expect(palette.snapshot()).toBeNull()
+    } finally {
+      field.remove()
+    }
+  })
+
+  it('opens the palette on cmd-K outside a text field and keeps the key from GitHub', () => {
+    const { e, seen } = pageSees('k', document.body, { metaKey: true })
     expect(e.defaultPrevented).toBe(true)
+    expect(seen).toBe(false)
     expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it("still fires a combo from the bar's own input, and stops it there", () => {
+    const { e, seen } = pageSees('B', input(), { metaKey: true, shiftKey: true })
+    expect(e.defaultPrevented).toBe(true)
+    expect(seen).toBe(false)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it('never stops a key that is no chord', () => {
+    for (const target of [document.body, input()]) {
+      const { seen } = pageSees('q', target, {})
+      expect(seen).toBe(true)
+    }
   })
 
   it('leaves a key that is no chord to the page', () => {
@@ -166,7 +203,8 @@ describe('the chord handler', () => {
   it('treats a select and an ARIA combobox as text fields, so a bare R opens nothing there', () => {
     const fixture = document.createElement('div')
     fixture.id = 'chord-fixture'
-    fixture.innerHTML = '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>'
+    fixture.innerHTML =
+      '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>'
     document.body.append(fixture)
     try {
       for (const id of ['sel', 'inner']) {
@@ -310,8 +348,7 @@ describe('the bar', () => {
   const bar = () => host.querySelector('.rgp-bar')
   const barButton = (text: string) =>
     [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
-  const labels = () =>
-    [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+  const labels = () => [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
   const pressDown = (target: EventTarget) =>
     act(async () => {
       target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
@@ -394,5 +431,83 @@ describe('the bar', () => {
     sprint.remove()
 
     expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
+})
+
+describe('arrow keys and Enter in steps that draw their own rows', () => {
+  const rowsOn = () => [...host.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+  const selectedRow = () => rowsOn().findIndex((r) => r.getAttribute('aria-selected') === 'true')
+  const open = (step: Parameters<typeof palette.set>[0]) => act(async () => palette.set(step))
+
+  it('Mark: ArrowDown and ArrowUp move the highlight and the active descendant, Enter fires that row', async () => {
+    await open({ kind: 'mark' })
+    expect(selectedRow()).toBe(0)
+    press('ArrowDown')
+    expect(selectedRow()).toBe(1)
+    expect(input().getAttribute('aria-activedescendant')).toBe(rowsOn()[1].id)
+    press('ArrowDown')
+    press('ArrowUp')
+    expect(selectedRow()).toBe(1)
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(enqueue.mock.calls[0][1]).toMatchObject({ title: 'Close as not planned' })
+  })
+
+  it('Reorder: ArrowDown reaches Custom position and Enter drills into it', async () => {
+    await open({ kind: 'reorder' })
+    press('ArrowDown')
+    press('ArrowDown')
+    press('ArrowDown') // stops on the last row
+    expect(selectedRow()).toBe(2)
+    expect(input().getAttribute('aria-activedescendant')).toBe(rowsOn()[2].id)
+    press('Enter')
+    expect(palette.snapshot()).toEqual({ kind: 'target', action: 'before' })
+  })
+
+  it('a step with no rows never moves the highlight below zero', async () => {
+    await open({ kind: 'export' })
+    press('ArrowDown')
+    press('ArrowUp')
+    press('Enter')
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
+describe('Escape in a step', () => {
+  it('goes back one level from a text field inside the step, then closes, then clears the selection', async () => {
+    await act(async () => palette.set({ kind: 'rename' }))
+    const field = host.querySelector<HTMLInputElement>(
+      '.rgp-palette input[type="text"], .rgp-palette input:not([type])',
+    )!
+    expect(field).not.toBeNull()
+    press('Escape', field)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(selection.snapshot().size).toBe(1)
+    press('Escape', document.activeElement ?? input())
+    expect(palette.snapshot()).toBeNull()
+    expect(selection.snapshot().size).toBe(1)
+    press('Escape', document.activeElement ?? input())
+    expect(selection.snapshot().size).toBe(0)
+  })
+
+  it('goes back from a button that took focus inside the step', async () => {
+    await act(async () => palette.set({ kind: 'delete' }))
+    const button = host.querySelector<HTMLButtonElement>('.rgp-palette-foot button')!
+    press('Escape', button)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(selection.snapshot().size).toBe(1)
+  })
+})
+
+describe('an IME composition in the bar input', () => {
+  it('Enter that confirms a candidate neither commits a row nor applies', () => {
+    stageStatus()
+    press('Escape')
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }),
+      )
+    })
+    expect(enqueue).not.toHaveBeenCalled()
   })
 })

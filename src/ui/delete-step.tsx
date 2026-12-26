@@ -53,15 +53,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
   const { pullRequests, unresolved } = snapshot
 
   return (
-    <div
-      className="rgp-delete"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        e.preventDefault()
-        e.stopPropagation()
-        back()
-      }}
-    >
+    <div className="rgp-delete">
       <p className="rgp-step-title">
         <TrashIcon size={14} />
         {count === 0 ? 'Nothing to delete' : `Delete ${plural(count, 'item')}?`}
