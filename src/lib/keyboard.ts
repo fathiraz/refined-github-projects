@@ -19,8 +19,7 @@ export function installShortcuts(h: { selectAll(): void; clear(): void }): () =>
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTypingTarget(e.target)) return
     if (e.key === 'Escape') {
-      // Aimed inside our palette or an overlay of ours: their own handler owns it. Read off the
-      // target, which stays inside the palette even once that handler has closed it.
+      // Aimed inside our palette or an overlay of ours (one a control there prevented): theirs.
       if ((e.target as Element).closest?.(OURS)) return
       // Another dialog owns Escape while it's open — Primer closes it itself, and
       // clearing the selection here would strand the dialog with no item to
