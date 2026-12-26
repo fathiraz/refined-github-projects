@@ -223,12 +223,22 @@ describe('docs', () => {
     expect(section).toContain('`⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field')
     expect(section).toContain('`⌘A` is not taken there')
     expect(section).toContain('while the token nudge is showing')
+    expect(section).toContain(
+      "Chords do nothing while you type in a field of the page, `⌘K` included, so GitHub's own keys keep working there; the bar's own input is the exception",
+    )
     // The chord listener itself is off until a token is usable: the guard is the line right
-    // before the handler that `addEventListener('keydown')` receives.
+    // before the handler that `addEventListener('keydown')` receives, in the capture phase. A
+    // typing target outside our own bar and overlays returns before any chord is looked up.
     const bar = text('src/ui/selection-bar.tsx')
     expect(bar).toMatch(
-      /^\s*if \(gate !== 'ok'\) return\s+const onKey = \(e: globalThis\.KeyboardEvent\) => \{[\s\S]*?document\.addEventListener\('keydown', onKey\)/m,
+      /^\s*if \(gate !== 'ok'\) return\s+const onKey = \(e: globalThis\.KeyboardEvent\) => \{\s+const typing = isTypingTarget\(e\.target\)\s+if \(typing && !\(e\.target as Element\)\.closest\('\.rgp-bar, \.rgp-portal-root'\)\) return[\s\S]*?e\.stopImmediatePropagation\(\)[\s\S]*?document\.addEventListener\('keydown', onKey, true\)/m,
     )
+    // Esc from any focus inside the palette goes back, then closes; from outside it, the page
+    // listener takes the same step through the same `backFrom`.
+    expect(text('src/ui/palette.tsx')).toMatch(
+      /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| e\.nativeEvent\.isComposing\) return\s+e\.preventDefault\(\)\s+e\.stopPropagation\(\)\s+props\.goTo\(backFrom\(step\)\)/,
+    )
+    expect(text('src/lib/keyboard.ts')).toContain('palette.set(backFrom(step))')
     // Esc steps back to the field list, then closes the palette, then clears the selection.
     expect(bar).toMatch(
       /if \(step && step\.kind !== 'root'\) goTo\(\{ kind: 'root' \}\)\s+else if \(step\) goTo\(null\)\s+else selection\.clear\(\)/,

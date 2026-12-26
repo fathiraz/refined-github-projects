@@ -29,11 +29,12 @@ export const selection = {
   clear(): void {
     if (current.size > 0) emit(new Set())
   },
-  /** A selection belongs to one project: moving to another drops it. */
+  /** A selection belongs to one project: moving to another drops it, and tells
+   *  subscribers even when nothing was selected, so the bar can drop its own state. */
   scope(key: string | null): void {
     if (key === project) return
     project = key
-    selection.clear()
+    emit(new Set())
   },
 }
 

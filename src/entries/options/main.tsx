@@ -128,7 +128,7 @@ function Setup() {
                             }
                           />
                           <FormControl.Caption>
-                            Stored in your browser only. Never sent to any server.
+                            Stored in your browser only. Sent only to api.github.com.
                           </FormControl.Caption>
                         </FormControl>
                         <Button variant="primary" disabled={view.primaryDisabled} onClick={() => void validate()}>

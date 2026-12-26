@@ -28,6 +28,7 @@ import {
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { backFrom } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { AssignBody } from '@/ui/assign-step'
 import { DeleteBody } from '@/ui/delete-step'
@@ -174,18 +175,14 @@ export interface PaletteProps {
    *  selection-bar.tsx's `rowsFor`/`commit`. */
   active: number
   setActive: (i: number) => void
-  /** The typed-value step's scratch input. Owned by the bar for the same
-   *  reason `active` is: `goTo` resets it at every transition instead of a
-   *  `useEffect` reacting to `step` changing. */
-  draft: string
   /** Moves to another step, or closes the palette with `null`. Resets the
-   *  query, highlighted row, typed-value draft and busy flag, and hands focus
+   *  query, highlighted row and busy flag, and hands focus
    *  back to the bar's input. Owned by selection-bar.tsx, which also drives
    *  transitions the palette cannot (chords, Escape, Enter, Apply). */
   goTo: (next: Step | null) => void
   /** Set once a `fire()`/`apply()` gets refused by `enqueueWrites` because a
    *  differently-named run is already live. One flag, owned by the bar like
-   *  `active`/`draft`, shared by every step instead of each keeping its own. */
+   *  `active`, shared by every step instead of each keeping its own. */
   busy: boolean
   setBusy: (busy: boolean) => void
 }
@@ -316,7 +313,7 @@ function rootBody(props: PaletteProps): ReactNode {
   return (
     <>
       {/* Mockup 2d: "the hint explains it rather than hiding it". */}
-      {recent.length === 0 ? (
+      {recent.length === 0 && !query.trim() ? (
         <div className="rgp-palette-note">Fields you edit appear under Recent for quick access.</div>
       ) : null}
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
@@ -423,7 +420,19 @@ export function Palette(props: PaletteProps) {
   }
 
   return (
-    <div className={`rgp-palette rgp-palette-${step.kind}`} role="dialog" aria-label={heading}>
+    <div
+      className={`rgp-palette rgp-palette-${step.kind}`}
+      role="dialog"
+      aria-label={heading}
+      // Esc inside a step goes back to the field list, then closes (Sprint's views take it first).
+      // Stopped: past the re-render its target is detached, and keyboard.ts would act on it again.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing) return
+        e.preventDefault()
+        e.stopPropagation()
+        props.goTo(backFrom(step))
+      }}
+    >
       <div className="rgp-palette-head">
         {back ? (
           <button type="button" className="rgp-palette-back" aria-label="Back" onClick={back}>

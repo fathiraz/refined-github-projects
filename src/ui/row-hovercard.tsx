@@ -154,6 +154,9 @@ export function RowHovercard(): ReactNode {
     staleTime: 60_000,
   })
 
+  // `pos === null` re-measures once the card has mounted: the first pass runs before it exists
+  // and reads a height of 0, which never flips a card with cached details above the row.
+  const placed = pos !== null
   useLayoutEffect(() => {
     if (!anchor) return
     const rect = anchor.getBoundingClientRect()
@@ -164,9 +167,11 @@ export function RowHovercard(): ReactNode {
       top: (flip ? rect.top - height - 8 : rect.bottom + 8) + window.scrollY,
       above: flip,
     })
-  }, [anchor, data, isError])
+  }, [anchor, data, isError, placed])
 
   if (!anchor || !issueKey || !pos) return null
+  // The project read is in and has no such item: nothing will ever load.
+  const missing = items.length > 0 && itemId === null
 
   return (
     <div
@@ -180,7 +185,7 @@ export function RowHovercard(): ReactNode {
         } as CSSProperties
       }
     >
-      {isError && !isFetching ? (
+      {missing || (isError && !isFetching) ? (
         <div className="rgp-hover-loading">Could not load details.</div>
       ) : !data || isError ? (
         <div className="rgp-hover-loading"> <Spinner /> Loading…</div>
@@ -237,7 +242,7 @@ export function RowHovercard(): ReactNode {
               <div className="rgp-hover-row" key={r.label}>
                 <span className="rgp-hover-label">{r.label}</span>
                 <span className="rgp-hover-list">
-                  {r.progress !== undefined ? <ProgressBar progress={r.progress} /> : null}
+                  {r.progress !== undefined ? <ProgressBar progress={r.progress} aria-label={r.label} /> : null}
                   {r.entries.map((e) => (
                     <span
                       key={e.id}

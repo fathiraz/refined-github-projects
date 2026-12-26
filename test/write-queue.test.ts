@@ -143,13 +143,27 @@ afterEach(async () => {
 test('a run started after a previous one settled does not accumulate its counts', async () => {
   vi.mocked(request).mockResolvedValue(undefined as never)
 
-  enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
+  enqueueWrites([
+    {
+      query: UPDATE_ITEM_FIELD,
+      variables: { project: 'P', item: 'I1', field: 'F', value: {} },
+      label: 'one',
+    },
+  ])
   await waitFor(() => queuePhase(currentState()) === 'done')
   expect(currentState()).toMatchObject({ total: 1, done: 1, failed: 0, failures: [] })
 
   enqueueWrites([
-    { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I2', field: 'F', value: {} }, label: 'two' },
-    { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I3', field: 'F', value: {} }, label: 'three' },
+    {
+      query: UPDATE_ITEM_FIELD,
+      variables: { project: 'P', item: 'I2', field: 'F', value: {} },
+      label: 'two',
+    },
+    {
+      query: UPDATE_ITEM_FIELD,
+      variables: { project: 'P', item: 'I3', field: 'F', value: {} },
+      label: 'three',
+    },
   ])
   await waitFor(() => queuePhase(currentState()) === 'done')
 
@@ -166,7 +180,13 @@ test('cancelling during a retry wait resets state immediately and the orphaned r
   vi.mocked(shouldRetry).mockImplementation((n) => n < 2)
   vi.mocked(retryDelayMs).mockReturnValue(50)
 
-  enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
+  enqueueWrites([
+    {
+      query: UPDATE_ITEM_FIELD,
+      variables: { project: 'P', item: 'I1', field: 'F', value: {} },
+      label: 'one',
+    },
+  ])
 
   // Let the first attempt fail so the task is sitting inside its retry `sleep`.
   await waitFor(() => calls === 1)
@@ -180,11 +200,23 @@ test('cancelling during a retry wait resets state immediately and the orphaned r
 
   // It must not have retried again, nor mutated state back out of idle.
   expect(calls).toBe(1)
-  expect(currentState()).toMatchObject({ total: 0, done: 0, failed: 0, running: false, pausedUntil: null })
+  expect(currentState()).toMatchObject({
+    total: 0,
+    done: 0,
+    failed: 0,
+    running: false,
+    pausedUntil: null,
+  })
 
   // A fresh run right after must be untouched by the cancelled one.
   vi.mocked(request).mockResolvedValue(undefined as never)
-  enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I2', field: 'F', value: {} }, label: 'two' }])
+  enqueueWrites([
+    {
+      query: UPDATE_ITEM_FIELD,
+      variables: { project: 'P', item: 'I2', field: 'F', value: {} },
+      label: 'two',
+    },
+  ])
   await waitFor(() => queuePhase(currentState()) === 'done')
   expect(currentState()).toMatchObject({ total: 1, done: 1, failed: 0, failures: [] })
 })
@@ -193,7 +225,13 @@ test('a clean run clears its own card once the dismiss window closes', async () 
   vi.useFakeTimers()
   try {
     vi.mocked(request).mockResolvedValue(undefined as never)
-    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
+    enqueueWrites([
+      {
+        query: UPDATE_ITEM_FIELD,
+        variables: { project: 'P', item: 'I1', field: 'F', value: {} },
+        label: 'one',
+      },
+    ])
 
     // The task settles near-instantly (the mock resolves on the next
     // microtask), so the 5s dismiss window starts counting from here.
@@ -216,13 +254,25 @@ test("a run started inside the dismiss window survives the previous run's timer"
   vi.useFakeTimers()
   try {
     vi.mocked(request).mockResolvedValue(undefined as never)
-    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
+    enqueueWrites([
+      {
+        query: UPDATE_ITEM_FIELD,
+        variables: { project: 'P', item: 'I1', field: 'F', value: {} },
+        label: 'one',
+      },
+    ])
     await vi.advanceTimersByTimeAsync(1_000)
     expect(queuePhase(currentState())).toBe('done')
 
     // Second bulk edit, one second into the first run's 5s window.
     await vi.advanceTimersByTimeAsync(1_000)
-    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I2', field: 'F', value: {} }, label: 'two' }])
+    enqueueWrites([
+      {
+        query: UPDATE_ITEM_FIELD,
+        variables: { project: 'P', item: 'I2', field: 'F', value: {} },
+        label: 'two',
+      },
+    ])
 
     // The first run's dismiss would fire in here. Left pending it calls
     // `cancelQueue`, which bumps the generation and discards this run's
@@ -240,7 +290,13 @@ test('a run with failures keeps its card so the failure list stays reachable', a
   try {
     vi.mocked(request).mockRejectedValue(new Error('403 Forbidden'))
     vi.mocked(shouldRetry).mockReturnValue(false)
-    enqueueWrites([{ query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }])
+    enqueueWrites([
+      {
+        query: UPDATE_ITEM_FIELD,
+        variables: { project: 'P', item: 'I1', field: 'F', value: {} },
+        label: 'one',
+      },
+    ])
 
     await vi.advanceTimersByTimeAsync(1_000)
     expect(queuePhase(currentState())).toBe('partial')
@@ -258,10 +314,10 @@ test('a run with failures keeps its card so the failure list stays reachable', a
 test('a run names itself so a rename card does not read "Bulk update"', async () => {
   vi.mocked(request).mockResolvedValue(undefined as never)
 
-  enqueueWrites(
-    [{ query: 'mutation A { a }', variables: { id: 'X' }, label: 'one' }],
-    { title: 'Rename', verb: 'Renaming' },
-  )
+  enqueueWrites([{ query: 'mutation A { a }', variables: { id: 'X' }, label: 'one' }], {
+    title: 'Rename',
+    verb: 'Renaming',
+  })
   await waitFor(() => queuePhase(currentState()) === 'done')
 
   expect(vi.mocked(request)).toHaveBeenCalledWith('mutation A { a }', { id: 'X' })
@@ -301,7 +357,11 @@ test('feeds an earlier task result into a later task via a thunk', async () => {
 
 test('refuses a second run while one is live, so the card never mislabels', () => {
   vi.mocked(request).mockResolvedValue(undefined as never)
-  const t = { query: UPDATE_ITEM_FIELD, variables: { project: 'P', item: 'I1', field: 'F', value: {} }, label: 'one' }
+  const t = {
+    query: UPDATE_ITEM_FIELD,
+    variables: { project: 'P', item: 'I1', field: 'F', value: {} },
+    label: 'one',
+  }
   expect(enqueueWrites([t], { title: 'Bulk update', verb: 'Updating' })).toBe(true)
   expect(enqueueWrites([t], { title: 'Duplicate', verb: 'Duplicating' })).toBe(false)
 })
@@ -323,6 +383,78 @@ describe('reportFailure', () => {
     retryFailed()
     expect(currentState().total).toBe(0)
   })
+
+  it("leaves another run's live card alone, and lands once that card is cleared", async () => {
+    const gate = deferred()
+    vi.mocked(request).mockImplementation(() => gate.promise as Promise<never>)
+    enqueueWrites([task('I1')], { title: 'Rename', verb: 'Renaming' })
+    await waitFor(() => vi.mocked(request).mock.calls.length === 1)
+
+    reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'fields not applied')
+    expect(currentState()).toMatchObject({ title: 'Rename', total: 1, failed: 0, running: true })
+
+    cancelQueue()
+    expect(currentState()).toMatchObject({ title: 'New issue', total: 1, failed: 1 })
+    expect(currentState().failures[0].message).toBe('fields not applied')
+    cancelQueue()
+    expect(queuePhase(currentState())).toBe('idle')
+  })
+
+  it("leaves another run's settled partial card untouched, Retry Failed included", async () => {
+    vi.mocked(shouldRetry).mockReturnValue(false)
+    vi.mocked(request).mockRejectedValue(serverError())
+    enqueueWrites([task('I1')], { title: 'Rename', verb: 'Renaming' })
+    await waitFor(() => queuePhase(currentState()) === 'partial')
+
+    reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'fields not applied')
+    expect(currentState()).toMatchObject({ title: 'Rename', total: 1, failed: 1 })
+    expect(canRetry(currentState())).toBe(true)
+
+    cancelQueue()
+    expect(currentState()).toMatchObject({ title: 'New issue', failed: 1 })
+    cancelQueue()
+  })
+
+  it('Retry Failed keeps a held-back failure: it lands once the retried run clears', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(shouldRetry).mockReturnValue(false)
+      vi.mocked(request).mockRejectedValueOnce(serverError())
+      enqueueWrites([task('I1')], { title: 'Rename', verb: 'Renaming' })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(queuePhase(currentState())).toBe('partial')
+      reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'fields not applied')
+
+      vi.mocked(request).mockResolvedValue(undefined as never)
+      retryFailed()
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(currentState()).toMatchObject({ title: 'Rename', done: 1 })
+      await vi.advanceTimersByTimeAsync(5_000) // the clean Rename card clears itself
+      expect(currentState()).toMatchObject({ title: 'New issue', failed: 1 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the test seam drops a held-back failure, so it cannot land in the next test', async () => {
+    const gate = deferred()
+    vi.mocked(request).mockImplementation(() => gate.promise as Promise<never>)
+    enqueueWrites([task('I1')], { title: 'Rename', verb: 'Renaming' })
+    await waitFor(() => vi.mocked(request).mock.calls.length === 1)
+    reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'fields not applied')
+
+    resetRateLimitHold() // what afterEach runs, before its own cancelQueue()
+    cancelQueue()
+    expect(queuePhase(currentState())).toBe('idle')
+    gate.resolve(undefined as never)
+  })
+
+  it('joins a card of its own run, live or settled', () => {
+    const run = { title: 'New issue', verb: 'Applying fields' }
+    reportFailure(run, '#1', 'a')
+    reportFailure(run, '#2', 'b')
+    expect(currentState().failures.map((f) => f.task.label)).toEqual(['#1', '#2'])
+  })
 })
 
 describe('cancel', () => {
@@ -342,6 +474,52 @@ describe('cancel', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('keeps the pacing gap: Retry Failed right after a failure still waits out the 500 ms', async () => {
+    vi.useFakeTimers()
+    try {
+      resetRateLimitHold() // start from a queue with no gap pending from an earlier test
+      vi.mocked(shouldRetry).mockReturnValue(false)
+      const sent: number[] = []
+      vi.mocked(request).mockImplementation(async () => {
+        sent.push(Date.now())
+        throw serverError()
+      })
+      enqueueWrites([task('I1')])
+      await vi.advanceTimersByTimeAsync(0)
+      expect(currentState()).toMatchObject({ failed: 1, running: false })
+
+      retryFailed() // Cancel, then a new run, in the same tick
+      await vi.advanceTimersByTimeAsync(400)
+      expect(sent).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(sent).toHaveLength(2)
+      expect(sent[1] - sent[0]).toBeGreaterThanOrEqual(500)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a write in flight at Cancel keeps the next run waiting for its slot', async () => {
+    const gate = deferred()
+    let inFlight = 0
+    let peak = 0
+    vi.mocked(request).mockImplementation(async () => {
+      inFlight++
+      peak = Math.max(peak, inFlight)
+      await gate.promise
+      inFlight--
+    })
+    enqueueWrites([task('I1')])
+    await waitFor(() => inFlight === 1)
+    cancelQueue()
+    enqueueWrites([task('I2')])
+    await new Promise((r) => setTimeout(r, 50))
+    expect(vi.mocked(request)).toHaveBeenCalledTimes(1)
+    gate.resolve(undefined)
+    await waitFor(() => vi.mocked(request).mock.calls.length === 2)
+    expect(peak).toBe(1)
   })
 })
 
@@ -593,7 +771,9 @@ describe('an exclusive run', () => {
     try {
       vi.mocked(shouldRetry).mockReturnValue(false)
       vi.mocked(retryDelayMs).mockReturnValue(0)
-      vi.mocked(request).mockRejectedValueOnce(serverError()).mockResolvedValue(undefined as never)
+      vi.mocked(request)
+        .mockRejectedValueOnce(serverError())
+        .mockResolvedValue(undefined as never)
       enqueueWrites([task('I1')], exclusive)
       await vi.advanceTimersByTimeAsync(2_000)
       expect(currentState()).toMatchObject({ running: false, failed: 1 })

@@ -525,7 +525,7 @@ label.rgp-palette-field {
   padding: 10px 12px 0;
 }
 
-/* Shared by the delete and transfer steps. */
+/* Shared by the step panels. */
 .rgp-step-title {
   display: flex;
   align-items: center;

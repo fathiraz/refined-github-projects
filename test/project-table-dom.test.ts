@@ -19,6 +19,7 @@ import {
   tableRoot,
   widenGutter,
 } from '@/lib/project-table-dom'
+import { realGroupHeader } from './group-header-fixture'
 
 function row(html: string): HTMLElement {
   const el = document.createElement('div')
@@ -144,12 +145,12 @@ const TABLE = `
     <div role="cell" style="width: calc(var(--column-row-drag-handle-width) * 1px)"></div>
     <div role="columnheader">Title</div>
   </div>
-  <div role="row"><div role="cell"><button><svg></svg></button>Sprint 40</div></div>
+  ${realGroupHeader('Sprint 40')}
   <div role="row"><div role="gridcell"><div draggable="true">1</div></div>
     <div role="rowheader"><a href="/o/r/issues/11">a</a></div></div>
   <div role="row"><div role="gridcell"><div draggable="true">2</div></div>
     <div role="rowheader"><a href="/o/r/issues/12">b</a></div></div>
-  <div role="row"><div role="cell"><button><svg></svg></button>Sprint 41</div></div>
+  ${realGroupHeader('Sprint 41', { collapsed: true })}
   <div role="row"><div role="gridcell"><div draggable="true">3</div></div>
     <div role="rowheader"><a href="/o/r/issues/13">c</a></div></div>`
 
@@ -168,6 +169,54 @@ test('groupLabel reads only the sanitized name span, not the count/estimate/date
       <span>Sep 16 - Sep 29</span>
     </div></div>`
   expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe('Sprint 14')
+})
+
+test('groupLabel reads the bare name off the real header: expanded, collapsed and a No value group', () => {
+  for (const [header, name] of [
+    [realGroupHeader('Sprint 14'), 'Sprint 14'],
+    [realGroupHeader('Sprint 14', { collapsed: true }), 'Sprint 14'],
+    [realGroupHeader('No Sprint', { dates: false, count: 2 }), 'No Sprint'],
+  ]) {
+    document.body.innerHTML = header
+    expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe(name)
+  }
+})
+
+// The tooltip is read first: with the SanitizedHtml span gone, only it holds the bare name (the
+// cell text carries the counts, estimate and dates too). A group literally named "Collapse group
+// x" loses only the one prefix the tooltip adds.
+test.each(['Sprint 14', 'Collapse group x'])(
+  'groupLabel reads %s off the collapse tooltip when there is no SanitizedHtml span',
+  (name) => {
+    document.body.innerHTML = realGroupHeader(name).replace(
+      /<span class="SanitizedHtml[^"]*">[^<]*<\/span>/,
+      '',
+    )
+    expect(document.querySelector('[class*="SanitizedHtml"]')).toBeNull()
+    expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe(name)
+  },
+)
+
+test("groupLabel falls back to the SanitizedHtml span when the button's tooltip is missing", () => {
+  document.body.innerHTML = realGroupHeader('Sprint 14').replace(
+    /<span id="_r_c\d+_"[^>]*>[^<]*<\/span>/,
+    '',
+  )
+  expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe('Sprint 14')
+})
+
+test("groupLabel reads the group's name off its collapse button when there is no sanitized span", () => {
+  for (const button of [
+    '<button aria-label="Collapse group Sprint 14"><svg></svg></button>',
+    '<button><span>Expand group Sprint 14</span></button>',
+  ]) {
+    document.body.innerHTML = `
+      <div role="row"><div role="cell">
+        ${button}Sprint 14<span data-component="CounterLabel">6</span>
+        <span data-component="Label">Estimate: 5</span><span>Sep 16 - Sep 29</span>
+      </div></div>`
+    expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe('Sprint 14')
+  }
 })
 
 test('a group owns the rows between it and the next group header', () => {
@@ -270,9 +319,9 @@ describe('issueRefOf', () => {
 describe('groupLabelAbove', () => {
   it('names the nearest group header above the row', () => {
     document.body.innerHTML = `
-      <div role="row"><div role="cell"><button><svg></svg></button>Sprint 13</div></div>
+      ${realGroupHeader('Sprint 13')}
       <div role="row"><div role="gridcell"><a href="/o/r/issues/1">a</a></div></div>
-      <div role="row"><div role="cell"><button><svg></svg></button>Sprint 14</div></div>
+      ${realGroupHeader('Sprint 14')}
       <div role="row"><div role="gridcell"><a href="/o/r/issues/2">b</a></div></div>`
     const rows = document.querySelectorAll<HTMLElement>('[role="row"]')
     expect(groupLabelAbove(rows[3])).toBe('Sprint 14')

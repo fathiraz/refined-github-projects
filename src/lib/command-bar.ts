@@ -107,13 +107,6 @@ export function parseValue(f: ProjectField, raw: string): boolean {
   return true
 }
 
-/** Each data type takes its own key on `ProjectV2FieldValue`. Lives in
- *  `field-kinds.ts` now — `filterFields` above needs `editorOf`/`isMulti` from
- *  that file, so importing `chipValue` back the other way would close an
- *  import cycle. Re-exported here since existing importers reach for it at
- *  this path. */
-export { chipValue } from '@/lib/field-kinds'
-
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }

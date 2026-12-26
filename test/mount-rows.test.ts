@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mountRows } from '@/entries/content/mount-rows'
 import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
+import { realGroupHeader } from './group-header-fixture'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -25,8 +26,7 @@ const issue = (repo: string, n: number) =>
 const pullRequest = item('<a href="/example-org/repo-a/pull/5">a pull request</a>')
 const draft = item('<span>A draft item</span>')
 const addItem = '<div role="row"><div role="cell"><input role="combobox" /></div></div>'
-const group = (label: string) =>
-  `<div role="row"><div role="cell"><button><svg></svg></button>${label}</div></div>`
+const group = (label: string) => realGroupHeader(label)
 
 // What GitHub renders: a header row with an empty gutter cell, then groups whose
 // items are issues, a pull request, a draft, and the inline "add item" row.
@@ -49,7 +49,8 @@ const click = (el: Element) =>
 const rows = () => [...document.querySelectorAll<HTMLElement>('[role="row"]')]
 const keyOf = (row: Element) => row.querySelector<HTMLElement>('.rgp-slot')?.dataset.rgpKey
 const boxIn = (el: Element) => el.querySelector<HTMLElement>('.rgp-slot [role="checkbox"]')!
-const groupBox = (i: number) => boxIn(document.querySelectorAll('.rgp-slot-group')[i].parentElement!)
+const groupBox = (i: number) =>
+  boxIn(document.querySelectorAll('.rgp-slot-group')[i].parentElement!)
 const selected = () => [...selection.snapshot()].sort()
 
 // Row indexes in TABLE
@@ -110,7 +111,8 @@ describe('boxes', () => {
 describe('a row box', () => {
   it('is the only checkbox on its row, so GitHub has none of its own to hide', () => {
     mount()
-    const checkboxes = (row: Element) => row.querySelectorAll('[role="checkbox"], input[type="checkbox"]')
+    const checkboxes = (row: Element) =>
+      row.querySelectorAll('[role="checkbox"], input[type="checkbox"]')
     for (const i of [ROW_A11, ROW_B11]) expect(checkboxes(rows()[i])).toHaveLength(1)
     mount()
     expect(checkboxes(rows()[ROW_A11])).toHaveLength(1)
@@ -184,8 +186,7 @@ describe('what a click selects', () => {
 })
 
 describe('GitHub reusing a row element', () => {
-  const relink = (row: Element, href: string) =>
-    row.querySelector('a')!.setAttribute('href', href)
+  const relink = (row: Element, href: string) => row.querySelector('a')!.setAttribute('href', href)
 
   it('re-keys the box when the row is reused for another issue', () => {
     mount()
@@ -226,5 +227,44 @@ describe('the project in the URL', () => {
     setUrl('https://github.com/users/example/projects/2/views/1')
     mount()
     expect(selected()).toEqual([])
+  })
+})
+
+describe('leaving the project', () => {
+  it('removes every box and draws none on a page that is not a project', () => {
+    mount()
+    expect(document.querySelectorAll('.rgp-slot').length).toBeGreaterThan(0)
+    setUrl('https://github.com/example-org/repo-a/issues')
+    mount()
+    expect(document.querySelectorAll('.rgp-slot')).toHaveLength(0)
+    document.body.insertAdjacentHTML('beforeend', issue('repo-a', 20))
+    mount()
+    expect(document.querySelectorAll('.rgp-slot')).toHaveLength(0)
+  })
+})
+
+describe('accessible names', () => {
+  it("names each row box by its item, and a group box by the group's own name", () => {
+    mount()
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
+    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe(`Select ${B11}`)
+    expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 40')
+  })
+
+  it('names the group box by the bare name on the real header, collapsed or not', () => {
+    document.body.innerHTML = `${realGroupHeader('Sprint 14', { collapsed: true })}${realGroupHeader('No Sprint', { dates: false })}`
+    mount()
+    expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 14')
+    expect(groupBox(1).getAttribute('aria-label')).toBe('Select No Sprint')
+  })
+
+  it('keeps the group box when only its count changes, even where the label carries the count', () => {
+    // An older header with no named button: the label falls back to the cell text, count and all.
+    document.body.innerHTML = `<div role="row"><div role="cell"><button><svg></svg></button>Sprint 14<span class="count">6</span></div></div>${issue('repo-a', 11)}`
+    mount()
+    const before = document.querySelector('.rgp-slot-group')
+    document.querySelector('.count')!.textContent = '5'
+    mount()
+    expect(document.querySelector('.rgp-slot-group')).toBe(before)
   })
 })

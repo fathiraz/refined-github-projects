@@ -47,7 +47,6 @@ const propsFor = (all: ProjectItem[], selected: Set<string>, over: Partial<Palet
     close: vi.fn(),
     active: 0,
     setActive: vi.fn(),
-    draft: '',
     goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),
@@ -311,9 +310,11 @@ describe('leaving the step', () => {
     click(button('Cancel'))
     expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })
     ;(props.goTo as ReturnType<typeof vi.fn>).mockClear()
+    // Esc is the palette's, from any focus inside the step.
+    act(() => root.render(createElement(Palette, props)))
     act(() => {
       host
-        .querySelector('button')!
+        .querySelector('.rgp-delete button')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(props.goTo).toHaveBeenLastCalledWith({ kind: 'root' })

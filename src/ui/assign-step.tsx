@@ -147,15 +147,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
   const strategyLabel = STRATEGIES.find((s) => s.value === strategy)!.label
 
   return (
-    <div
-      className="rgp-assign"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        e.preventDefault()
-        e.stopPropagation()
-        back()
-      }}
-    >
+    <div className="rgp-assign">
       <p className="rgp-step-title">
         <PeopleIcon size={14} />
         Spread {plural(items.length, 'selected item')} across the people you pick.

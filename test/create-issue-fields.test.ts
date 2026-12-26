@@ -9,6 +9,11 @@ vi.mock('@/lib/create-issue-dom', async (original) => ({
   ...(await original<typeof import('@/lib/create-issue-dom')>()),
   applyFieldsToNewIssue: apply,
 }))
+const report = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/write-queue', async (original) => ({
+  ...(await original<typeof import('@/lib/write-queue')>()),
+  reportFailure: report,
+}))
 const project = vi.hoisted(() => ({
   projectId: 'PVT_1',
   fieldsTruncated: false,
@@ -98,9 +103,14 @@ async function stageTyped(name: string, text: string) {
 }
 async function stageOption(name: string, option: string) {
   await click(row(name).querySelector('.rgp-ci-row')!)
-  await click([...row(name).querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes(option))!)
+  await click(
+    [...row(name).querySelectorAll('[role="option"]')].find((o) =>
+      o.textContent?.includes(option),
+    )!,
+  )
 }
-const typeTitle = (text: string) => type(page.querySelector<HTMLInputElement>('#issue-title')!, text)
+const typeTitle = (text: string) =>
+  type(page.querySelector<HTMLInputElement>('#issue-title')!, text)
 const pressEnter = (target: Element, init: KeyboardEventInit) =>
   act(async () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, ...init }))
@@ -108,6 +118,7 @@ const pressEnter = (target: Element, init: KeyboardEventInit) =>
 
 beforeEach(async () => {
   clearCreateClick()
+  report.mockReset()
   apply.mockReset()
   apply.mockResolvedValue(undefined)
   page = document.createElement('div')
@@ -207,6 +218,27 @@ describe('the staged fields', () => {
 
     await openDialog()
     expect(value('Estimate')).toBe('—')
+  })
+
+  it('say so on the queue card when the dialog closes while an earlier apply is still running', async () => {
+    // The first create's apply never finishes: it is still waiting for its row.
+    apply.mockImplementation(() => new Promise(() => {}))
+    await openDialog()
+    await stageTyped('Estimate', '4')
+    await typeTitle('Plan the launch')
+    await click(createButton())
+    addRow(7)
+    await settle()
+    expect(apply).toHaveBeenCalledTimes(1)
+
+    await typeTitle('Plan the next step')
+    await click(createButton())
+    await closeDialog()
+
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(report).toHaveBeenCalledTimes(1)
+    expect(report.mock.calls[0][0]).toMatchObject({ title: 'New issue' })
+    expect(report.mock.calls[0][2]).toContain('fields not applied')
   })
 
   it('are dropped when the dialog is cancelled, and nothing is applied', async () => {

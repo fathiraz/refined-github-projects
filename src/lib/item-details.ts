@@ -14,7 +14,7 @@ export const ITEM_DETAILS = `
             state
             repository { id nameWithOwner }
             assignees(first: 10) { nodes { id login avatarUrl } }
-            labels(first: 20) { nodes { id name color } }
+            labels(first: 100) { nodes { id name color } }
             issueType { id name color }
             milestone { id title }
             parent { id number title repository { nameWithOwner } }

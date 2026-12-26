@@ -74,9 +74,14 @@ const listeners = new Set<() => void>()
  *  it alone — a new run started right after Cancel still has to wait it out. */
 let blockedUntil = 0
 
-/** Test seam: the window outlives Cancel by design, so a suite drops it itself. */
+/** Test seam: the window, the pacing gap and any held-back failure outlive Cancel by design,
+ *  so a suite drops them itself. `stop()` clears pacer's pending wait timer; production never
+ *  calls it. */
 export function resetRateLimitHold(): void {
   blockedUntil = 0
+  waiting.length = 0
+  queuer.stop()
+  queuer.start()
 }
 
 /** Writes that reached the wire, as opposed to ones Cancel stopped before they
@@ -277,16 +282,25 @@ export function enqueueWrites(tasks: WriteTask[], run: QueueRun = FIELD_EDIT): b
  *  the generation stops its result counting against a run the user ended, and
  *  stops it being sent again if it was waiting out a rate limit. */
 export function cancelQueue(): void {
+  reset()
+  // The card is free: a failure another run's card held back can land now.
+  for (const w of waiting.splice(0)) reportFailure(w.run, w.label, w.message)
+}
+
+function reset(): void {
   const live = state.running
   clearDismiss()
   generation += 1
-  queuer.stop()
+  // `clear()` alone: `stop()` would also drop pacer's pending 500 ms wait, and a run started
+  // in the same tick (Retry Failed) would then go out with no gap.
   queuer.clear()
-  queuer.start()
   set({ ...IDLE })
   // Dismissing a settled card changes nothing; stopping a live run leaves the project stale.
   if (live) refetchProject()
 }
+
+/** Failures `reportFailure` held back while another run's card was on screen. */
+const waiting: { run: QueueRun; label: string; message: string }[] = []
 
 /** A failure that never reached the wire. The create-issue flow can lose the
  *  row it just created — a collapsed group, a filter that excludes it — and
@@ -294,8 +308,15 @@ export function cancelQueue(): void {
  *  silently. The empty `query` is the marker `retryFailed` reads: there is no
  *  request to re-send. */
 export function reportFailure(run: QueueRun, label: string, message: string): void {
+  // A live run, or a partial card still holding Retry Failed and its error log, is not ours to
+  // relabel or replace: another run's card makes the failure wait until that card is cleared.
+  const occupied = state.running || state.failed > 0
+  if (occupied && state.title !== run.title) {
+    waiting.push({ run, label, message })
+    return
+  }
   clearDismiss()
-  if (!state.running) set({ ...IDLE, ...run })
+  if (!occupied) set({ ...IDLE, ...run })
   settle(
     {
       total: state.total + 1,
@@ -310,6 +331,6 @@ export function reportFailure(run: QueueRun, label: string, message: string): vo
 export function retryFailed(): void {
   const { title, verb } = state
   const tasks = state.failures.filter(hasRequest).map((f) => f.task)
-  cancelQueue()
+  reset() // not cancelQueue: a held-back failure would take the card this retry needs
   enqueueWrites(tasks, { title, verb })
 }

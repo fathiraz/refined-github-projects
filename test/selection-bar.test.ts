@@ -1,5 +1,6 @@
 import { act, createElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -49,6 +50,7 @@ const project = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 
+import { installShortcuts } from '@/lib/keyboard'
 import { palette } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
@@ -56,6 +58,7 @@ import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
 import { SelectionBar } from '@/ui/selection-bar'
 import { syncSprintButton } from '@/ui/sprint-step'
+import { realGroupHeader } from './group-header-fixture'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -148,13 +151,65 @@ describe('the chord handler', () => {
     return e
   }
 
-  it('opens the palette root on cmd-shift-B from a text field and takes the key from the browser', () => {
-    const field = document.createElement('input')
+  /** Whether a listener on the page (GitHub's, bubbling) still saw the key after ours ran. */
+  const pageSees = (key: string, target: EventTarget, init: KeyboardEventInit) => {
+    let seen = false
+    const spy = () => (seen = true)
+    document.addEventListener('keydown', spy)
+    const e = chord(key, target, init)
+    document.removeEventListener('keydown', spy)
+    return { e, seen }
+  }
+
+  it('leaves every chord, cmd-K and cmd-shift ones included, to a text field of the page', () => {
+    const field = document.createElement('textarea')
     document.body.append(field)
-    const e = chord('B', field, { metaKey: true, shiftKey: true })
-    field.remove()
+    try {
+      for (const init of [{ metaKey: true }, { metaKey: true, shiftKey: true }]) {
+        const { e, seen } = pageSees(init.shiftKey ? 'B' : 'k', field, init)
+        expect(e.defaultPrevented).toBe(false)
+        expect(seen).toBe(true)
+      }
+      expect(palette.snapshot()).toBeNull()
+    } finally {
+      field.remove()
+    }
+  })
+
+  it('opens the palette on cmd-K outside a text field and keeps the key from GitHub', () => {
+    const { e, seen } = pageSees('k', document.body, { metaKey: true })
     expect(e.defaultPrevented).toBe(true)
+    expect(seen).toBe(false)
     expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it("still fires a combo from the bar's own input, and stops it there", () => {
+    const { e, seen } = pageSees('B', input(), { metaKey: true, shiftKey: true })
+    expect(e.defaultPrevented).toBe(true)
+    expect(seen).toBe(false)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it('takes a matched chord in the capture phase, before any listener on its target, and leaves an unmatched key alone', () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const seen = vi.fn()
+    target.addEventListener('keydown', seen)
+    try {
+      chord('k', target, { metaKey: true })
+      expect(seen).not.toHaveBeenCalled()
+      chord('q', target, {})
+      expect(seen).toHaveBeenCalledTimes(1)
+    } finally {
+      target.remove()
+    }
+  })
+
+  it('never stops a key that is no chord', () => {
+    for (const target of [document.body, input()]) {
+      const { seen } = pageSees('q', target, {})
+      expect(seen).toBe(true)
+    }
   })
 
   it('leaves a key that is no chord to the page', () => {
@@ -166,7 +221,8 @@ describe('the chord handler', () => {
   it('treats a select and an ARIA combobox as text fields, so a bare R opens nothing there', () => {
     const fixture = document.createElement('div')
     fixture.id = 'chord-fixture'
-    fixture.innerHTML = '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>'
+    fixture.innerHTML =
+      '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>'
     document.body.append(fixture)
     try {
       for (const id of ['sel', 'inner']) {
@@ -310,8 +366,7 @@ describe('the bar', () => {
   const bar = () => host.querySelector('.rgp-bar')
   const barButton = (text: string) =>
     [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
-  const labels = () =>
-    [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+  const labels = () => [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
   const pressDown = (target: EventTarget) =>
     act(async () => {
       target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
@@ -394,5 +449,222 @@ describe('the bar', () => {
     sprint.remove()
 
     expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
+})
+
+describe('arrow keys and Enter in steps that draw their own rows', () => {
+  const rowsOn = () => [...host.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+  const selectedRow = () => rowsOn().findIndex((r) => r.getAttribute('aria-selected') === 'true')
+  const open = (step: Parameters<typeof palette.set>[0]) => act(async () => palette.set(step))
+
+  it('Mark: ArrowDown and ArrowUp move the highlight and the active descendant, Enter fires that row', async () => {
+    await open({ kind: 'mark' })
+    expect(selectedRow()).toBe(0)
+    press('ArrowDown')
+    expect(selectedRow()).toBe(1)
+    expect(input().getAttribute('aria-activedescendant')).toBe(rowsOn()[1].id)
+    press('ArrowDown')
+    press('ArrowUp')
+    expect(selectedRow()).toBe(1)
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(enqueue.mock.calls[0][1]).toMatchObject({ title: 'Close as not planned' })
+  })
+
+  it('never points the active descendant at a row the last step left behind', async () => {
+    await open({ kind: 'reorder' })
+    press('ArrowDown')
+    press('ArrowDown')
+    press('Enter') // Custom position, whose list holds no row: the only item is selected
+    expect(palette.snapshot()).toEqual({ kind: 'target', action: 'before' })
+    const id = input().getAttribute('aria-activedescendant')
+    if (id !== null) expect(document.getElementById(id)).not.toBeNull()
+  })
+
+  it('Reorder: ArrowDown reaches Custom position and Enter drills into it', async () => {
+    await open({ kind: 'reorder' })
+    press('ArrowDown')
+    press('ArrowDown')
+    press('ArrowDown') // stops on the last row
+    expect(selectedRow()).toBe(2)
+    expect(input().getAttribute('aria-activedescendant')).toBe(rowsOn()[2].id)
+    press('Enter')
+    expect(palette.snapshot()).toEqual({ kind: 'target', action: 'before' })
+  })
+
+  it('a step with no rows never moves the highlight below zero', async () => {
+    await open({ kind: 'export' })
+    press('ArrowDown')
+    press('ArrowUp')
+    press('Enter')
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
+describe('Escape in a step', () => {
+  it('goes back one level from a text field inside the step, then closes, then clears the selection', async () => {
+    await act(async () => palette.set({ kind: 'rename' }))
+    const field = host.querySelector<HTMLInputElement>(
+      '.rgp-palette input[type="text"], .rgp-palette input:not([type])',
+    )!
+    expect(field).not.toBeNull()
+    press('Escape', field)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(selection.snapshot().size).toBe(1)
+    press('Escape', document.activeElement ?? input())
+    expect(palette.snapshot()).toBeNull()
+    expect(selection.snapshot().size).toBe(1)
+    press('Escape', document.activeElement ?? input())
+    expect(selection.snapshot().size).toBe(0)
+  })
+
+  it('goes back from a button that took focus inside the step', async () => {
+    await act(async () => palette.set({ kind: 'delete' }))
+    const button = host.querySelector<HTMLButtonElement>('.rgp-palette-foot button')!
+    press('Escape', button)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(selection.snapshot().size).toBe(1)
+  })
+})
+
+describe('Escape with real-browser listener order', () => {
+  // A real keypress runs microtasks between listeners, so React re-renders after the palette's
+  // own handler and before the document's: the focused button is gone by the time keyboard.ts
+  // reads the event. Dispatching outside act and flushing from a body listener reproduces that.
+  let uninstall: () => void
+  const flush = () => flushSync(() => {})
+  beforeEach(() => {
+    uninstall = installShortcuts({ selectAll: () => {}, clear: () => selection.clear() })
+    document.body.addEventListener('keydown', flush)
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+  })
+  afterEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    document.body.removeEventListener('keydown', flush)
+    uninstall()
+  })
+  // The microtasks after the press, as the browser runs them once the event is done.
+  const escFrom = (target: Element) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    flush()
+  }
+
+  // Export, still reading, has no button of its own: its header's Back button stands in.
+  it.each([
+    ['mark', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['reorder', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['export', '.rgp-palette-back'],
+  ] as const)(
+    'one press from a button in %s goes back to the field list, then closes, then clears',
+    (kind, selector) => {
+      flushSync(() => palette.set({ kind } as never))
+      const button = host.querySelector<HTMLButtonElement>(selector)!
+      button.focus()
+      escFrom(button)
+      expect(palette.snapshot()).toEqual({ kind: 'root' })
+      escFrom(document.activeElement ?? document.body)
+      expect(palette.snapshot()).toBeNull()
+      expect(selection.snapshot().size).toBe(1)
+      escFrom(document.activeElement ?? document.body)
+      expect(selection.snapshot().size).toBe(0)
+    },
+  )
+})
+
+describe('an IME composition in a step', () => {
+  it('Escape that cancels the composition does not leave the step', async () => {
+    await act(async () => palette.set({ kind: 'rename' }))
+    const field = host.querySelector<HTMLInputElement>(
+      '.rgp-palette input:not([type]), .rgp-palette input[type="text"]',
+    )!
+    act(() => {
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'rename' })
+  })
+})
+
+describe('an IME composition in the bar input', () => {
+  it('Enter that confirms a candidate neither commits a row nor applies', () => {
+    stageStatus()
+    press('Escape')
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }),
+      )
+    })
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
+describe('switching to another project without a reload', () => {
+  const setUrl = (url: string) =>
+    (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(url)
+  const start = location.href
+  afterEach(() => {
+    setUrl(start)
+    selection.scope(null)
+  })
+
+  it('drops the staged chips and closes the palette', async () => {
+    setUrl('https://github.com/users/example/projects/1/views/1')
+    await act(async () => selection.scope('users/example/1'))
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    stageStatus()
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+    expect(palette.snapshot()).not.toBeNull()
+
+    setUrl('https://github.com/users/example/projects/2/views/1')
+    await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(0)
+  })
+
+  it('closes a palette opened with nothing selected too', async () => {
+    setUrl('https://github.com/users/example/projects/1/views/1')
+    await act(async () => selection.scope('users/example/1'))
+    await act(async () => palette.set({ kind: 'root' }))
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+
+    setUrl('https://github.com/users/example/projects/2/views/1')
+    await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('cmd-K with nothing selected', () => {
+  it('opens the palette with focus in the bar input, so typing and Escape work', async () => {
+    await act(async () => selection.clear())
+    expect(host.querySelector('.rgp-bar')).toBeNull()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(document.activeElement).toBe(input())
+    press('Escape', document.activeElement!)
+    expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('the scope line on a grouped table', () => {
+  it('names the group by its bare name, read off the real header', async () => {
+    const table = document.createElement('div')
+    table.innerHTML = `${realGroupHeader('Sprint 14')}
+      <div role="row"><div role="gridcell"><div draggable="true">1</div></div>
+        <div role="rowheader"><a href="/example-org/example-repo/issues/1">Example task 1</a></div></div>`
+    document.body.append(table)
+    try {
+      await act(async () => selection.clear())
+      await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+      expect(host.querySelector('.rgp-bar-scope')?.textContent).toBe('in Sprint 14')
+    } finally {
+      table.remove()
+    }
   })
 })

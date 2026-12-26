@@ -1,19 +1,33 @@
 import { describe, expect, test } from 'vitest'
 import {
-  chipOfOption, chipOfValue, chipValue, diffLine,
-  filterFields, filterOptions, isTyped, parseValue,
+  chipOfOption,
+  chipOfValue,
+  diffLine,
+  filterFields,
+  filterOptions,
+  isTyped,
+  parseValue,
 } from '@/lib/command-bar'
+import { chipValue } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 
 const status: ProjectField = {
-  id: 'F1', name: 'Status', dataType: 'SINGLE_SELECT',
-  options: [{ id: 'o1', name: 'Todo' }, { id: 'o2', name: 'In progress' }],
+  id: 'F1',
+  name: 'Status',
+  dataType: 'SINGLE_SELECT',
+  options: [
+    { id: 'o1', name: 'Todo' },
+    { id: 'o2', name: 'In progress' },
+  ],
 }
 const notes: ProjectField = { id: 'F2', name: 'Notes', dataType: 'TEXT', options: [] }
 const points: ProjectField = { id: 'F3', name: 'Points', dataType: 'NUMBER', options: [] }
 const due: ProjectField = { id: 'F4', name: 'Due', dataType: 'DATE', options: [] }
 const sprint: ProjectField = {
-  id: 'F5', name: 'Sprint', dataType: 'ITERATION', options: [{ id: 'i1', name: 'Sprint 11' }],
+  id: 'F5',
+  name: 'Sprint',
+  dataType: 'ITERATION',
+  options: [{ id: 'i1', name: 'Sprint 11' }],
 }
 
 describe('step one — fields', () => {
@@ -44,7 +58,9 @@ describe('step two — values', () => {
   })
 
   test('a select chip writes its option id', () => {
-    expect(chipValue(chipOfOption(status, status.options[1]))).toEqual({ singleSelectOptionId: 'o2' })
+    expect(chipValue(chipOfOption(status, status.options[1]))).toEqual({
+      singleSelectOptionId: 'o2',
+    })
   })
 
   test('an iteration chip writes its iteration id', () => {

@@ -17,6 +17,8 @@ import {
   markRows,
   verbQuery,
 } from '@/lib/mark-verbs'
+import { plural } from '@/lib/command-bar'
+import type { ProjectItem } from '@/lib/github'
 import { issueStates, itemKey } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
 import { enqueueWrites, type QueueRun } from '@/lib/write-queue'
@@ -26,14 +28,24 @@ const SECTIONS: MarkRow['section'][] = ['Status', 'Visibility', 'Conversation']
 
 /** Same six mutations, seven different queue cards — each verb narrates its own
  *  run instead of falling back to the generic "Bulk update" wording. */
+/** Exclusive: Reopen, Pin, Unpin and Unlock keep the selection, so a second click while the
+ *  first runs would queue the same items again. */
 const RUN_LABELS: Record<MarkVerb, QueueRun> = {
-  close: { title: 'Close', verb: 'Closing' },
-  notPlanned: { title: 'Close as not planned', verb: 'Closing' },
-  reopen: { title: 'Reopen', verb: 'Reopening' },
-  pin: { title: 'Pin', verb: 'Pinning' },
-  unpin: { title: 'Unpin', verb: 'Unpinning' },
-  lock: { title: 'Lock', verb: 'Locking' },
-  unlock: { title: 'Unlock', verb: 'Unlocking' },
+  close: { title: 'Close', verb: 'Closing', exclusive: true },
+  notPlanned: { title: 'Close as not planned', verb: 'Closing', exclusive: true },
+  reopen: { title: 'Reopen', verb: 'Reopening', exclusive: true },
+  pin: { title: 'Pin', verb: 'Pinning', exclusive: true },
+  unpin: { title: 'Unpin', verb: 'Unpinning', exclusive: true },
+  lock: { title: 'Lock', verb: 'Locking', exclusive: true },
+  unlock: { title: 'Unlock', verb: 'Unlocking', exclusive: true },
+}
+
+/** Pull requests can be locked; every other verb's mutation takes an issue id. */
+const takesPullRequests = (verb: MarkVerb): boolean => verb === 'lock' || verb === 'unlock'
+
+function loadedItems(props: PaletteProps): ProjectItem[] {
+  const byKey = new Map(props.items.map((i) => [itemKey(i), i]))
+  return [...props.selected].flatMap((k) => byKey.get(k) ?? [])
 }
 
 const CLOSE_REASON = { close: 'COMPLETED', notPlanned: 'NOT_PLANNED' } as const
@@ -42,8 +54,9 @@ const CLOSE_REASON = { close: 'COMPLETED', notPlanned: 'NOT_PLANNED' } as const
  *  calls this too, once a reason is picked. `contentId` — not `itemId` — is
  *  what the six mark mutations take (see github.ts's `ProjectItem`). */
 function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
-  const byKey = new Map(props.items.map((i) => [itemKey(i), i]))
-  const picked = [...props.selected].flatMap((k) => byKey.get(k) ?? [])
+  const picked = loadedItems(props).filter((i) => takesPullRequests(verb) || i.typename === 'Issue')
+  // Nothing to send (not loaded, or pull requests only): the step's own note already says why.
+  if (picked.length === 0) return
   const started = enqueueWrites(
     picked.map((item) => ({
       query: verbQuery(verb),
@@ -67,6 +80,8 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   // Closing and locking take the items out of play; the rest keep the selection for the next verb.
   if (verb === 'close' || verb === 'notPlanned' || verb === 'lock') selection.clear()
 }
+
+const NotLoaded = () => <p className="rgp-step-note">The project has not loaded yet.</p>
 
 function VerbIcon({ verb }: { verb: MarkVerb }) {
   switch (verb) {
@@ -92,9 +107,18 @@ function VerbIcon({ verb }: { verb: MarkVerb }) {
  *  into the reason step below instead. */
 export function markBody(props: PaletteProps): ReactNode {
   const rows = markRows(issueStates(props.selected))
+  const loaded = loadedItems(props)
+  const pullRequests = loaded.filter((i) => i.typename !== 'Issue').length
 
   return (
     <div className="rgp-palette-list">
+      {loaded.length === 0 ? <NotLoaded /> : null}
+      {pullRequests > 0 ? (
+        <p className="rgp-step-note">
+          {plural(pullRequests, 'pull request')} in the selection will be skipped: only Lock and
+          Unlock apply to pull requests.
+        </p>
+      ) : null}
       {SECTIONS.map((section) => {
         const sectionRows = rows.filter((r) => r.section === section)
         if (sectionRows.length === 0) return null
@@ -139,6 +163,7 @@ export function LockBody(props: PaletteProps): ReactNode {
       <p className="rgp-palette-lock-warning">
         Other users can't add new comments until the conversation is unlocked.
       </p>
+      {loadedItems(props).length === 0 ? <NotLoaded /> : null}
       <div className="rgp-palette-lock-reasons">
         <RadioGroup name="lock-reason">
           <RadioGroup.Label visuallyHidden>Lock reason</RadioGroup.Label>

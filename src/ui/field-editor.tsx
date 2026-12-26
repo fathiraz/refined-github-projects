@@ -175,17 +175,31 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     enabled: isRepoSearch && repos.length === 1,
   })
 
+  // The related issue lives beside the selection: its repository, or failing that its owner
+  // (`user:` matches an organisation too). Across owners there is no one place to look.
+  const owners = [...new Set(repos.map((r) => r.repo.split('/')[0]))]
+  const issueScope =
+    repos.length === 1 ? `repo:${repos[0].repo} ` : owners.length === 1 ? `user:${owners[0]} ` : ''
+
   const { data: issueData, isPending: issuePending } = useQuery({
-    queryKey: ['issueSearch', deferred],
+    queryKey: ['issueSearch', issueScope, deferred],
     queryFn: () =>
       request<{ search: { nodes: RawSearchIssue[] } }>(SEARCH_ISSUES, {
-        q: `${deferred} is:issue in:title`,
+        q: `${issueScope}${deferred} is:issue in:title`,
       }),
-    enabled: editor === 'issue' && deferred.trim() !== '',
+    enabled: editor === 'issue' && owners.length <= 1 && deferred.trim() !== '',
   })
 
   if (repoWarning) {
     return <RepoScopeWarning name={field.name} repos={repos.length} />
+  }
+  if (editor === 'issue' && owners.length > 1) {
+    return (
+      <Flash variant="warning">
+        {field.name} searches one owner's issues. This selection spans {owners.length} owners —
+        narrow it to one.
+      </Flash>
+    )
   }
 
   function commitOption(o: FieldOption) {
@@ -405,13 +419,13 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
           />
         </div>
         <div className="rgp-palette-list" role="listbox" aria-label={field.name}>
-          {issuePending ? (
+          {issuePending && deferred.trim() !== '' ? (
             <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
               <Spinner size="small" />
             </div>
           ) : results.length === 0 ? (
             <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              No matching issues
+              {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
             </div>
           ) : (
             results.map((n) => (

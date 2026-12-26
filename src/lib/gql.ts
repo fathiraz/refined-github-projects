@@ -1,4 +1,10 @@
-import { GithubError, classifyHttpError } from '@/lib/errors'
+import {
+  GithubError,
+  RATE_LIMIT_MESSAGE,
+  rateLimitBody,
+  classifyHttpError,
+  rateLimitWait,
+} from '@/lib/errors'
 import type { GqlResult, SerializedGithubError } from '@/lib/messages'
 import { patStorage } from '@/lib/storage'
 
@@ -6,12 +12,22 @@ const TIMEOUT_MS = 30_000
 
 interface GraphQLBody {
   data?: unknown
-  errors?: { message: string }[]
+  errors?: { message: string; type?: string }[]
 }
 
 function numericHeader(raw: string | null): number {
   const n = Number(raw)
   return Number.isFinite(n) ? n : 0
+}
+
+function rateLimitHeaders(headers: Headers) {
+  const remaining = headers.get('x-ratelimit-remaining')
+  const reset = headers.get('x-ratelimit-reset')
+  return {
+    retryAfter: numericHeader(headers.get('retry-after')),
+    rateLimitRemaining: remaining === null ? null : numericHeader(remaining),
+    rateLimitReset: reset === null ? null : numericHeader(reset),
+  }
 }
 
 export function serialize(err: GithubError): SerializedGithubError {
@@ -51,15 +67,16 @@ export async function githubFetch(
   }
 
   if (!res.ok) {
-    const remaining = res.headers.get('x-ratelimit-remaining')
+    // A secondary limit can arrive as a 403 with neither header; only its body says so.
+    const body = res.status === 403 ? await res.text().catch(() => '') : ''
     return {
       ok: false,
       error: serialize(
         classifyHttpError({
           status: res.status,
           message: `HTTP ${res.status}`,
-          retryAfter: numericHeader(res.headers.get('retry-after')),
-          rateLimitRemaining: remaining === null ? null : numericHeader(remaining),
+          ...rateLimitHeaders(res.headers),
+          rateLimitText: rateLimitBody(body),
         }),
       ),
     }
@@ -97,6 +114,23 @@ export async function decode<T = unknown>(res: Response): Promise<GqlResult<T>> 
   }
 
   if (body.errors?.length) {
+    // GitHub also answers a rate limit with a 200 and an errors[] entry, not always the first.
+    const limited = body.errors.find(
+      (e) => e.type === 'RATE_LIMITED' || RATE_LIMIT_MESSAGE.test(e.message),
+    )
+    if (limited) {
+      return {
+        ok: false,
+        error: serialize(
+          new GithubError({
+            _tag: 'GithubRateLimitError',
+            message: limited.message,
+            status: res.status,
+            retryAfter: rateLimitWait(rateLimitHeaders(res.headers)),
+          }),
+        ),
+      }
+    }
     return {
       ok: false,
       error: serialize(

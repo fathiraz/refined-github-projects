@@ -1,5 +1,13 @@
 import { Button, Flash } from '@primer/react'
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { chordFor } from '@/lib/chords'
 import {
   type Chip,
@@ -9,11 +17,10 @@ import {
   diffLine,
   filterOptions,
   isTyped,
-  optionDomId,
   plural,
 } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
-import { pushRecent, tasksForChip } from '@/lib/field-kinds'
+import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 import { isTypingTarget } from '@/lib/keyboard'
 import { palette, usePaletteStep } from '@/lib/palette-store'
@@ -23,6 +30,7 @@ import {
   groupLabel,
   itemIdOf,
   itemKey,
+  projectKey,
   projectRows,
 } from '@/lib/project-table-dom'
 import { scopeSummary } from '@/lib/selection-scope'
@@ -31,6 +39,7 @@ import { useProjectFields } from '@/lib/use-project-fields'
 import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
+import { RepoScopeWarning } from '@/ui/field-editor'
 import { ACTIONS, BusyFlash, Palette, paletteRows } from '@/ui/palette'
 import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
@@ -43,6 +52,12 @@ type Row =
   | { key: string; kind: 'action'; action: (typeof ACTIONS)[number] }
   | { key: string; kind: 'option'; field: ProjectField; option: { id: string; name: string } }
 
+// Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
+// palette, so the arrow keys, the active descendant and Enter track what is on screen.
+const OWN_ROWS: readonly Step['kind'][] = ['mark', 'reorder', 'target']
+const BAR_ROWS: readonly Step['kind'][] = ['root', 'field', ...OWN_ROWS]
+const ownRowEls = () => [...document.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+
 export function SelectionBar() {
   const selected = useSelection()
   const [chips, setChips] = useState<Chip[]>([])
@@ -51,22 +66,49 @@ export function SelectionBar() {
   // The step this bar last set itself. A different one came from outside (the Sprint button).
   const ownStep = useRef<Step | null>(null)
   const [active, setActive] = useState(0)
-  const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   // What the "nothing to change" warning was raised for: it shows only while both still hold.
   const [nothing, setNothing] = useState<{ chips: Chip[]; selected: ReadonlySet<string> } | null>(null)
   const [recent, setRecent] = useState<readonly string[]>([])
-  const inputRef = useRef<HTMLInputElement>(null)
-  const focusInput = () => inputRef.current?.focus()
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  // At zero selection the input only mounts once a step opens it (⌘K): focus waits for it.
+  const focusPending = useRef(false)
+  const focusInput = () => {
+    if (inputRef.current) inputRef.current.focus()
+    else focusPending.current = true
+  }
+  const setInput = useCallback((el: HTMLInputElement | null) => {
+    inputRef.current = el
+    if (el && focusPending.current) {
+      focusPending.current = false
+      el.focus()
+    }
+  }, [])
   const { projectId, fields, fieldsTruncated, items: allItems } = useProjectFields()
   const gate = useTokenGate()
+
+  // GitHub opens another project without a reload; the selection store drops the selection
+  // (and re-renders this bar). Staged chips and an open step belong to the old project too.
+  const project = projectKey(location.href)
+  const lastProject = useRef(project)
+  useEffect(() => {
+    if (project === lastProject.current) return
+    lastProject.current = project
+    setChips([])
+    palette.set(null)
+  }, [project])
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
   // at zero selection, and chordFor already returns null for chords that need
   // a selection they don't have. With no usable token no chord opens a flow.
+  // Capture phase, so a chord that fires is stopped before GitHub's own ⌘K search sees it; and
+  // while the user types in a field of the page (an issue body, where ⌘K is "insert link") no
+  // chord fires at all. Our own bar and overlays are the exception: combos still fire there.
   useEffect(() => {
     if (gate !== 'ok') return
     const onKey = (e: globalThis.KeyboardEvent) => {
+      const typing = isTypingTarget(e.target)
+      if (typing && !(e.target as Element).closest('.rgp-bar, .rgp-portal-root')) return
       const next = chordFor(
         {
           key: e.key,
@@ -74,16 +116,17 @@ export function SelectionBar() {
           ctrlKey: e.ctrlKey,
           shiftKey: e.shiftKey,
           altKey: e.altKey,
-          inInput: isTypingTarget(e.target),
+          inInput: typing,
         },
         selected.size,
       )
       if (!next) return
       e.preventDefault()
+      e.stopImmediatePropagation()
       goTo(next)
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [selected.size, gate])
 
   const items = allItems
@@ -120,14 +163,14 @@ export function SelectionBar() {
     if (gate !== 'ok' && step) palette.set(null)
   }, [gate, step])
 
-  // Resets the per-step scratch state (query, highlighted row, typed-value
-  // draft) and hands focus back to the bar's own input — except into a typed
+  // Resets the per-step scratch state (query, highlighted row, busy flag)
+  // and hands focus back to the bar's own input — except into a typed
   // field, whose own `<TextInput autoFocus>` should keep it. Called at every
   // transition instead of a `useEffect` reacting to `step` changing.
   function goTo(next: Step | null) {
+    focusPending.current = false
     setQuery('')
     setActive(0)
-    setDraft('')
     setBusy(false)
     setNothing(null)
     setStep(next)
@@ -139,6 +182,14 @@ export function SelectionBar() {
       focusInput()
   }
 
+  // The active descendant names the highlighted option on screen, read after commit so it never
+  // names a row of the step just left. Only steps whose rows the bar's keys drive have one.
+  useLayoutEffect(() => {
+    const id = step && BAR_ROWS.includes(step.kind) ? ownRowEls()[active]?.id : undefined
+    if (id) inputRef.current?.setAttribute('aria-activedescendant', id)
+    else inputRef.current?.removeAttribute('aria-activedescendant')
+  })
+
   if (gate !== 'ok') return <TokenNudge gate={gate} />
 
   // Zero selection still renders once the palette is open — `step` already
@@ -148,6 +199,15 @@ export function SelectionBar() {
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
   const skipped = selectedItems.filter((i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0)).length
+  // A label, assignee or issue type id belongs to one repository: the selection may have grown
+  // past it since the chip was staged, and repo A's id must never reach a repo B issue.
+  const repoCount = distinctRepos(selectedItems).length
+  const repoScoped =
+    repoCount > 1
+      ? chips.find((c) =>
+          REPO_SCOPED.includes(editorOf({ id: c.fieldId, name: c.fieldName, dataType: c.dataType, options: [] })),
+        )
+      : undefined
 
   function rowsFor(s: Step): Row[] {
     if (s.kind === 'root') {
@@ -171,6 +231,8 @@ export function SelectionBar() {
   }
 
   const rows = step ? rowsFor(step) : []
+  const ownRows = () => (step && OWN_ROWS.includes(step.kind) ? ownRowEls() : [])
+  const rowCount = () => rows.length || ownRows().length
 
   function addChip(chip: Chip) {
     setChips((prev) => [...prev, chip])
@@ -190,7 +252,7 @@ export function SelectionBar() {
   }
 
   function apply() {
-    if (!projectId || chips.length === 0) return
+    if (!projectId || chips.length === 0 || repoScoped) return
     const tasks = [...selected].flatMap((k) => {
       const item = byKey.get(k)
       return item ? chips.flatMap((c) => tasksForChip(c, item, projectId)) : []
@@ -211,19 +273,22 @@ export function SelectionBar() {
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    // The key that confirms an IME candidate belongs to the composition.
+    if (e.nativeEvent.isComposing) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (!step) {
         goTo({ kind: 'root' })
         return
       }
-      setActive((a) => Math.min(a + 1, rows.length - 1))
+      setActive((a) => Math.max(0, Math.min(a + 1, rowCount() - 1)))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((a) => Math.max(a - 1, 0))
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (step && rows[active]) commit(rows[active])
+      else if (ownRows()[active]) ownRows()[active].click()
       // Only the palette-less bar and root apply. Another step's own controls
       // own Enter, and one with no rows (Export CSV) must not queue writes.
       else if (!step || step.kind === 'root') apply()
@@ -265,7 +330,6 @@ export function SelectionBar() {
           close={() => goTo(null)}
           active={active}
           setActive={setActive}
-          draft={draft}
           goTo={goTo}
           busy={busy}
           setBusy={setBusy}
@@ -292,7 +356,7 @@ export function SelectionBar() {
         <div className="rgp-bar-field">
           <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
           <input
-            ref={inputRef}
+            ref={setInput}
             type="text"
             className="rgp-bar-input"
             value={query}
@@ -300,7 +364,6 @@ export function SelectionBar() {
             aria-label="Add a field"
             aria-expanded={step !== null}
             aria-controls={PALETTE_ID}
-            aria-activedescendant={step && rows[active] ? optionDomId(rows[active].key) : undefined}
             placeholder={
               chips.length === 0 ? 'Type a field or value, or press ⌘K' : 'Add another field'
             }
@@ -360,6 +423,8 @@ export function SelectionBar() {
       {nothing?.chips === chips && nothing.selected === selected ? (
         <Flash variant="warning">Nothing to change on the selected items.</Flash>
       ) : null}
+
+      {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
 
       {skipped > 0 ? (
         <Flash>{plural(skipped, 'pull request')} in the selection will be skipped: issue-only edits apply to issues.</Flash>

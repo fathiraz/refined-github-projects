@@ -210,7 +210,12 @@ describe('labels, assignees and issue types', () => {
       repository: {
         assignableUsers: {
           nodes: [
-            { id: 'U_1', login: 'example-user-1', name: 'Example One', avatarUrl: 'https://avatars.example.com/u/1' },
+            {
+              id: 'U_1',
+              login: 'example-user-1',
+              name: 'Example One',
+              avatarUrl: 'https://avatars.example.com/u/1',
+            },
           ],
         },
       },
@@ -231,14 +236,26 @@ describe('labels, assignees and issue types', () => {
       repository: {
         assignableUsers: {
           nodes: [
-            { id: 'U_1', login: 'example-user-1', name: 'Example One', avatarUrl: 'https://avatars.example.com/u/1' },
-            { id: 'U_2', login: 'example-user-2', name: null, avatarUrl: 'https://avatars.example.com/u/2' },
+            {
+              id: 'U_1',
+              login: 'example-user-1',
+              name: 'Example One',
+              avatarUrl: 'https://avatars.example.com/u/1',
+            },
+            {
+              id: 'U_2',
+              login: 'example-user-2',
+              name: null,
+              avatarUrl: 'https://avatars.example.com/u/2',
+            },
           ],
         },
       },
     }))
     await openField('Assignees')
-    expect(options().map((o) => [o.querySelector('img')?.getAttribute('src'), o.textContent])).toEqual([
+    expect(
+      options().map((o) => [o.querySelector('img')?.getAttribute('src'), o.textContent]),
+    ).toEqual([
       ['https://avatars.example.com/u/1', 'example-user-1'],
       ['https://avatars.example.com/u/2', 'example-user-2'],
     ])
@@ -249,15 +266,35 @@ describe('labels, assignees and issue types', () => {
       repository: {
         assignableUsers: {
           nodes: [
-            { id: 'U_1', login: 'example-user-1', name: 'Example One', avatarUrl: 'https://avatars.example.com/u/1' },
-            { id: 'U_2', login: 'example-user-2', name: null, avatarUrl: 'https://avatars.example.com/u/2' },
+            {
+              id: 'U_1',
+              login: 'example-user-1',
+              name: 'Example One',
+              avatarUrl: 'https://avatars.example.com/u/1',
+            },
+            {
+              id: 'U_2',
+              login: 'example-user-2',
+              name: null,
+              avatarUrl: 'https://avatars.example.com/u/2',
+            },
           ],
         },
       },
     }))
     expect(await fetchRepoOptions('RGP_ASSIGNEES', 'example-org', 'example-repo', '')).toEqual([
-      { id: 'U_1', name: 'Example One', login: 'example-user-1', avatarUrl: 'https://avatars.example.com/u/1' },
-      { id: 'U_2', name: 'example-user-2', login: 'example-user-2', avatarUrl: 'https://avatars.example.com/u/2' },
+      {
+        id: 'U_1',
+        name: 'Example One',
+        login: 'example-user-1',
+        avatarUrl: 'https://avatars.example.com/u/1',
+      },
+      {
+        id: 'U_2',
+        name: 'example-user-2',
+        login: 'example-user-2',
+        avatarUrl: 'https://avatars.example.com/u/2',
+      },
     ])
     expect(REPO_ASSIGNEES).toMatch(/login\s+name\s+avatarUrl/)
   })
@@ -267,7 +304,12 @@ describe('labels, assignees and issue types', () => {
       repository: {
         assignableUsers: {
           nodes: [
-            { id: 'U_1', login: 'example-user-1', name: 'Example One', avatarUrl: 'https://avatars.example.com/u/1' },
+            {
+              id: 'U_1',
+              login: 'example-user-1',
+              name: 'Example One',
+              avatarUrl: 'https://avatars.example.com/u/1',
+            },
           ],
         },
       },
@@ -338,7 +380,11 @@ describe('labels, assignees and issue types', () => {
       expect(list.textContent).not.toContain('No matches')
       await act(async () =>
         finish({
-          repository: { assignableUsers: { nodes: [] }, labels: { nodes: [] }, issueTypes: { nodes: [] } },
+          repository: {
+            assignableUsers: { nodes: [] },
+            labels: { nodes: [] },
+            issueTypes: { nodes: [] },
+          },
         }),
       )
       await settle()
@@ -401,6 +447,22 @@ describe('labels, assignees and issue types', () => {
       [ADD_BLOCKED_BY, { id: 'C_R_1_1', blocker: 'N_10' }],
     ])
   })
+
+  it('refuses to apply a staged label once the selection spans a second repository', async () => {
+    const OTHER = item(4, 'Issue', 'example-org/other-repo', 'R_2')
+    project.items = [ISSUE_1, ISSUE_2, PR_3, OTHER]
+    request.mockResolvedValue({
+      repository: { labels: { nodes: [{ id: 'L_1', name: 'bug', color: 'd73a4a' }] } },
+    })
+    select(ISSUE_1)
+    await pick('Labels', 'bug')
+    await act(() => selection.setMany([itemKey(OTHER)], true))
+    await apply()
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(host.textContent).toContain(
+      'Labels is per repository. This selection spans 2 repositories',
+    )
+  })
 })
 
 describe('body and comment', () => {
@@ -442,7 +504,9 @@ describe('the field list', () => {
                 name: 'Sprint',
                 dataType: 'ITERATION',
                 configuration: {
-                  iterations: [{ id: 'IT_15', title: 'Sprint 15', startDate: '2026-12-21', duration: 14 }],
+                  iterations: [
+                    { id: 'IT_15', title: 'Sprint 15', startDate: '2026-12-21', duration: 14 },
+                  ],
                 },
               },
             ],
@@ -464,7 +528,9 @@ describe('the field list', () => {
     await act(async () => bar().dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
     const sections: Record<string, string[]> = {}
     let at = ''
-    for (const el of host.querySelectorAll('.rgp-palette-group, .rgp-palette-row .rgp-palette-label')) {
+    for (const el of host.querySelectorAll(
+      '.rgp-palette-group, .rgp-palette-row .rgp-palette-label',
+    )) {
       if (el.classList.contains('rgp-palette-group')) sections[(at = el.textContent!)] = []
       else sections[at].push(el.textContent!)
     }
@@ -487,7 +553,13 @@ describe('the field list', () => {
       rows.flatMap((r) => (r.kind === 'field' && r.section === name ? [r.field.name] : []))
     expect(bySection('Recent')).toEqual(['Zeta', 'Assignees', 'Due'])
     expect(bySection('Project fields')).toEqual(['Estimate', 'Sprint', 'Status'])
-    expect(bySection('Issue properties')).toEqual(['Comment', 'Description', 'Issue type', 'Labels', 'Title'])
+    expect(bySection('Issue properties')).toEqual([
+      'Comment',
+      'Description',
+      'Issue type',
+      'Labels',
+      'Title',
+    ])
   })
 
   it('says so when no field matches the query, and only then', async () => {
@@ -495,6 +567,14 @@ describe('the field list', () => {
     expect(palettes()).toContain('No fields match the query, try a different search.')
     await setValue(bar(), 'Lab')
     expect(palettes()).not.toContain('No fields match')
+  })
+
+  it('shows the Recent hint only while nothing is typed, never beside No fields match', async () => {
+    await setValue(bar(), 'zzzz')
+    expect(palettes()).toContain('No fields match')
+    expect(palettes()).not.toContain('Fields you edit appear under Recent')
+    await setValue(bar(), '')
+    expect(palettes()).toContain('Fields you edit appear under Recent')
   })
 
   it('opens the field list from the bar for the selected items', async () => {
@@ -596,15 +676,57 @@ describe('relationships', () => {
     await openField('Blocked by')
     await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker')
     await settle()
-    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, { q: 'Blocker is:issue in:title' })
+    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, {
+      q: `repo:${REPO} Blocker is:issue in:title`,
+    })
     expect(optionText()).toEqual([`#9 Blocker nine${REPO}`])
+  })
+
+  it("searches the owner's issues when the selection spans that owner's repositories", async () => {
+    const OTHER = item(4, 'Issue', 'example-org/other-repo', 'R_2')
+    project.items = [ISSUE_1, OTHER]
+    select(ISSUE_1, OTHER)
+    searchReturns(NINE)
+    await openField('Parent')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker')
+    await settle()
+    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, {
+      q: 'user:example-org Blocker is:issue in:title',
+    })
+  })
+
+  it('shows no spinner while the search box is still empty', async () => {
+    await openField('Blocked by')
+    const list = host.querySelector('[role="listbox"]')!
+    expect(list.querySelector('span')).toBeNull()
+    expect(request).not.toHaveBeenCalled()
+    expect(list.textContent).toBe('Type to search issues')
+  })
+
+  it('says no issue matched only once a search has run', async () => {
+    searchReturns()
+    await openField('Blocked by')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'zzz')
+    await settle()
+    expect(host.querySelector('[role="listbox"]')!.textContent).toBe('No matching issues')
+  })
+
+  it('refuses the relationship picker when the selection spans owners', async () => {
+    const OTHER = item(4, 'Issue', 'another-org/other-repo', 'R_3')
+    project.items = [ISSUE_1, OTHER]
+    select(ISSUE_1, OTHER)
+    await openField('Blocked by')
+    expect(host.querySelector('.rgp-target-search')).toBeNull()
+    expect(host.textContent).toContain('This selection spans 2 owners')
+    expect(request).not.toHaveBeenCalled()
   })
 
   it('never offers an issue in the selection as its own parent, blocker or blocked item, and skips one ticked after its chip was staged', async () => {
     // Staged first: the target is unselected when each chip is staged, then ticked before Apply.
     searchReturns({ ...NINE, id: ISSUE_2.contentId })
     select(ISSUE_1)
-    for (const field of ['Parent', 'Blocked by', 'Blocking']) await pick(field, 'Blocker nine', 'Blocker')
+    for (const field of ['Parent', 'Blocked by', 'Blocking'])
+      await pick(field, 'Blocker nine', 'Blocker')
     select(ISSUE_1, ISSUE_2)
     await settle()
     expect(host.textContent).not.toContain('will be skipped')
@@ -669,7 +791,8 @@ describe('rename', () => {
     await act(async () => palette.set({ kind: 'rename' }))
   }
   const inputs = () => [...host.querySelectorAll<HTMLInputElement>('.rgp-rename-body input')]
-  const tab = (name: string) => click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name)!)
+  const tab = (name: string) =>
+    click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name)!)
   const preview = () => [...host.querySelectorAll('.rgp-rename-new')].map((n) => n.textContent)
 
   it('queues one title write per changed row, by content type, as one run named Rename', async () => {
@@ -681,8 +804,16 @@ describe('rename', () => {
     await click(buttons('Rename')[0])
     expect(enqueue.mock.calls[0]).toEqual([
       [
-        { query: UPDATE_ISSUE_TITLE, variables: { id: 'C_R_1_1', title: 'Sample task 1' }, label: 'Example task 1' },
-        { query: UPDATE_PR_TITLE, variables: { id: 'C_R_1_3', title: 'Sample task 3' }, label: 'Example task 3' },
+        {
+          query: UPDATE_ISSUE_TITLE,
+          variables: { id: 'C_R_1_1', title: 'Sample task 1' },
+          label: 'Example task 1',
+        },
+        {
+          query: UPDATE_PR_TITLE,
+          variables: { id: 'C_R_1_3', title: 'Sample task 3' },
+          label: 'Example task 3',
+        },
       ],
       { title: 'Rename', verb: 'Renaming' },
     ])
@@ -749,7 +880,11 @@ describe('reorder', () => {
     expect(optionText()).toEqual(['Example task 3'])
     await click(optionOf('Example task 3'))
     expect(written()).toEqual([
-      { query: UPDATE_ITEM_POSITION, variables: { project: 'PVT_1', item: 'PVTI_R_1_1', after: 'PVTI_R_1_2' }, label: 'Example task 1' },
+      {
+        query: UPDATE_ITEM_POSITION,
+        variables: { project: 'PVT_1', item: 'PVTI_R_1_1', after: 'PVTI_R_1_2' },
+        label: 'Example task 1',
+      },
     ])
   })
 })
@@ -766,12 +901,15 @@ describe('two repositories that share an issue number', () => {
         createElement(QueryClientProvider, { client: queryClient }, createElement(SelectionBar)),
       ),
     )
-    const sent = () => enqueue.mock.calls.at(-1)![0] as { query: string; variables: Record<string, unknown> }[]
+    const sent = () =>
+      enqueue.mock.calls.at(-1)![0] as { query: string; variables: Record<string, unknown> }[]
 
     // The field palette.
     await pick('Status', 'Todo')
     await apply()
-    expect(sent().map((w) => [w.query, w.variables.item])).toEqual([[UPDATE_ITEM_FIELD, mine.itemId]])
+    expect(sent().map((w) => [w.query, w.variables.item])).toEqual([
+      [UPDATE_ITEM_FIELD, mine.itemId],
+    ])
 
     // Mark.
     select(mine)
@@ -785,7 +923,9 @@ describe('two repositories that share an issue number', () => {
     await click(host.querySelector<HTMLElement>('[role="tab"]:nth-child(2)')!)
     await setValue(host.querySelector<HTMLInputElement>('.rgp-rename-body input')!, 'Example: ')
     await click(buttons('Rename')[0])
-    expect(sent().map((w) => [w.query, w.variables.id])).toEqual([[UPDATE_ISSUE_TITLE, mine.contentId]])
+    expect(sent().map((w) => [w.query, w.variables.id])).toEqual([
+      [UPDATE_ISSUE_TITLE, mine.contentId],
+    ])
 
     // The hovercard: the row links to repo-b, so it reads repo-b's item.
     vi.useFakeTimers()
@@ -801,7 +941,9 @@ describe('two repositories that share an issue number', () => {
       const hoverRoot = createRoot(hoverHost)
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       await act(async () => {
-        hoverRoot.render(createElement(QueryClientProvider, { client }, createElement(RowHovercard)))
+        hoverRoot.render(
+          createElement(QueryClientProvider, { client }, createElement(RowHovercard)),
+        )
         await vi.advanceTimersByTimeAsync(0)
       })
       await act(async () => {
