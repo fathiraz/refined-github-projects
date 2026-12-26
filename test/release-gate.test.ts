@@ -418,7 +418,16 @@ describe('release gate', () => {
       .map(String)
       .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
       .map((f) => ({ file: `src/${f}`, code: text(`src/${f}`) }))
-    expect(source.length).toBeGreaterThan(0)
+    // A partial scan would let the checks below inspect almost nothing: the files they are about
+    // must be in it.
+    expect(source.map((s) => s.file)).toEqual(
+      expect.arrayContaining([
+        'src/lib/gql.ts',
+        'src/lib/storage.ts',
+        'src/entries/background.ts',
+        'src/entries/content/index.tsx',
+      ]),
+    )
 
     // `sync:` would copy the token to the browser account, `managed:` and `session:` are not "local".
     for (const { file, code } of source) {
