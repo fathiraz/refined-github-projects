@@ -107,6 +107,8 @@ test('the content script runs on user and organisation project pages and nowhere
   expect(runsOn('https://github.com/users/example-user/projects/1')).toBe(true)
   expect(runsOn('https://github.com/orgs/example-org/projects/3/views/2')).toBe(true)
   expect(runsOn('https://github.com/orgs/example-org/projects')).toBe(false)
+  expect(runsOn('https://github.com/users/example-user/projects')).toBe(false)
+  expect(runsOn('https://github.com/example-org/example-repo/projects/1')).toBe(false)
   expect(runsOn('https://github.com/example-org/example-repo/issues/1')).toBe(false)
   expect(runsOn('https://example.com/orgs/example-org/projects/3')).toBe(false)
 })

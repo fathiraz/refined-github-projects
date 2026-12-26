@@ -82,7 +82,7 @@ test('Rename keeps the selection once it is queued', async () => {
 
   expect(enqueue).toHaveBeenCalledTimes(1)
   expect(props.close).toHaveBeenCalledTimes(1)
-  expect(selection.snapshot().size).toBe(2)
+  expect(selection.snapshot()).toEqual(new Set(picked))
 })
 
 test('Reorder keeps the selection once it is queued', async () => {
@@ -92,5 +92,5 @@ test('Reorder keeps the selection once it is queued', async () => {
 
   expect(enqueue).toHaveBeenCalledTimes(1)
   expect(props.close).toHaveBeenCalledTimes(1)
-  expect(selection.snapshot().size).toBe(2)
+  expect(selection.snapshot()).toEqual(new Set(picked))
 })
