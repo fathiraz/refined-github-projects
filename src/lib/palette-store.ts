@@ -23,6 +23,12 @@ export const palette = {
   },
 }
 
+/** Esc's one move for an open palette, wherever focus is: a step goes back to the field list,
+ *  the list closes. */
+export function backFrom(step: Step): Step | null {
+  return step.kind === 'root' ? null : { kind: 'root' }
+}
+
 export function usePaletteStep(): Step | null {
   return useSyncExternalStore(palette.subscribe, palette.snapshot, palette.snapshot)
 }

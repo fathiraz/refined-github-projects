@@ -233,10 +233,12 @@ describe('docs', () => {
     expect(bar).toMatch(
       /^\s*if \(gate !== 'ok'\) return\s+const onKey = \(e: globalThis\.KeyboardEvent\) => \{\s+const typing = isTypingTarget\(e\.target\)\s+if \(typing && !\(e\.target as Element\)\.closest\('\.rgp-bar, \.rgp-portal-root'\)\) return[\s\S]*?e\.stopImmediatePropagation\(\)[\s\S]*?document\.addEventListener\('keydown', onKey, true\)/m,
     )
-    // Esc from any focus inside the palette goes back, then closes.
+    // Esc from any focus inside the palette goes back, then closes; from outside it, the page
+    // listener takes the same step through the same `backFrom`.
     expect(text('src/ui/palette.tsx')).toMatch(
-      /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented\) return\s+e\.preventDefault\(\)\s+props\.goTo\(back \? \{ kind: 'root' \} : null\)/,
+      /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| e\.nativeEvent\.isComposing\) return\s+e\.preventDefault\(\)\s+props\.goTo\(backFrom\(step\)\)/,
     )
+    expect(text('src/lib/keyboard.ts')).toContain('palette.set(backFrom(step))')
     // Esc steps back to the field list, then closes the palette, then clears the selection.
     expect(bar).toMatch(
       /if \(step && step\.kind !== 'root'\) goTo\(\{ kind: 'root' \}\)\s+else if \(step\) goTo\(null\)\s+else selection\.clear\(\)/,

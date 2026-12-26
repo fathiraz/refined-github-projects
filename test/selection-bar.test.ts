@@ -453,6 +453,16 @@ describe('arrow keys and Enter in steps that draw their own rows', () => {
     expect(enqueue.mock.calls[0][1]).toMatchObject({ title: 'Close as not planned' })
   })
 
+  it('never points the active descendant at a row the last step left behind', async () => {
+    await open({ kind: 'reorder' })
+    press('ArrowDown')
+    press('ArrowDown')
+    press('Enter') // Custom position, whose list holds no row: the only item is selected
+    expect(palette.snapshot()).toEqual({ kind: 'target', action: 'before' })
+    const id = input().getAttribute('aria-activedescendant')
+    if (id !== null) expect(document.getElementById(id)).not.toBeNull()
+  })
+
   it('Reorder: ArrowDown reaches Custom position and Enter drills into it', async () => {
     await open({ kind: 'reorder' })
     press('ArrowDown')
@@ -496,6 +506,21 @@ describe('Escape in a step', () => {
     press('Escape', button)
     expect(palette.snapshot()).toEqual({ kind: 'root' })
     expect(selection.snapshot().size).toBe(1)
+  })
+})
+
+describe('an IME composition in a step', () => {
+  it('Escape that cancels the composition does not leave the step', async () => {
+    await act(async () => palette.set({ kind: 'rename' }))
+    const field = host.querySelector<HTMLInputElement>(
+      '.rgp-palette input:not([type]), .rgp-palette input[type="text"]',
+    )!
+    act(() => {
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'rename' })
   })
 })
 
@@ -544,6 +569,23 @@ describe('switching to another project without a reload', () => {
 
     setUrl('https://github.com/users/example/projects/2/views/1')
     await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('cmd-K with nothing selected', () => {
+  it('opens the palette with focus in the bar input, so typing and Escape work', async () => {
+    await act(async () => selection.clear())
+    expect(host.querySelector('.rgp-bar')).toBeNull()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(document.activeElement).toBe(input())
+    press('Escape', document.activeElement!)
     expect(palette.snapshot()).toBeNull()
   })
 })

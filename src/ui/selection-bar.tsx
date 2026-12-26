@@ -1,5 +1,13 @@
 import { Button, Flash } from '@primer/react'
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { chordFor } from '@/lib/chords'
 import {
   type Chip,
@@ -45,6 +53,11 @@ type Row =
   | { key: string; kind: 'action'; action: (typeof ACTIONS)[number] }
   | { key: string; kind: 'option'; field: ProjectField; option: { id: string; name: string } }
 
+// Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
+// palette, so the arrow keys, the active descendant and Enter track what is on screen.
+const OWN_ROWS: readonly Step['kind'][] = ['mark', 'reorder', 'target']
+const OWN_ROW_SELECTOR = '.rgp-palette [role="option"]'
+
 export function SelectionBar() {
   const selected = useSelection()
   const [chips, setChips] = useState<Chip[]>([])
@@ -57,8 +70,20 @@ export function SelectionBar() {
   // What the "nothing to change" warning was raised for: it shows only while both still hold.
   const [nothing, setNothing] = useState<{ chips: Chip[]; selected: ReadonlySet<string> } | null>(null)
   const [recent, setRecent] = useState<readonly string[]>([])
-  const inputRef = useRef<HTMLInputElement>(null)
-  const focusInput = () => inputRef.current?.focus()
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  // At zero selection the input only mounts once a step opens it (⌘K): focus waits for it.
+  const focusPending = useRef(false)
+  const focusInput = () => {
+    if (inputRef.current) inputRef.current.focus()
+    else focusPending.current = true
+  }
+  const setInput = useCallback((el: HTMLInputElement | null) => {
+    inputRef.current = el
+    if (el && focusPending.current) {
+      focusPending.current = false
+      el.focus()
+    }
+  }, [])
   const { projectId, fields, fieldsTruncated, items: allItems } = useProjectFields()
   const gate = useTokenGate()
 
@@ -143,6 +168,7 @@ export function SelectionBar() {
   // field, whose own `<TextInput autoFocus>` should keep it. Called at every
   // transition instead of a `useEffect` reacting to `step` changing.
   function goTo(next: Step | null) {
+    focusPending.current = false
     setQuery('')
     setActive(0)
     setBusy(false)
@@ -155,6 +181,17 @@ export function SelectionBar() {
     if (next && next.kind !== 'duplicate' && !(next.kind === 'field' && isTyped(next.field)))
       focusInput()
   }
+
+  // The active descendant of a step that draws its own rows is read off the DOM after commit,
+  // so it never names a row of the step just left. React skips the update when it is unchanged.
+  const [ownActiveId, setOwnActiveId] = useState<string | undefined>()
+  useLayoutEffect(() => {
+    setOwnActiveId(
+      step && OWN_ROWS.includes(step.kind)
+        ? document.querySelectorAll<HTMLElement>(OWN_ROW_SELECTOR)[active]?.id
+        : undefined,
+    )
+  })
 
   if (gate !== 'ok') return <TokenNudge gate={gate} />
 
@@ -197,14 +234,12 @@ export function SelectionBar() {
   }
 
   const rows = step ? rowsFor(step) : []
-  // Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
-  // palette, so the arrow keys, the active descendant and Enter track what is on screen.
   const ownRows = () =>
-    step && ['mark', 'reorder', 'target'].includes(step.kind)
-      ? [...document.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+    step && OWN_ROWS.includes(step.kind)
+      ? [...document.querySelectorAll<HTMLElement>(OWN_ROW_SELECTOR)]
       : []
   const rowCount = () => rows.length || ownRows().length
-  const activeId = step && rows[active] ? optionDomId(rows[active].key) : ownRows()[active]?.id
+  const activeId = step && rows[active] ? optionDomId(rows[active].key) : ownActiveId
 
   function addChip(chip: Chip) {
     setChips((prev) => [...prev, chip])
@@ -328,7 +363,7 @@ export function SelectionBar() {
         <div className="rgp-bar-field">
           <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
           <input
-            ref={inputRef}
+            ref={setInput}
             type="text"
             className="rgp-bar-input"
             value={query}

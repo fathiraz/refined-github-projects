@@ -28,6 +28,7 @@ import {
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { backFrom } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { AssignBody } from '@/ui/assign-step'
 import { DeleteBody } from '@/ui/delete-step'
@@ -426,9 +427,9 @@ export function Palette(props: PaletteProps) {
       // Esc from any focus inside a step goes back to the field list, and from there closes. A
       // step with views of its own (Sprint) handles Esc first and prevents this.
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented) return
+        if (e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing) return
         e.preventDefault()
-        props.goTo(back ? { kind: 'root' } : null)
+        props.goTo(backFrom(step))
       }}
     >
       <div className="rgp-palette-head">

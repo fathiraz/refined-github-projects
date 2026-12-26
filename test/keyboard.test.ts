@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { installShortcuts, isTypingTarget } from '@/lib/keyboard'
+import { palette } from '@/lib/palette-store'
 
 test('typing targets are left alone', () => {
   document.body.innerHTML = `<input id="i"><textarea id="t"></textarea>
@@ -32,16 +33,69 @@ test('Escape is left to an open dialog, not spent clearing the selection', () =>
   stop()
 })
 
-test('an Escape the palette already spent going back or closing does not also clear the selection', () => {
+const esc = (target: Element = document.body) => {
+  const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  target.dispatchEvent(e)
+  return e
+}
+
+test("an Escape aimed inside our palette is the palette's: it never also clears the selection", () => {
+  // The palette's own handler closed it on this key: the target is already detached.
+  document.body.innerHTML = '<div class="rgp-palette" role="dialog"><button id="b"></button></div>'
+  const button = document.getElementById('b')!
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  button.addEventListener('keydown', () => document.querySelector('.rgp-palette')!.remove())
+  esc(button)
+  expect(h.clear).not.toHaveBeenCalled()
+  stop()
+})
+
+test('a GitHub widget that prevents Escape does not stop the selection from clearing', () => {
   document.body.innerHTML = '<button id="b"></button>'
   const h = { selectAll: vi.fn(), clear: vi.fn() }
   const stop = installShortcuts(h)
-  // The palette closed itself on this key before it bubbled here, so no dialog is left to see.
-  const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-  e.preventDefault()
-  document.getElementById('b')!.dispatchEvent(e)
-  expect(h.clear).not.toHaveBeenCalled()
+  const button = document.getElementById('b')!
+  button.addEventListener('keydown', (e) => e.preventDefault())
+  esc(button)
+  expect(h.clear).toHaveBeenCalledTimes(1)
   stop()
+})
+
+test('with our palette open and focus outside it, Escape steps back, then closes, then clears, one press at a time', () => {
+  document.body.innerHTML = '<div class="rgp-palette" role="dialog"></div>'
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  palette.set({ kind: 'mark' })
+  try {
+    expect(esc().defaultPrevented).toBe(true)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    esc()
+    expect(palette.snapshot()).toBeNull()
+    expect(h.clear).not.toHaveBeenCalled()
+    document.body.innerHTML = ''
+    esc()
+    expect(h.clear).toHaveBeenCalledTimes(1)
+  } finally {
+    palette.set(null)
+    stop()
+  }
+})
+
+test('a foreign dialog keeps Escape even while our palette is open', () => {
+  document.body.innerHTML =
+    '<div class="rgp-palette" role="dialog"></div><div role="dialog" id="gh"><button id="b"></button></div>'
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  palette.set({ kind: 'root' })
+  try {
+    esc(document.getElementById('b')!)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(h.clear).not.toHaveBeenCalled()
+  } finally {
+    palette.set(null)
+    stop()
+  }
 })
 
 test('cmd+shift+A is random assign’s chord, not select-all', () => {
