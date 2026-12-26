@@ -11,11 +11,13 @@ vi.mock('@/lib/query-client', () => ({
   queryClient: { invalidateQueries: vi.fn() },
 }))
 
+import { applyFieldsToNewIssue, snapshotRows } from '@/lib/create-issue-dom'
+import { GithubError } from '@/lib/errors'
 import type { ProjectItem } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
-import { executeGithubMutation } from '@/lib/query-client'
+import { executeGithubMutation, request, retryDelayMs } from '@/lib/query-client'
 import { TRANSFER_RUN, planTransfer } from '@/lib/transfer-plan'
-import { cancelQueue, enqueueWrites } from '@/lib/write-queue'
+import { type WriteTask, cancelQueue, enqueueWrites, resetRateLimitHold } from '@/lib/write-queue'
 import { QueueToast } from '@/ui/queue-toast'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -33,13 +35,14 @@ const item = (n: number): ProjectItem => ({
 let host: HTMLElement
 let root: Root
 let release: () => void
+let hold: Promise<void>
 
 beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
   // A write that never answers keeps the run live, which is the state the card is read in.
-  const hold = new Promise<void>((resolve) => (release = resolve))
+  hold = new Promise<void>((resolve) => (release = resolve))
   vi.mocked(executeGithubMutation).mockImplementation(() => hold as never)
 })
 
@@ -50,6 +53,9 @@ afterEach(() => {
     root.unmount()
   })
   host.remove()
+  vi.useRealTimers()
+  resetRateLimitHold()
+  document.querySelectorAll('[role="row"]').forEach((r) => r.remove())
 })
 
 describe('the queue card for a transfer run', () => {
@@ -72,5 +78,169 @@ describe('the queue card for a transfer run', () => {
       /^Transferring item 1 of 3…/,
     )
     expect(host.querySelector('.rgp-queue-x')?.getAttribute('aria-label')).toBe('Cancel')
+  })
+})
+
+const task = (n: number): WriteTask => ({
+  query: 'mutation Example { example }',
+  variables: {},
+  label: `Example task ${n}`,
+})
+const CLOSE = { title: 'Close', verb: 'Closing' }
+const card = () => host.querySelector('.rgp-queue')!
+const text = (selector: string) => host.querySelector(selector)?.textContent
+const click = (el: Element | undefined) => act(async () => (el as HTMLElement).click())
+const button = (label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
+/** Lets the pacer's 500 ms gap, and any timer the card runs, go by. */
+const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+/** Starts a run whose first write lands and whose later ones stay on the wire. */
+async function runWithFirstDone(count: number) {
+  vi.useFakeTimers()
+  let call = 0
+  vi.mocked(executeGithubMutation).mockImplementation(((): unknown =>
+    ++call === 1 ? Promise.resolve() : hold) as never)
+  await act(async () => root.render(createElement(QueueToast)))
+  await act(async () => {
+    enqueueWrites(Array.from({ length: count }, (_, i) => task(i + 1)), CLOSE)
+  })
+  await wait(600)
+}
+
+describe('the queue card while a run is live', () => {
+  it('is announced politely, as a status region', async () => {
+    await runWithFirstDone(2)
+    expect(card().getAttribute('role')).toBe('status')
+    expect(card().getAttribute('aria-live')).toBe('polite')
+  })
+
+  it('shows the settled count and a percentage bar beside it', async () => {
+    await runWithFirstDone(2)
+    expect(text('.rgp-queue-count')).toBe('1/2')
+    expect(text('.rgp-queue-pct')).toBe('50%')
+    expect(host.querySelector<HTMLElement>('.rgp-rail i')?.style.width).toBe('50%')
+  })
+
+  it('narrates the item it is on, by name: "Closing item 2 of 3"', async () => {
+    await runWithFirstDone(3)
+    expect(text('.rgp-queue-status')).toBe('Closing item 2 of 3… (Example task 2)')
+  })
+
+  it('counts down a rate-limit wait, second by second', async () => {
+    vi.useFakeTimers()
+    vi.mocked(retryDelayMs).mockReturnValue(30_000)
+    vi.mocked(executeGithubMutation).mockImplementation(((options: {
+      retryDelay: (failureCount: number, error: Error) => number
+    }) => {
+      options.retryDelay(
+        0,
+        new GithubError({ _tag: 'GithubRateLimitError', message: 'slow down', status: 403 }),
+      )
+      return hold
+    }) as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await wait(0)
+
+    expect(card().className).toContain('rgp-queue-paused')
+    expect(text('.rgp-queue-callout')).toBe('Rate limited — retrying in 30s')
+    await wait(1000)
+    expect(text('.rgp-queue-callout')).toBe('Rate limited — retrying in 29s')
+  })
+})
+
+describe('the queue card once a run has settled', () => {
+  it('tells the user to reload to see the changes, and offers a Reload button', async () => {
+    vi.mocked(executeGithubMutation).mockResolvedValue(undefined as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(card().className).toContain('rgp-queue-done')
+    expect(text('.rgp-queue-status')).toContain('All tasks complete — reload to see your changes.')
+    expect(button('Reload')).toBeDefined()
+  })
+
+  it('copies just the titles of the failed items, one per line', async () => {
+    vi.useFakeTimers()
+    const writeText = vi.fn()
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    vi.mocked(executeGithubMutation).mockRejectedValue(new Error('boom'))
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1), task(2)], CLOSE)
+    })
+    await wait(600)
+
+    expect(card().className).toContain('rgp-queue-partial')
+    await click(button('2 failed'))
+    await click(button('Copy Failed Items'))
+    expect(writeText).toHaveBeenCalledWith('Example task 1\nExample task 2')
+  })
+})
+
+describe('the queue card when staged fields cannot be applied to a new issue', () => {
+  const CHIP = { fieldId: 'F_estimate', fieldName: 'Estimate', dataType: 'NUMBER', optionId: null, display: '4' }
+  const newRow = () =>
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div role="row"><div role="gridcell"><a href="/example-org/example-repo/issues/7">i7</a></div></div>',
+    )
+  const inProject = (nodes: unknown[]) => ({ repository: { issue: { projectItems: { nodes } } } })
+  const failures = () =>
+    [...host.querySelectorAll('.rgp-queue-failures li span')].map((s) => s.textContent)
+  /** Starts the apply with the card on screen, then lets its row poll (at most 10 s) run out. */
+  async function applyNewIssue(before: () => void | Promise<void> = () => {}) {
+    vi.useFakeTimers()
+    snapshotRows()
+    await act(async () => root.render(createElement(QueueToast)))
+    await before()
+    await act(async () => {
+      void applyFieldsToNewIssue([CHIP], 'PVT_1')
+    })
+    await wait(10_500)
+  }
+
+  it('says so when the new issue never shows up in the view', async () => {
+    await applyNewIssue()
+    await click(button('failed'))
+    expect(failures()).toEqual([
+      'New issue',
+      "The new issue didn't appear in this view — fields not applied.",
+    ])
+  })
+
+  it('says so when the new issue is not in this project', async () => {
+    vi.mocked(request).mockResolvedValue(inProject([]))
+    await applyNewIssue(newRow)
+    await click(button('failed'))
+    expect(failures()).toEqual(['#7', "#7 created, but it isn't in this project — fields not applied."])
+  })
+
+  it('says so when the issue cannot be looked up', async () => {
+    vi.mocked(request).mockRejectedValue(new Error('Something went wrong'))
+    await applyNewIssue(newRow)
+    await click(button('failed'))
+    expect(failures()).toEqual(['#7', 'Something went wrong'])
+  })
+
+  it('says so when another run is still going and the fields cannot be queued, once it settles', async () => {
+    vi.mocked(request).mockResolvedValue(inProject([{ id: 'PVTI_7', project: { id: 'PVT_1' } }]))
+    vi.mocked(executeGithubMutation).mockImplementation((() => hold) as never)
+    await applyNewIssue(() => {
+      enqueueWrites([task(9)], CLOSE)
+      newRow()
+    })
+    release()
+    await wait(600)
+
+    await click(button('failed'))
+    expect(failures()).toEqual(['#7', 'Another run is still in progress — fields not applied.'])
   })
 })
