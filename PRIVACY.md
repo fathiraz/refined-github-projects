@@ -14,7 +14,9 @@ Nothing. The extension collects **zero** user data.
 
 ## API Calls
 
-All requests go directly from your browser to `https://api.github.com/graphql`. No intermediate server is used.
+Every API call goes directly from your browser to `https://api.github.com/graphql`. No intermediate server is used.
+
+The only other thing the extension makes your browser load is avatar pictures, from GitHub's own image host (`avatars.githubusercontent.com`), the same pictures GitHub's pages show. Those requests carry no token.
 
 ## Analytics & Telemetry
 
