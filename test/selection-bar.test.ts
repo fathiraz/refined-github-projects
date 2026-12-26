@@ -1,5 +1,6 @@
 import { act, createElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -49,6 +50,7 @@ const project = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 
+import { installShortcuts } from '@/lib/keyboard'
 import { palette } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
@@ -523,6 +525,50 @@ describe('Escape in a step', () => {
     expect(palette.snapshot()).toEqual({ kind: 'root' })
     expect(selection.snapshot().size).toBe(1)
   })
+})
+
+describe('Escape with real-browser listener order', () => {
+  // A real keypress runs microtasks between listeners, so React re-renders after the palette's
+  // own handler and before the document's: the focused button is gone by the time keyboard.ts
+  // reads the event. Dispatching outside act and flushing from a body listener reproduces that.
+  let uninstall: () => void
+  const flush = () => flushSync(() => {})
+  beforeEach(() => {
+    uninstall = installShortcuts({ selectAll: () => {}, clear: () => selection.clear() })
+    document.body.addEventListener('keydown', flush)
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+  })
+  afterEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    document.body.removeEventListener('keydown', flush)
+    uninstall()
+  })
+  // The microtasks after the press, as the browser runs them once the event is done.
+  const escFrom = (target: Element) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    flush()
+  }
+
+  // Export, still reading, has no button of its own: its header's Back button stands in.
+  it.each([
+    ['mark', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['reorder', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['export', '.rgp-palette-back'],
+  ] as const)(
+    'one press from a button in %s goes back to the field list, then closes, then clears',
+    (kind, selector) => {
+      flushSync(() => palette.set({ kind } as never))
+      const button = host.querySelector<HTMLButtonElement>(selector)!
+      button.focus()
+      escFrom(button)
+      expect(palette.snapshot()).toEqual({ kind: 'root' })
+      escFrom(document.activeElement ?? document.body)
+      expect(palette.snapshot()).toBeNull()
+      expect(selection.snapshot().size).toBe(1)
+      escFrom(document.activeElement ?? document.body)
+      expect(selection.snapshot().size).toBe(0)
+    },
+  )
 })
 
 describe('an IME composition in a step', () => {

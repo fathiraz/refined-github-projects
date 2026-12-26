@@ -236,7 +236,7 @@ describe('docs', () => {
     // Esc from any focus inside the palette goes back, then closes; from outside it, the page
     // listener takes the same step through the same `backFrom`.
     expect(text('src/ui/palette.tsx')).toMatch(
-      /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| e\.nativeEvent\.isComposing\) return\s+e\.preventDefault\(\)\s+props\.goTo\(backFrom\(step\)\)/,
+      /if \(e\.key !== 'Escape' \|\| e\.defaultPrevented \|\| e\.nativeEvent\.isComposing\) return\s+e\.preventDefault\(\)\s+e\.stopPropagation\(\)\s+props\.goTo\(backFrom\(step\)\)/,
     )
     expect(text('src/lib/keyboard.ts')).toContain('palette.set(backFrom(step))')
     // Esc steps back to the field list, then closes the palette, then clears the selection.

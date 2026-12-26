@@ -424,11 +424,12 @@ export function Palette(props: PaletteProps) {
       className={`rgp-palette rgp-palette-${step.kind}`}
       role="dialog"
       aria-label={heading}
-      // Esc from any focus inside a step goes back to the field list, and from there closes. A
-      // step with views of its own (Sprint) handles Esc first and prevents this.
+      // Esc inside a step goes back to the field list, then closes (Sprint's views take it first).
+      // Stopped: past the re-render its target is detached, and keyboard.ts would act on it again.
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing) return
         e.preventDefault()
+        e.stopPropagation()
         props.goTo(backFrom(step))
       }}
     >
