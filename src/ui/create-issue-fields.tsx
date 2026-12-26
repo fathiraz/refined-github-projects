@@ -1,5 +1,12 @@
 import { ChevronDownIcon, ChevronRightIcon } from '@primer/octicons-react'
-import { type Dispatch, type MutableRefObject, type SetStateAction, useEffect, useRef, useState } from 'react'
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { type Chip, filterFields } from '@/lib/command-bar'
 import {
