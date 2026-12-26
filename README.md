@@ -36,7 +36,7 @@ Every write runs through one queue card with live progress:
 
 ## Features
 
-- **Select** a row, a whole group, or every loaded row. Draft items and items you cannot read are never selectable.
+- **Select** a row, a whole group, or every loaded issue row. Pull requests, drafts and items you cannot read get no checkbox. Once every loaded issue row is ticked, the bar offers **Select all N in this project**, which also takes in pull requests.
 - **Edit fields** on every selected item: any text, number, date, single-select or iteration field, plus title, description, a comment, assignees, labels, issue type, parent, blocked by and blocking.
 - **Mark** the selection: close (completed or not planned), reopen, lock (with a reason), unlock, pin, unpin.
 - **Rename titles** with find and replace (literal or regex), prefix, suffix or a template (`{n}`, `{title}`, `{number}`, `{date}`), with a preview of each new title.
@@ -53,23 +53,23 @@ Every write runs through one queue card with live progress:
 
 ## Keyboard shortcuts
 
-`⌘` is `Ctrl` on Windows and Linux. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, and do nothing while you type in a field or hold `⇧` or `Alt`.
+`⌘` is `Ctrl` on Windows and Linux. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
 
 | Keys | Does |
 |------|------|
 | `⌘K` | Open the palette. Needs no selection. |
-| `⌘A` | Select every loaded row. |
+| `⌘A` | Select every loaded issue row. |
 | `Esc` | Close the palette, then clear the selection. |
-| `⌘⇧E`, `⌘⇧B`, `E` | Field list |
-| `⌘⇧R`, `R` | Rename titles |
-| `⌘⇧J`, `O` | Reorder items |
-| `⌘⇧A`, `A` | Random assign |
-| `⌘⇧X`, `⌘⇧O`, `⌘⇧F`, `C`, `P`, `M` | Mark: close, reopen, pin |
-| `⌘⇧L`, `L` | Lock conversations |
-| `⌘⇧M`, `T` | Transfer issues |
-| `⌘⇧D`, `D` | Deep duplicate, with exactly one item selected |
-| `⌘⇧V` | Export CSV |
-| `⌘⇧⌫`, `Delete`, `D` | Delete (`D` deletes only with two or more items selected) |
+| `⌘⇧E`, `⌘⇧B`, `E` | Open the field list |
+| `⌘⇧R`, `R` | Open Rename titles |
+| `⌘⇧J`, `O` | Open Reorder items |
+| `⌘⇧A`, `A` | Open Random assign |
+| `⌘⇧X`, `⌘⇧O`, `⌘⇧F`, `C`, `P`, `M` | Open Mark (close, reopen, pin, lock) |
+| `⌘⇧L`, `L` | Open the Lock step |
+| `⌘⇧M`, `T` | Open Transfer issues |
+| `⌘⇧D`, `D` | Open Deep duplicate, with exactly one item selected |
+| `⌘⇧V` | Open Export CSV |
+| `⌘⇧⌫`, `Delete`, `D` | Open the Delete confirm step (`D` does this only with two or more items selected) |
 
 ## Where it fits
 
@@ -137,7 +137,7 @@ into the extension under "Validate and save". Never ask them to share the token 
 page (content script)  --message-->  background worker  --fetch + token-->  api.github.com
 ```
 
-- **The background owns the token and every request.** The content script never calls GitHub. It sends a message, and the background worker's `fetch` to `api.github.com/graphql` is the only network call. The token never reaches the page.
+- **The background owns the token and every request.** The content script never calls GitHub. It sends a message, and the background worker's `fetch` to `api.github.com/graphql` is the only call to GitHub. The token never reaches the page.
 - **Light DOM.** The bar, palette and hover card are React roots in GitHub's own page, styled with Primer. A `MutationObserver` re-mounts them when GitHub re-renders the table.
 - **One write at a time, 500 ms apart.** Every write goes through one queue (`enqueueWrites`). A rate limit pauses it for GitHub's `Retry-After`, and a request that hangs for 30 seconds fails that item instead of freezing the queue. After Cancel, nothing more is sent.
 - **No telemetry.** No analytics, no crash reports, no server of ours.

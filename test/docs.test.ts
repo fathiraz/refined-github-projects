@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { chordFor, type KeyboardEventLike } from '@/lib/chords'
+import type { Step } from '@/lib/command-bar'
 import { PAT_URL, REQUIRED_SCOPES } from '@/lib/scopes'
 
 /**
@@ -45,6 +47,14 @@ const V1_ONLY: readonly [RegExp, string][] = [
   [/safari|\barc\b|\bzen\b/i, 'only Chrome, Edge and Firefox are tested'],
   [/\btour\b|\bdebug\b|\bdrag|milestone|markdown preview|\bundo\b|dry[- ]run/i, 'cut features'],
   [/wizard/i, 'v2 edits in the palette, not a wizard'],
+  [
+    /every loaded row/i,
+    'pull requests and drafts get no checkbox, so select-all covers issue rows',
+  ],
+  [
+    /never leaves your machine/i,
+    'the token is stored on the device and sent only to api.github.com',
+  ],
 ]
 
 /** Local files a document points at through src, href or a Markdown link that do not exist. */
@@ -128,14 +138,114 @@ describe('docs', () => {
       README.indexOf('## Architecture'),
       README.indexOf('## Development'),
     )
-    expect(architecture).toMatch(/background/i)
-    expect(architecture).toMatch(/token/i)
-    expect(architecture).toMatch(/light DOM/i)
-    expect(architecture).toMatch(/one write at a time/i)
-    expect(architecture).toContain('500 ms')
-    expect(architecture).toContain('Retry-After')
-    expect(architecture).toMatch(/no telemetry/i)
+    // One distinctive phrase per bullet, so deleting a bullet (or its claim) fails the test.
+    for (const phrase of [
+      'The background owns the token and every request.',
+      'The content script never calls GitHub.',
+      'is the only call to GitHub',
+      '**Light DOM.**',
+      'One write at a time, 500 ms apart.',
+      '`enqueueWrites`',
+      "pauses it for GitHub's `Retry-After`",
+      'a request that hangs for 30 seconds fails that item instead of freezing the queue',
+      'After Cancel, nothing more is sent.',
+      '**No telemetry.**',
+      'no server of ours',
+    ]) {
+      expect(architecture, phrase).toContain(phrase)
+    }
     expect(architecture).toContain('api.github.com')
+
+    // Select and select-all claim issue rows only, and name the bar's real escape hatch.
+    expect(README).toContain('every loaded issue row')
+    expect(README).toContain('Select all N in this project')
+    expect(text('src/ui/selection-bar.tsx')).toContain('in this project')
+  })
+
+  it('the README shortcut table matches what chordFor does', () => {
+    const section = README.slice(
+      README.indexOf('## Keyboard shortcuts'),
+      README.indexOf('## Where it fits'),
+    )
+    expect(section).toContain('`⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field')
+    expect(section).toContain('`⌘A` is not taken there')
+    expect(section).toContain('while the token nudge is showing')
+    // The chord listener is off until a token is usable.
+    expect(text('src/ui/selection-bar.tsx')).toContain("if (gate !== 'ok') return")
+
+    const actions: [RegExp, Step['kind'] | null][] = [
+      [/^(?:Select|Close)/, null],
+      [/palette|field list/i, 'root'],
+      [/Mark/, 'mark'],
+      [/Lock/, 'lock'],
+      [/Rename/, 'rename'],
+      [/Reorder/, 'reorder'],
+      [/Random assign/, 'assign'],
+      [/Transfer/, 'transfer'],
+      [/Deep duplicate/, 'duplicate'],
+      [/Export/, 'export'],
+      [/Delete/, 'delete'],
+    ]
+    const ev = (token: string): KeyboardEventLike => {
+      const raw = token.replace(/[⌘⇧]/g, '')
+      const key = raw === '⌫' ? 'Backspace' : raw.length === 1 ? raw.toLowerCase() : raw
+      return {
+        key,
+        metaKey: token.includes('⌘'),
+        ctrlKey: false,
+        shiftKey: token.includes('⇧'),
+        altKey: false,
+        inInput: false,
+      }
+    }
+    const kindOf = (e: KeyboardEventLike, count: number) => chordFor(e, count)?.kind ?? null
+
+    const rows = section
+      .split('\n')
+      .filter((line) => line.startsWith('| `'))
+      .map((line) =>
+        line
+          .split('|')
+          .slice(1, -1)
+          .map((cell) => cell.trim()),
+      )
+    expect(rows.length).toBeGreaterThanOrEqual(12)
+
+    for (const [keys, action] of rows) {
+      const match = actions.find(([re]) => re.test(action))
+      expect(match, `no step for "${action}"`).toBeDefined()
+      const kind = match![1]
+      // A single item is what Deep duplicate takes; every other row is checked at three.
+      const count = kind === 'duplicate' ? 1 : 3
+      for (const [, token] of keys.matchAll(/`([^`]+)`/g)) {
+        const e = ev(token)
+        const at = `${token} (${action})`
+        expect(kindOf(e, count), at).toBe(kind)
+        if (kind === null) continue
+        if (e.metaKey) {
+          expect(kindOf({ ...e, metaKey: false, ctrlKey: true }, count), `Ctrl ${at}`).toBe(kind)
+        }
+        if (e.shiftKey) {
+          expect(kindOf(e, 0), `${at} with nothing selected`).toBeNull()
+          // Combos fire from the bar's own input, except two that are text-editing keys.
+          const typing = kindOf({ ...e, inInput: true }, count)
+          expect(typing, `${at} in a text field`).toBe(['⌘⇧⌫', '⌘⇧V'].includes(token) ? null : kind)
+        } else if (e.metaKey) {
+          expect(kindOf(e, 0), `${at} with nothing selected`).toBe(kind)
+        } else {
+          expect(kindOf(e, 0), `${at} with nothing selected`).toBeNull()
+          expect(kindOf({ ...e, shiftKey: true }, count), `${at} with Shift`).toBeNull()
+          expect(kindOf({ ...e, altKey: true }, count), `${at} with Alt`).toBeNull()
+          expect(kindOf({ ...e, inInput: true }, count), `${at} in a text field`).toBeNull()
+        }
+      }
+    }
+
+    // The one key that means two things depends on how many items are selected.
+    const d = ev('D')
+    expect(kindOf(d, 1)).toBe('duplicate')
+    expect(kindOf(d, 2)).toBe('delete')
+    expect(kindOf(ev('⌘⇧D'), 2)).toBeNull()
   })
 
   it('CONTRIBUTING gives the bun commands, the source layout, enqueueWrites pacing and the parity steps', () => {
