@@ -82,6 +82,24 @@ test('with our palette open and focus outside it, Escape steps back, then closes
   }
 })
 
+test('with the Deep duplicate dialog open, Escape from outside it moves nothing', () => {
+  // Primer portals the dialog into our portal root, so it is not a foreign dialog; clearing the
+  // selection would strand it with no item to show.
+  document.body.innerHTML = '<div class="rgp-portal-root"><div role="dialog"></div></div>'
+  const h = { selectAll: vi.fn(), clear: vi.fn() }
+  const stop = installShortcuts(h)
+  const step = { kind: 'duplicate' } as const
+  palette.set(step as never)
+  try {
+    esc()
+    expect(palette.snapshot()).toBe(step)
+    expect(h.clear).not.toHaveBeenCalled()
+  } finally {
+    palette.set(null)
+    stop()
+  }
+})
+
 test('a foreign dialog keeps Escape even while our palette is open', () => {
   document.body.innerHTML =
     '<div class="rgp-palette" role="dialog"></div><div role="dialog" id="gh"><button id="b"></button></div>'

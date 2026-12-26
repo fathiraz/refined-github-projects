@@ -436,6 +436,19 @@ describe('reportFailure', () => {
     }
   })
 
+  it('the test seam drops a held-back failure, so it cannot land in the next test', async () => {
+    const gate = deferred()
+    vi.mocked(request).mockImplementation(() => gate.promise as Promise<never>)
+    enqueueWrites([task('I1')], { title: 'Rename', verb: 'Renaming' })
+    await waitFor(() => vi.mocked(request).mock.calls.length === 1)
+    reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'fields not applied')
+
+    resetRateLimitHold() // what afterEach runs, before its own cancelQueue()
+    cancelQueue()
+    expect(queuePhase(currentState())).toBe('idle')
+    gate.resolve(undefined as never)
+  })
+
   it('joins a card of its own run, live or settled', () => {
     const run = { title: 'New issue', verb: 'Applying fields' }
     reportFailure(run, '#1', 'a')

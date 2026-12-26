@@ -26,14 +26,14 @@ export function installShortcuts(h: { selectAll(): void; clear(): void }): () =>
       // show (DuplicateDialog's `!item` branch never resolves).
       const dialogs = [...document.querySelectorAll('[role="dialog"]')]
       if (dialogs.some((d) => !d.closest(OURS))) return
-      // Our palette is open but focus is elsewhere (⌘K from the page): one press, one step.
+      // Palette open, focus elsewhere (⌘K): one step a press. Deep duplicate's dialog: no move.
       const step = palette.snapshot()
       if (step && step.kind !== 'duplicate') {
         e.preventDefault()
         palette.set(backFrom(step))
         return
       }
-      h.clear()
+      if (!step) h.clear()
     } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'a') {
       // ⌘⇧A is random assign's chord (chords.ts).
       e.preventDefault()
