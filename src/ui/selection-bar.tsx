@@ -17,7 +17,6 @@ import {
   diffLine,
   filterOptions,
   isTyped,
-  optionDomId,
   plural,
 } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
@@ -56,7 +55,8 @@ type Row =
 // Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
 // palette, so the arrow keys, the active descendant and Enter track what is on screen.
 const OWN_ROWS: readonly Step['kind'][] = ['mark', 'reorder', 'target']
-const OWN_ROW_SELECTOR = '.rgp-palette [role="option"]'
+const BAR_ROWS: readonly Step['kind'][] = ['root', 'field', ...OWN_ROWS]
+const ownRowEls = () => [...document.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
 
 export function SelectionBar() {
   const selected = useSelection()
@@ -182,15 +182,12 @@ export function SelectionBar() {
       focusInput()
   }
 
-  // The active descendant of a step that draws its own rows is read off the DOM after commit,
-  // so it never names a row of the step just left. React skips the update when it is unchanged.
-  const [ownActiveId, setOwnActiveId] = useState<string | undefined>()
+  // The active descendant names the highlighted option on screen, read after commit so it never
+  // names a row of the step just left. Only steps whose rows the bar's keys drive have one.
   useLayoutEffect(() => {
-    setOwnActiveId(
-      step && OWN_ROWS.includes(step.kind)
-        ? document.querySelectorAll<HTMLElement>(OWN_ROW_SELECTOR)[active]?.id
-        : undefined,
-    )
+    const id = step && BAR_ROWS.includes(step.kind) ? ownRowEls()[active]?.id : undefined
+    if (id) inputRef.current?.setAttribute('aria-activedescendant', id)
+    else inputRef.current?.removeAttribute('aria-activedescendant')
   })
 
   if (gate !== 'ok') return <TokenNudge gate={gate} />
@@ -234,12 +231,8 @@ export function SelectionBar() {
   }
 
   const rows = step ? rowsFor(step) : []
-  const ownRows = () =>
-    step && OWN_ROWS.includes(step.kind)
-      ? [...document.querySelectorAll<HTMLElement>(OWN_ROW_SELECTOR)]
-      : []
+  const ownRows = () => (step && OWN_ROWS.includes(step.kind) ? ownRowEls() : [])
   const rowCount = () => rows.length || ownRows().length
-  const activeId = step && rows[active] ? optionDomId(rows[active].key) : ownActiveId
 
   function addChip(chip: Chip) {
     setChips((prev) => [...prev, chip])
@@ -371,7 +364,6 @@ export function SelectionBar() {
             aria-label="Add a field"
             aria-expanded={step !== null}
             aria-controls={PALETTE_ID}
-            aria-activedescendant={activeId}
             placeholder={
               chips.length === 0 ? 'Type a field or value, or press ⌘K' : 'Add another field'
             }
