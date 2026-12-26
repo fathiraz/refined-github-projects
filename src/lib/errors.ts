@@ -40,6 +40,29 @@ export function isRateLimit(error: unknown): error is GithubError {
   return error instanceof GithubError && error._tag === 'GithubRateLimitError'
 }
 
+/** What GitHub writes in the body of a secondary rate limit it sends without headers. */
+export const RATE_LIMIT_TEXT = /rate limit|abuse/i
+
+interface RateLimitHeaders {
+  retryAfter: number
+  rateLimitRemaining?: number | null
+  /** `x-ratelimit-reset`, epoch seconds. */
+  rateLimitReset?: number | null
+}
+
+/**
+ * How long GitHub's docs say to wait, in seconds: the `retry-after` header;
+ * else, with no budget left, until `x-ratelimit-reset` (never negative,
+ * capped at an hour); else at least a minute.
+ */
+export function rateLimitWait(h: RateLimitHeaders): number {
+  if (h.retryAfter > 0) return h.retryAfter
+  if (h.rateLimitRemaining === 0 && h.rateLimitReset != null) {
+    return Math.min(3600, Math.max(0, Math.ceil(h.rateLimitReset - Date.now() / 1000)))
+  }
+  return 60
+}
+
 // ─── Classifier ──────────────────────────────────────────────────────────────
 /**
  * Map an HTTP `status` (and optional rate-limit headers) onto the appropriate
@@ -47,27 +70,36 @@ export function isRateLimit(error: unknown): error is GithubError {
  * failure from a non-OK Response. Replaces hand-rolled
  * `if (status === 403 || status === 429) ...` chains across the codebase.
  */
-export function classifyHttpError(args: {
-  status: number
-  message: string
-  retryAfter: number
-  rateLimitRemaining?: number | null
-}): GithubError {
+export function classifyHttpError(
+  args: RateLimitHeaders & {
+    status: number
+    message: string
+    /** The 403 body read as a secondary rate limit (`RATE_LIMIT_TEXT`). */
+    rateLimitText?: boolean
+  },
+): GithubError {
   const { status, message } = args
+  const limited = () =>
+    new GithubError({
+      _tag: 'GithubRateLimitError',
+      status,
+      message,
+      retryAfter: rateLimitWait(args),
+    })
 
   if (status === 401) return new GithubError({ _tag: 'GithubAuthError', message })
-  if (status === 429) return new GithubError({ ...args, _tag: 'GithubRateLimitError' })
+  if (status === 429) return limited()
 
   // GitHub returns 403 for two unrelated reasons:
-  //   - secondary rate limits / abuse detection (X-RateLimit-Remaining=0, or a
-  //     Retry-After, which GitHub sends instead when the primary budget is fine)
+  //   - secondary rate limits / abuse detection (X-RateLimit-Remaining=0, a
+  //     Retry-After, or neither header and a body that says so)
   //   - permission errors (token lacks scope, repo locked, ...)
   // we surface them as different tagged variants so the retry path only
   // re-fires on actual rate limits and the UI can show the correct
   // message for permission failures. A bare 403 stays a permission failure.
   if (status === 403) {
-    return args.rateLimitRemaining === 0 || args.retryAfter > 0
-      ? new GithubError({ ...args, _tag: 'GithubRateLimitError' })
+    return args.rateLimitRemaining === 0 || args.retryAfter > 0 || args.rateLimitText
+      ? limited()
       : new GithubError({ _tag: 'GithubClientError', status, message })
   }
 
