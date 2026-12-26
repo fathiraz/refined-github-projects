@@ -385,5 +385,3 @@ v2 does these differently on purpose, so they are not rows. The ones marked (to 
 ## Open decisions
 
 The inventory found gaps that no roadmap PR and no approved cut covers. Each stays `missing` until it is built or the owner approves a cut with a date (add the id to `APPROVED_CUTS` in `test/parity.test.ts` and set the row to `cut YYYY-MM-DD`).
-
-Reproduce on a live board first, then fix what reproduces: `create-issue-keyboard-submit`, `create-issue-staged-survive-rerender`, `native-checkbox-hidden`.

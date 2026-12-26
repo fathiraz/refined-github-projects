@@ -370,6 +370,19 @@ describe('the bar', () => {
     expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
   })
 
+  it('stays open for a press inside a Primer overlay, which renders in the portal root', async () => {
+    const portal = document.createElement('div')
+    portal.className = 'rgp-portal-root'
+    portal.innerHTML = '<button>Overlay option</button>'
+    document.body.append(portal)
+    await act(async () => barButton('…').click())
+
+    await pressDown(portal.querySelector('button')!)
+    portal.remove()
+
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
+
   it('stays open for a press inside the bar or on the Sprint button, whose own click toggles it', async () => {
     const sprint = document.createElement('div')
     sprint.className = 'rgp-slot-sprint'
