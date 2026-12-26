@@ -138,7 +138,7 @@ page (content script)  --message-->  background worker  --fetch + token-->  api.
 ```
 
 - **The background owns the token and every request.** The content script never calls GitHub. It sends a message, and the background worker's `fetch` to `api.github.com/graphql` is the only call to GitHub. The token never reaches the page.
-- **Light DOM.** The bar, queue card and hover card mount once, in one React root on the page, styled with Primer. A `MutationObserver` re-mounts only what sits inside GitHub's table and header when GitHub re-renders it: the row, group and header checkboxes and the Sprint button.
+- **Light DOM.** The bar, palette, queue card and hover card mount once, in one React root on the page, styled with Primer. Two `MutationObserver`s re-mount the parts that live inside GitHub's own markup when GitHub re-renders it: one the row, group and header checkboxes and the Sprint button, the other the staged-fields section of the New issue dialog.
 - **One write at a time, 500 ms apart.** Every write goes through one queue (`enqueueWrites`). A rate limit pauses it for GitHub's `Retry-After`, and a request that hangs for 30 seconds fails that item instead of freezing the queue. After Cancel, nothing more is sent, but a request already in flight still completes.
 - **No telemetry.** No analytics, no crash reports, no server of ours.
 

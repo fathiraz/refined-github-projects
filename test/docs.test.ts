@@ -55,7 +55,7 @@ const V1_ONLY: readonly [RegExp, string][] = [
   ],
   [/every change shows what it will write/i, 'Mark and Reorder act on the click with no preview'],
   [
-    /will (?:permanently )?(?:403[- ])?ban/i,
+    /\b(?:will|would|instantly|permanently) (?:403[- ])?ban|\b403[- ]ban|\bban (?:your|a|the) (?:pat|token)/i,
     'GitHub may rate-limit or block a token; it is not a promise',
   ],
   [
@@ -153,6 +153,8 @@ describe('docs', () => {
       '**Light DOM.**',
       'mount once, in one React root',
       'the row, group and header checkboxes and the Sprint button',
+      'Two `MutationObserver`s re-mount',
+      'the staged-fields section of the New issue dialog',
       'One write at a time, 500 ms apart.',
       '`enqueueWrites`',
       "pauses it for GitHub's `Retry-After`",
@@ -172,6 +174,12 @@ describe('docs', () => {
     expect(content).toMatch(
       /requestAnimationFrame\(\(\) => \{\s*scheduled = false\s*mountRows\(\)\s*syncSprintButton\(\)\s*\}\)/,
     )
+    // The second re-mounting observer is the New issue dialog's staged-fields section.
+    expect(text('src/ui/create-issue-fields.tsx')).toMatch(
+      /new MutationObserver[\s\S]*observer\.observe\(document\.body/,
+    )
+    expect(text('src/ui/create-issue-fields.tsx')).toContain('ensureFieldsSlot(dialog!)')
+    expect(text('src/lib/create-issue-dom.ts')).toContain("'rgp-ci-slot'")
     // Cancel cannot recall a write already on the wire.
     expect(text('src/lib/write-queue.ts')).toContain('The mutation already on the wire still lands')
 
@@ -402,12 +410,25 @@ describe('docs', () => {
       "host_permissions: ['https://api.github.com/*', 'https://github.com/*']",
     )
 
-    // The only absolute URLs in the source are GitHub's: the endpoint, the new-token page the
-    // setup UI links to, the pages the content script matches and a docs link in a comment.
-    const hosts = sourceFiles.flatMap(({ code }) =>
-      [...code.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]),
+    // Comments are not requests. In what is left, every literal host is GitHub's (the endpoint,
+    // the new-token page, the pages the content script matches), and none is built at run time
+    // (`https://${host}`, `'https://' + host`) or protocol-relative (`'//host/...'`).
+    const live = sourceFiles.map(({ file, code }) => ({
+      file,
+      code: code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1'),
+    }))
+    const hosts = live.flatMap(({ code }) =>
+      [...code.matchAll(/https?:\/\/([a-z0-9][a-z0-9.-]*)/gi)].map((m) => m[1].toLowerCase()),
     )
-    expect([...new Set(hosts)].sort()).toEqual(['api.github.com', 'docs.github.com', 'github.com'])
+    expect(hosts).toContain('api.github.com')
+    expect(
+      hosts.filter((h) => !['api.github.com', 'docs.github.com', 'github.com'].includes(h)),
+    ).toEqual([])
+    expect(
+      live
+        .filter(({ code }) => /https?:\/\/(?![a-z0-9])|['"`]\/\/[a-z0-9]/i.test(code))
+        .map((f) => f.file),
+    ).toEqual([])
 
     // What the extension loads by itself besides API calls is avatar pictures; the policy names
     // them, and does not claim they are the only thing a click can open.
