@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it, test } from 'vitest'
 import {
   contextFromUrl,
@@ -91,6 +93,22 @@ test('parses user and org project urls', () => {
     isOrg: true,
   })
   expect(contextFromUrl('https://github.com/fathiraz')).toBeNull()
+})
+
+test('the content script runs on user and organisation project pages and nowhere else on github.com', () => {
+  const source = readFileSync(resolve(process.cwd(), 'src/entries/content/index.tsx'), 'utf8')
+  const patterns = [...(/matches:\s*\[([^\]]*)\]/.exec(source)?.[1] ?? '').matchAll(/'([^']+)'/g)]
+  const regexes = patterns.map(
+    ([, p]) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`),
+  )
+  const runsOn = (url: string) => regexes.some((r) => r.test(url))
+
+  expect(regexes).toHaveLength(2)
+  expect(runsOn('https://github.com/users/example-user/projects/1')).toBe(true)
+  expect(runsOn('https://github.com/orgs/example-org/projects/3/views/2')).toBe(true)
+  expect(runsOn('https://github.com/orgs/example-org/projects')).toBe(false)
+  expect(runsOn('https://github.com/example-org/example-repo/issues/1')).toBe(false)
+  expect(runsOn('https://example.com/orgs/example-org/projects/3')).toBe(false)
 })
 
 test('finds the leading gutter cell, not the title cell', () => {

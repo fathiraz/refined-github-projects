@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mountRows } from '@/entries/content/mount-rows'
@@ -102,6 +104,45 @@ describe('boxes', () => {
     document.querySelectorAll('.rgp-slot').forEach((s) => s.remove())
     mount()
     expect(document.querySelectorAll('.rgp-slot')).toHaveLength(count)
+  })
+})
+
+describe('a row box', () => {
+  it('is the only checkbox on its row, so GitHub has none of its own to hide', () => {
+    mount()
+    const checkboxes = (row: Element) => row.querySelectorAll('[role="checkbox"], input[type="checkbox"]')
+    for (const i of [ROW_A11, ROW_B11]) expect(checkboxes(rows()[i])).toHaveLength(1)
+    mount()
+    expect(checkboxes(rows()[ROW_A11])).toHaveLength(1)
+  })
+
+  it('only toggles the selection: a click does not reach the row, and a press starts no drag', () => {
+    mount()
+    const row = rows()[ROW_A11]
+    const reached: string[] = []
+    for (const type of ['click', 'mousedown']) row.addEventListener(type, () => reached.push(type))
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    act(() => {
+      boxIn(row).dispatchEvent(press)
+    })
+    click(boxIn(row))
+
+    expect(reached).toEqual([])
+    expect(press.defaultPrevented).toBe(true)
+    expect(selected()).toEqual([A11])
+  })
+
+  it('highlights its row once ticked, by the checked state the stylesheet keys on', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/entries/content/style.css'), 'utf8')
+    const rule = /\[role='row'\]:has\((.+?)\)\s*\{([^}]*)\}/.exec(css)!
+    expect(rule[2]).toMatch(/background:\s*var\(--bgColor-accent-muted\)/)
+    mount()
+    expect(rows()[ROW_A11].querySelector(rule[1])).toBeNull()
+
+    click(boxIn(rows()[ROW_A11]))
+
+    expect(rows()[ROW_A11].querySelector(rule[1])).not.toBeNull()
+    expect(rows()[ROW_B11].querySelector(rule[1])).toBeNull()
   })
 })
 
