@@ -139,10 +139,13 @@ export function watchCreateClick(): () => void {
 }
 
 /** Cmd/Ctrl+Enter inside the dialog submits GitHub's form with no click on the button: the same
- *  evidence, from the same kind of passive listener. A plain Enter, or one outside it, is none. */
+ *  evidence, from the same kind of passive listener. A plain Enter, one outside it, or one GitHub
+ *  refuses because the title is empty, is none. */
 export function watchCreateKey(): () => void {
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (e.target as HTMLElement | null)?.closest(DIALOG))
+    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
+    const dialog = e.target instanceof Element ? e.target.closest(DIALOG) : null
+    if (dialog?.querySelector<HTMLInputElement>('input[placeholder="Title"]')?.value.trim())
       createClicked = true
   }
   document.addEventListener('keydown', onKey, true)

@@ -46,7 +46,7 @@ const DIALOG = `
   <div class="backdrop">
     <div role="dialog" class="prc-Dialog-Dialog-bbbbb CreateIssueDialogContainer-module__container__ccccc">
       <div class="CreateIssue-module__CreateIssueContainer__ggggg">
-        <input id="issue-title" />
+        <input id="issue-title" placeholder="Title" />
         <div class="MetadataFooter-module__MetadataFooterContainer__jjjjj"></div>
       </div>
       <button data-testid="create-issue-button">Create</button>
@@ -94,6 +94,7 @@ async function stageOption(name: string, option: string) {
   await click(row(name).querySelector('.rgp-ci-row')!)
   await click([...row(name).querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes(option))!)
 }
+const typeTitle = (text: string) => type(page.querySelector<HTMLInputElement>('#issue-title')!, text)
 const pressEnter = (target: Element, init: KeyboardEventInit) =>
   act(async () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, ...init }))
@@ -178,6 +179,7 @@ describe('submitting from the keyboard', () => {
   it('Cmd+Enter in the title carries the staged fields, as a click on Create does', async () => {
     await openDialog()
     await stageTyped('Estimate', '4')
+    await typeTitle('Plan the launch')
 
     await pressEnter(page.querySelector('#issue-title')!, { metaKey: true })
     await closeDialog()
@@ -189,6 +191,7 @@ describe('submitting from the keyboard', () => {
   it('Ctrl+Enter does the same', async () => {
     await openDialog()
     await stageTyped('Estimate', '4')
+    await typeTitle('Plan the launch')
 
     await pressEnter(page.querySelector('#issue-title')!, { ctrlKey: true })
     await closeDialog()
@@ -201,8 +204,36 @@ describe('submitting from the keyboard', () => {
     await stageTyped('Estimate', '4')
     page.insertAdjacentHTML('beforeend', '<input id="elsewhere" />')
 
+    await typeTitle('Plan the launch')
+
     await pressEnter(page.querySelector('#issue-title')!, {})
     await pressEnter(page.querySelector('#elsewhere')!, { metaKey: true })
+    await closeDialog()
+
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('a Cmd+Enter that GitHub refuses on an empty or blank title is no evidence: a Cancel after it applies nothing', async () => {
+    await openDialog()
+    await stageTyped('Estimate', '4')
+    await pressEnter(page.querySelector('#issue-title')!, { metaKey: true })
+    await typeTitle('   ')
+    await pressEnter(page.querySelector('#issue-title')!, { ctrlKey: true })
+    await closeDialog()
+
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('a create with nothing staged leaves no evidence behind for the next dialog', async () => {
+    await openDialog()
+    await typeTitle('Plan the launch')
+    await pressEnter(page.querySelector('#issue-title')!, { metaKey: true })
+    await click(page.querySelector('[data-testid="create-issue-button"]')!)
+    await closeDialog()
+    expect(apply).not.toHaveBeenCalled()
+
+    await openDialog()
+    await stageTyped('Estimate', '4')
     await closeDialog()
 
     expect(apply).not.toHaveBeenCalled()
@@ -229,6 +260,7 @@ describe('the field pickers', () => {
       'Sprint 1',
     ])
 
+    await typeTitle('Plan the launch')
     await pressEnter(page.querySelector('#issue-title')!, { metaKey: true })
     await closeDialog()
 

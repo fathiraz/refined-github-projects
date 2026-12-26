@@ -11,6 +11,7 @@ import {
   snapshotRows,
   watchAddItemGroup,
   watchCreateClick,
+  watchCreateKey,
 } from '@/lib/create-issue-dom'
 
 /** The live dialog, minus everything RGP never touches. Hashes differ from
@@ -196,6 +197,23 @@ describe('watchCreateClick / createWasClicked / clearCreateClick', () => {
     clearCreateClick()
     expect(createWasClicked()).toBe(false)
     stop()
+  })
+})
+
+describe('watchCreateKey', () => {
+  it('ignores a Cmd+Enter dispatched on the document itself, which is not an element', () => {
+    clearCreateClick()
+    const stop = watchCreateKey()
+    const errors: unknown[] = []
+    const onError = (e: Event) => errors.push(e)
+    window.addEventListener('error', onError)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true }))
+
+    window.removeEventListener('error', onError)
+    stop()
+    expect(errors).toEqual([])
+    expect(createWasClicked()).toBe(false)
   })
 })
 

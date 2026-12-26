@@ -78,7 +78,11 @@ function useFieldsSlot(
       const hadDialog = openRef.current
       const hasDialog = dialog !== null
 
-      if (hasDialog && !hadDialog) snapshotRows()
+      // A new dialog starts with no evidence of a create: a refused or empty one never expires itself.
+      if (hasDialog && !hadDialog) {
+        snapshotRows()
+        clearCreateClick()
+      }
       if (!hasDialog && hadDialog) clearAddItemGroup()
 
       const decision = decideApply({
