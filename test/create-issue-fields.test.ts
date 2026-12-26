@@ -141,6 +141,7 @@ describe('the staged fields', () => {
   it('are carried by "Create more" to the next issue, and applied for each', async () => {
     await openDialog()
     await stageTyped('Estimate', '4')
+    await typeTitle('Plan the launch')
 
     await click(page.querySelector('[data-testid="create-issue-button"]')!)
     page.insertAdjacentHTML('beforeend', '<div role="row"><div role="gridcell"><a href="/example-org/example-repo/issues/7">i7</a></div></div>')
@@ -154,6 +155,7 @@ describe('the staged fields', () => {
   it('are dropped only once the dialog really closes, after the create has read them', async () => {
     await openDialog()
     await stageTyped('Estimate', '4')
+    await typeTitle('Plan the launch')
     await click(page.querySelector('[data-testid="create-issue-button"]')!)
     await closeDialog()
 
@@ -219,6 +221,17 @@ describe('submitting from the keyboard', () => {
     await pressEnter(page.querySelector('#issue-title')!, { metaKey: true })
     await typeTitle('   ')
     await pressEnter(page.querySelector('#issue-title')!, { ctrlKey: true })
+    await closeDialog()
+
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('a click on Create that GitHub refuses on an empty or blank title is no evidence either', async () => {
+    await openDialog()
+    await stageTyped('Estimate', '4')
+    await click(page.querySelector('[data-testid="create-issue-button"]')!)
+    await typeTitle('   ')
+    await click(page.querySelector('[data-testid="create-issue-button"]')!)
     await closeDialog()
 
     expect(apply).not.toHaveBeenCalled()

@@ -129,24 +129,27 @@ export function focusAddItem(): boolean {
  *  "Create more"'s Nth click is only evidence for the Nth row. */
 let createClicked = false
 
+/** GitHub refuses a create on an empty title and leaves the dialog open, so neither a click on
+ *  Create nor Cmd/Ctrl+Enter is evidence until the title of the dialog around the target has text. */
+function hasTitle(target: EventTarget | null): boolean {
+  const dialog = target instanceof Element ? target.closest(DIALOG) : null
+  return !!dialog?.querySelector<HTMLInputElement>('input[placeholder="Title"]')?.value.trim()
+}
+
 export function watchCreateClick(): () => void {
   const onClick = (e: MouseEvent) => {
     const el = e.target as HTMLElement | null
-    if (el?.closest('[data-testid="create-issue-button"]')) createClicked = true
+    if (el?.closest('[data-testid="create-issue-button"]') && hasTitle(el)) createClicked = true
   }
   document.addEventListener('click', onClick, true)
   return () => document.removeEventListener('click', onClick, true)
 }
 
 /** Cmd/Ctrl+Enter inside the dialog submits GitHub's form with no click on the button: the same
- *  evidence, from the same kind of passive listener. A plain Enter, one outside it, or one GitHub
- *  refuses because the title is empty, is none. */
+ *  evidence, from the same kind of passive listener. A plain Enter, or one outside it, is none. */
 export function watchCreateKey(): () => void {
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return
-    const dialog = e.target instanceof Element ? e.target.closest(DIALOG) : null
-    if (dialog?.querySelector<HTMLInputElement>('input[placeholder="Title"]')?.value.trim())
-      createClicked = true
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && hasTitle(e.target)) createClicked = true
   }
   document.addEventListener('keydown', onKey, true)
   return () => document.removeEventListener('keydown', onKey, true)
