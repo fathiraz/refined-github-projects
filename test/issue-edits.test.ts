@@ -668,8 +668,40 @@ describe('relationships', () => {
     await openField('Blocked by')
     await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker')
     await settle()
-    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, { q: 'Blocker is:issue in:title' })
+    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, {
+      q: `repo:${REPO} Blocker is:issue in:title`,
+    })
     expect(optionText()).toEqual([`#9 Blocker nine${REPO}`])
+  })
+
+  it("searches the owner's issues when the selection spans that owner's repositories", async () => {
+    const OTHER = item(4, 'Issue', 'example-org/other-repo', 'R_2')
+    project.items = [ISSUE_1, OTHER]
+    select(ISSUE_1, OTHER)
+    searchReturns(NINE)
+    await openField('Parent')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'Blocker')
+    await settle()
+    expect(request).toHaveBeenCalledWith(SEARCH_ISSUES, {
+      q: 'user:example-org Blocker is:issue in:title',
+    })
+  })
+
+  it('shows no spinner while the search box is still empty', async () => {
+    await openField('Blocked by')
+    const list = host.querySelector('[role="listbox"]')!
+    expect(list.querySelector('span')).toBeNull()
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('refuses the relationship picker when the selection spans owners', async () => {
+    const OTHER = item(4, 'Issue', 'another-org/other-repo', 'R_3')
+    project.items = [ISSUE_1, OTHER]
+    select(ISSUE_1, OTHER)
+    await openField('Blocked by')
+    expect(host.querySelector('.rgp-target-search')).toBeNull()
+    expect(host.textContent).toContain('This selection spans 2 owners')
+    expect(request).not.toHaveBeenCalled()
   })
 
   it('never offers an issue in the selection as its own parent, blocker or blocked item, and skips one ticked after its chip was staged', async () => {
