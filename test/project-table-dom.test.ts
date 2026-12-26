@@ -182,6 +182,21 @@ test('groupLabel reads the bare name off the real header: expanded, collapsed an
   }
 })
 
+// The tooltip is read first: with the SanitizedHtml span gone, only it holds the bare name (the
+// cell text carries the counts, estimate and dates too). A group literally named "Collapse group
+// x" loses only the one prefix the tooltip adds.
+test.each(['Sprint 14', 'Collapse group x'])(
+  'groupLabel reads %s off the collapse tooltip when there is no SanitizedHtml span',
+  (name) => {
+    document.body.innerHTML = realGroupHeader(name).replace(
+      /<span class="SanitizedHtml[^"]*">[^<]*<\/span>/,
+      '',
+    )
+    expect(document.querySelector('[class*="SanitizedHtml"]')).toBeNull()
+    expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe(name)
+  },
+)
+
 test("groupLabel falls back to the SanitizedHtml span when the button's tooltip is missing", () => {
   document.body.innerHTML = realGroupHeader('Sprint 14').replace(
     /<span id="_r_c\d+_"[^>]*>[^<]*<\/span>/,
