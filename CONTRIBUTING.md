@@ -19,7 +19,7 @@ CI runs `bun run test`, `bun run typecheck` and `bun run build` on every push an
 
 - `src/entries`: the extension's entry points. `background.ts` is the service worker, `content/` mounts the UI into the project table, `popup/` and `options/` are the token setup.
 - `src/lib`: logic with no UI. Pure planners (`*-plan.ts`), the GraphQL documents (`github.ts`), the single `fetch` (`gql.ts`), the write queue (`write-queue.ts`), the stores (`*-store.ts`) and the table DOM helpers (`project-table-dom.ts`).
-- `src/ui`: React components. Each palette step is a `*-step.tsx`; the `Step` union that lists them is in `src/lib/command-bar.ts`.
+- `src/ui`: React components. Most steps are `*-step.tsx`; the field step is `field-editor.tsx` and Deep duplicate is the dialog in `duplicate-dialog.tsx`. The `Step` union that lists them is in `src/lib/command-bar.ts`.
 - `test/*.test.ts`: vitest, in a happy-dom environment. Test data is synthetic: `example-org/example-repo` and `ghp_EXAMPLE0000`. Never use a real token.
 
 ## Pull request rules
@@ -28,12 +28,13 @@ CI runs `bun run test`, `bun run typecheck` and `bun run build` on every push an
 2. **No `Promise.all()` for mutations.** Every GitHub write goes through `enqueueWrites` in `src/lib/write-queue.ts`: one at a time, 500 ms apart, with `Retry-After` honoured.
 3. **Content scripts never call GitHub.** The background worker owns the token and every `fetch`. Reach it with a message: add the entry to the `ProtocolMap` in `src/lib/messages.ts` and an `onMessage` handler in `src/entries/background.ts`.
 4. **Light DOM only.** Anchor injected UI to ARIA roles and stable attributes, not to CSS class names, and re-mount it idempotently. Use Primer components and Primer CSS custom properties; there is no `sx` prop or `Box`.
-5. **A destructive action acts on what the user previewed.** An empty plan never reaches `enqueueWrites`.
+5. **Delete and transfer act on the snapshot the user reviewed.** An empty plan never reaches `enqueueWrites`.
 6. Commit with a conventional message (`feat:`, `fix:`, `docs:`, `test:`).
 
 > [!CAUTION]
-> **Rate-limit safety is non-negotiable.** GitHub will ban a token with a 403 abuse alert if
-> mutations are fired concurrently. Never bypass the queue or its 500 ms pacing.
+> **Rate-limit safety is non-negotiable.** GitHub can answer concurrent mutations with a
+> secondary rate limit or a 403 abuse alert, and may block a token that keeps going.
+> Never bypass the queue or its 500 ms pacing.
 
 ## The parity matrix
 

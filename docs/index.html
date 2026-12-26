@@ -201,7 +201,7 @@
       </div>
       <div class="lp-prow">
         <div class="lp-prow-problem">✕ Destructive actions have no guardrail</div>
-        <div class="lp-prow-solution">✓ Every change shows what it will write; delete and transfer act only on what you reviewed</div>
+        <div class="lp-prow-solution">✓ Field edits, renames, deletes and transfers show what they will write before you apply; delete and transfer act only on what you reviewed</div>
       </div>
     </div>
   </section>
@@ -277,6 +277,8 @@
           <li>Observes DOM via MutationObserver</li>
           <li>Injects the UI into the page, in the light DOM</li>
           <li>Sends typed messages — never calls the API</li>
+          <li>One write at a time, 500 ms apart</li>
+          <li>Waits out Retry-After, then retries</li>
         </ul>
       </div>
       <div class="lp-arch-arrow">
@@ -289,9 +291,9 @@
         <div class="lp-arch-title">Background Worker</div>
         <div class="lp-arch-sub">Service worker</div>
         <ul class="lp-arch-lines">
-          <li>Stores PAT in extension storage</li>
-          <li>One write at a time, 500 ms apart</li>
-          <li>Waits out Retry-After, then retries</li>
+          <li>Stores the token in extension storage</li>
+          <li>Makes every GraphQL request to api.github.com</li>
+          <li>Reports a rate limit with its Retry-After</li>
         </ul>
       </div>
       <div class="lp-arch-arrow">
@@ -312,7 +314,7 @@
     </div>
 
     <div class="lp-rules">
-      <div class="lp-rule">🛡 <span><strong>Never</strong> use Promise.all() for mutations — GitHub will 403-ban your PAT.</span></div>
+      <div class="lp-rule">🛡 <span><strong>Never</strong> use Promise.all() for mutations — GitHub can rate-limit or block a token that fires them at once.</span></div>
       <div class="lp-rule">🛡 <span><strong>Never</strong> call the API from a content script. Always proxy through the worker.</span></div>
       <div class="lp-rule">🛡 <span>Anchor injected UI to ARIA roles and stable attributes — not volatile class names.</span></div>
     </div>

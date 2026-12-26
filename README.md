@@ -37,7 +37,7 @@ Every write runs through one queue card with live progress:
 ## Features
 
 - **Select** a row, a whole group, or every loaded issue row. Pull requests, drafts and items you cannot read get no checkbox. Once every loaded issue row is ticked, the bar offers **Select all N in this project**, which also takes in pull requests.
-- **Edit fields** on every selected item: any text, number, date, single-select or iteration field, plus title, description, a comment, assignees, labels, issue type, parent, blocked by and blocking.
+- **Edit fields** on every selected item: any text, number, date, single-select or iteration field, plus title, description, a comment, assignees, labels, issue type, parent, blocked by and blocking. Issue type, parent, blocked by and blocking apply to issues only, and the bar says how many selected pull requests will be skipped.
 - **Mark** the selection: close (completed or not planned), reopen, lock (with a reason), unlock, pin, unpin.
 - **Rename titles** with find and replace (literal or regex), prefix, suffix or a template (`{n}`, `{title}`, `{number}`, `{date}`), with a preview of each new title.
 - **Reorder** to the top, the bottom, or before or after an item you pick.
@@ -59,8 +59,8 @@ Every write runs through one queue card with live progress:
 |------|------|
 | `⌘K` | Open the palette. Needs no selection. |
 | `⌘A` | Select every loaded issue row. |
-| `Esc` | Close the palette, then clear the selection. |
-| `⌘⇧E`, `⌘⇧B`, `E` | Open the field list |
+| `Esc` | Go back to the field list; from the field list, close the palette; with no palette open, clear the selection. |
+| `⌘⇧E`, `⌘⇧B`, `⌘⇧K`, `E` | Open the field list |
 | `⌘⇧R`, `R` | Open Rename titles |
 | `⌘⇧J`, `O` | Open Reorder items |
 | `⌘⇧A`, `A` | Open Random assign |
@@ -81,7 +81,7 @@ Use them for automation: scheduled sprint rollovers, cross-project changes, scri
 Use Refined GitHub Projects for hands-on work in the table you are looking at:
 
 - **Select by sight.** Tick rows or whole groups in your current filtered, grouped view. No query, no item ids.
-- **See it before it happens.** Every change shows what it will write and to how many items. Delete and transfer act only on the items you reviewed.
+- **See it before it happens.** Field edits, renames, assignments, deletes and transfers show what they will write and to how many items before you apply. Delete and transfer act only on the items you reviewed. Mark and Reorder act on the click, and the queue card shows each write.
 - **Safe by default.** One write at a time, and it waits out GitHub's `Retry-After`. Cancel stops it; Retry re-sends only what failed.
 - **Fast and free.** A few keystrokes. No prompt, no terminal, no AI tokens.
 - **Private.** Your token stays in the extension. Your board never goes to an AI provider or a server.
@@ -138,8 +138,8 @@ page (content script)  --message-->  background worker  --fetch + token-->  api.
 ```
 
 - **The background owns the token and every request.** The content script never calls GitHub. It sends a message, and the background worker's `fetch` to `api.github.com/graphql` is the only call to GitHub. The token never reaches the page.
-- **Light DOM.** The bar, palette and hover card are React roots in GitHub's own page, styled with Primer. A `MutationObserver` re-mounts them when GitHub re-renders the table.
-- **One write at a time, 500 ms apart.** Every write goes through one queue (`enqueueWrites`). A rate limit pauses it for GitHub's `Retry-After`, and a request that hangs for 30 seconds fails that item instead of freezing the queue. After Cancel, nothing more is sent.
+- **Light DOM.** The bar, queue card and hover card mount once, in one React root on the page, styled with Primer. A `MutationObserver` re-mounts only what sits inside GitHub's table and header when GitHub re-renders it: the row, group and header checkboxes and the Sprint button.
+- **One write at a time, 500 ms apart.** Every write goes through one queue (`enqueueWrites`). A rate limit pauses it for GitHub's `Retry-After`, and a request that hangs for 30 seconds fails that item instead of freezing the queue. After Cancel, nothing more is sent, but a request already in flight still completes.
 - **No telemetry.** No analytics, no crash reports, no server of ours.
 
 ## Development

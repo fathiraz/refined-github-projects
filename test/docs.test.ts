@@ -2,7 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { chordFor, type KeyboardEventLike } from '@/lib/chords'
-import type { Step } from '@/lib/command-bar'
+import type { Chip, Step } from '@/lib/command-bar'
+import { tasksForChip } from '@/lib/field-kinds'
+import type { ProjectItem } from '@/lib/github'
 import { PAT_URL, REQUIRED_SCOPES } from '@/lib/scopes'
 
 /**
@@ -30,7 +32,7 @@ Use them for automation: scheduled sprint rollovers, cross-project changes, scri
 Use Refined GitHub Projects for hands-on work in the table you are looking at:
 
 - **Select by sight.** Tick rows or whole groups in your current filtered, grouped view. No query, no item ids.
-- **See it before it happens.** Every change shows what it will write and to how many items. Delete and transfer act only on the items you reviewed.
+- **See it before it happens.** Field edits, renames, assignments, deletes and transfers show what they will write and to how many items before you apply. Delete and transfer act only on the items you reviewed. Mark and Reorder act on the click, and the queue card shows each write.
 - **Safe by default.** One write at a time, and it waits out GitHub's \`Retry-After\`. Cancel stops it; Retry re-sends only what failed.
 - **Fast and free.** A few keystrokes. No prompt, no terminal, no AI tokens.
 - **Private.** Your token stays in the extension. Your board never goes to an AI provider or a server.`
@@ -50,6 +52,11 @@ const V1_ONLY: readonly [RegExp, string][] = [
   [
     /every loaded row/i,
     'pull requests and drafts get no checkbox, so select-all covers issue rows',
+  ],
+  [/every change shows what it will write/i, 'Mark and Reorder act on the click with no preview'],
+  [
+    /will (?:permanently )?(?:403[- ])?ban/i,
+    'GitHub may rate-limit or block a token; it is not a promise',
   ],
   [
     /never leaves your machine/i,
@@ -144,17 +151,55 @@ describe('docs', () => {
       'The content script never calls GitHub.',
       'is the only call to GitHub',
       '**Light DOM.**',
+      'mount once, in one React root',
+      'the row, group and header checkboxes and the Sprint button',
       'One write at a time, 500 ms apart.',
       '`enqueueWrites`',
       "pauses it for GitHub's `Retry-After`",
       'a request that hangs for 30 seconds fails that item instead of freezing the queue',
-      'After Cancel, nothing more is sent.',
+      'After Cancel, nothing more is sent, but a request already in flight still completes.',
       '**No telemetry.**',
       'no server of ours',
     ]) {
       expect(architecture, phrase).toContain(phrase)
     }
     expect(architecture).toContain('api.github.com')
+
+    // The light-DOM bullet is read off the content script: one root holds the bar, queue card and
+    // hover card, and the observer re-mounts only the table and header parts.
+    const content = text('src/entries/content/index.tsx')
+    expect(content).toMatch(/<SelectionBar \/>[\s\S]*<QueueToast \/>[\s\S]*<RowHovercard \/>/)
+    expect(content).toMatch(
+      /requestAnimationFrame\(\(\) => \{\s*scheduled = false\s*mountRows\(\)\s*syncSprintButton\(\)\s*\}\)/,
+    )
+    // Cancel cannot recall a write already on the wire.
+    expect(text('src/lib/write-queue.ts')).toContain('The mutation already on the wire still lands')
+
+    // Pull requests join a selection through Select all, and the issue-only fields skip them.
+    expect(README).toContain('Issue type, parent, blocked by and blocking apply to issues only')
+    const pr = { typename: 'PullRequest', contentId: 'PR_1', itemId: 'PVTI_1', title: 'A PR' }
+    const chip = (dataType: string): Chip => ({
+      fieldId: 'F_1',
+      fieldName: 'Field',
+      dataType,
+      optionId: 'OPT_1',
+      display: 'x',
+    })
+    const writes = (dataType: string) =>
+      tasksForChip(chip(dataType), pr as ProjectItem, 'PVT_1').length
+    for (const type of ['RGP_ISSUE_TYPE', 'RGP_PARENT', 'RGP_BLOCKED_BY', 'RGP_BLOCKING']) {
+      expect(writes(type), `${type} skips pull requests`).toBe(0)
+    }
+    for (const type of [
+      'RGP_TITLE',
+      'RGP_BODY',
+      'RGP_COMMENT',
+      'RGP_ASSIGNEES',
+      'RGP_LABELS',
+      'TEXT',
+    ]) {
+      expect(writes(type), `${type} applies to pull requests`).toBeGreaterThan(0)
+    }
 
     // Select and select-all claim issue rows only, and name the bar's real escape hatch.
     expect(README).toContain('every loaded issue row')
@@ -170,11 +215,19 @@ describe('docs', () => {
     expect(section).toContain('`⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field')
     expect(section).toContain('`⌘A` is not taken there')
     expect(section).toContain('while the token nudge is showing')
-    // The chord listener is off until a token is usable.
-    expect(text('src/ui/selection-bar.tsx')).toContain("if (gate !== 'ok') return")
+    // The chord listener itself is off until a token is usable: the guard is the line right
+    // before the handler that `addEventListener('keydown')` receives.
+    const bar = text('src/ui/selection-bar.tsx')
+    expect(bar).toMatch(
+      /^\s*if \(gate !== 'ok'\) return\s+const onKey = \(e: globalThis\.KeyboardEvent\) => \{[\s\S]*?document\.addEventListener\('keydown', onKey\)/m,
+    )
+    // Esc steps back to the field list, then closes the palette, then clears the selection.
+    expect(bar).toMatch(
+      /if \(step && step\.kind !== 'root'\) goTo\(\{ kind: 'root' \}\)\s+else if \(step\) goTo\(null\)\s+else selection\.clear\(\)/,
+    )
 
     const actions: [RegExp, Step['kind'] | null][] = [
-      [/^(?:Select|Close)/, null],
+      [/^(?:Select|Go back)/, null],
       [/palette|field list/i, 'root'],
       [/Mark/, 'mark'],
       [/Lock/, 'lock'],
@@ -209,7 +262,12 @@ describe('docs', () => {
           .slice(1, -1)
           .map((cell) => cell.trim()),
       )
-    expect(rows.length).toBeGreaterThanOrEqual(12)
+    // What the table lists, by kind of press, to be compared with what chordFor really maps.
+    const listed = { combo: [] as string[], meta: [] as string[], bare: [] as string[] }
+    const keyOf = (token: string) => {
+      const raw = token.replace(/[⌘⇧]/g, '')
+      return raw === '⌫' ? 'backspace' : raw.toLowerCase()
+    }
 
     for (const [keys, action] of rows) {
       const match = actions.find(([re]) => re.test(action))
@@ -222,6 +280,7 @@ describe('docs', () => {
         const at = `${token} (${action})`
         expect(kindOf(e, count), at).toBe(kind)
         if (kind === null) continue
+        listed[e.shiftKey ? 'combo' : e.metaKey ? 'meta' : 'bare'].push(keyOf(token))
         if (e.metaKey) {
           expect(kindOf({ ...e, metaKey: false, ctrlKey: true }, count), `Ctrl ${at}`).toBe(kind)
         }
@@ -240,6 +299,21 @@ describe('docs', () => {
         }
       }
     }
+
+    // Black box, the other way round: every key chordFor maps, as a combo and as a bare key, is
+    // in the table. A mapping the README omits, or a row it drops, fails here.
+    const probe = (press: Partial<KeyboardEventLike>) =>
+      [...'abcdefghijklmnopqrstuvwxyz', 'Delete', 'Backspace']
+        .filter((key) =>
+          [1, 3].some(
+            (count) => kindOf({ ...ev('x'), shiftKey: false, ...press, key }, count) !== null,
+          ),
+        )
+        .map((key) => key.toLowerCase())
+        .sort()
+    expect(probe({ metaKey: true, shiftKey: true })).toEqual([...new Set(listed.combo)].sort())
+    expect(probe({ metaKey: true, shiftKey: false })).toEqual([...new Set(listed.meta)].sort())
+    expect(probe({ metaKey: false, shiftKey: false })).toEqual([...new Set(listed.bare)].sort())
 
     // The one key that means two things depends on how many items are selected.
     const d = ev('D')
@@ -271,6 +345,22 @@ describe('docs', () => {
     expect(CONTRIBUTING).toContain('`present`')
     expect(CONTRIBUTING).toContain('test/<file>.test.ts::<part of a test title>')
     expect(CONTRIBUTING).toContain('APPROVED_CUTS')
+
+    // Layout: most steps are *-step.tsx, and the two that are not are named.
+    expect(CONTRIBUTING).toMatch(/most steps are `\*-step\.tsx`/i)
+    expect(CONTRIBUTING).not.toContain('Each palette step is')
+    for (const exception of ['field-editor.tsx', 'duplicate-dialog.tsx']) {
+      expect(CONTRIBUTING).toContain(`\`${exception}\``)
+      expect(existsSync(resolve(process.cwd(), 'src/ui', exception))).toBe(true)
+    }
+    // Rules: delete and transfer act on the reviewed snapshot (the code freezes one), and the
+    // caution does not promise a ban.
+    expect(CONTRIBUTING).toContain('**Delete and transfer act on the snapshot the user reviewed.**')
+    for (const step of ['delete-step.tsx', 'transfer-step.tsx']) {
+      expect(text(`src/ui/${step}`)).toContain('snapshot')
+    }
+    expect(CONTRIBUTING).toContain('secondary rate limit')
+    expect(CONTRIBUTING).toContain('Never bypass the queue or its 500 ms pacing.')
   })
 
   it('PRIVACY.md matches what the code does', () => {
@@ -312,10 +402,20 @@ describe('docs', () => {
       "host_permissions: ['https://api.github.com/*', 'https://github.com/*']",
     )
 
-    // Avatars are the one other thing the browser loads; the policy has to say so.
+    // The only absolute URLs in the source are GitHub's: the endpoint, the new-token page the
+    // setup UI links to, the pages the content script matches and a docs link in a comment.
+    const hosts = sourceFiles.flatMap(({ code }) =>
+      [...code.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]),
+    )
+    expect([...new Set(hosts)].sort()).toEqual(['api.github.com', 'docs.github.com', 'github.com'])
+
+    // What the extension loads by itself besides API calls is avatar pictures; the policy names
+    // them, and does not claim they are the only thing a click can open.
     if (sourceFiles.some(({ code }) => /<Avatar[^>]*\ssrc=/.test(code))) {
       expect(PRIVACY).toContain('avatars.githubusercontent.com')
     }
+    expect(PRIVACY).toContain('the only thing the extension itself loads')
+    expect(PRIVACY).not.toContain('only other thing')
   })
 
   it('the landing page lists the real browsers, scopes and features', () => {
@@ -327,6 +427,20 @@ describe('docs', () => {
       ...INDEX.matchAll(/class="lp-browser[^"]*"><span class="lp-browser-dot"><\/span>(\w+)/g),
     ].map((m) => m[1])
     expect(browsers).toEqual(['Chrome', 'Edge', 'Firefox'])
+
+    // The diagram puts each job where it runs: the queue and retry policy in the content script,
+    // the token and every GitHub request in the worker.
+    const columns = INDEX.split('<div class="lp-arch-col')
+      .slice(1)
+      .map((block) => block.slice(0, block.indexOf('</ul>')))
+    const column = (title: string) => columns.find((c) => c.includes(`>${title}<`)) ?? ''
+    expect(column('Content Script')).toMatch(/500 ms/)
+    expect(column('Content Script')).toMatch(/Retry-After/)
+    expect(column('Background Worker')).toMatch(/token/i)
+    expect(column('Background Worker')).toMatch(/every GraphQL request/)
+    expect(column('Background Worker')).not.toMatch(/500 ms|one write at a time|retries/i)
+    expect(text('src/lib/write-queue.ts')).toContain('wait: 500')
+    expect(text('src/lib/query-client.ts')).toContain('retryDelayMs')
 
     for (const { scope } of REQUIRED_SCOPES) expect(INDEX).toContain(`<code>${scope}</code>`)
     expect(INDEX).toContain(PAT_URL)
