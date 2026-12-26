@@ -20,4 +20,6 @@ jobs:
           bun install --frozen-lockfile
           bun run test
           bun run typecheck
-          bun run build
+          bun run build:chrome
+          bun run build:firefox
+          bun run build:edge
