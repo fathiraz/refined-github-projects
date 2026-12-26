@@ -188,6 +188,21 @@ describe('the chord handler', () => {
     expect(palette.snapshot()).toEqual({ kind: 'root' })
   })
 
+  it('takes a matched chord in the capture phase, before any listener on its target, and leaves an unmatched key alone', () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const seen = vi.fn()
+    target.addEventListener('keydown', seen)
+    try {
+      chord('k', target, { metaKey: true })
+      expect(seen).not.toHaveBeenCalled()
+      chord('q', target, {})
+      expect(seen).toHaveBeenCalledTimes(1)
+    } finally {
+      target.remove()
+    }
+  })
+
   it('never stops a key that is no chord', () => {
     for (const target of [document.body, input()]) {
       const { seen } = pageSees('q', target, {})

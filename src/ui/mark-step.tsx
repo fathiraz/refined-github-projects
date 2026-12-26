@@ -81,6 +81,8 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   if (verb === 'close' || verb === 'notPlanned' || verb === 'lock') selection.clear()
 }
 
+const NotLoaded = () => <p className="rgp-step-note">The project has not loaded yet.</p>
+
 function VerbIcon({ verb }: { verb: MarkVerb }) {
   switch (verb) {
     case 'close':
@@ -110,9 +112,7 @@ export function markBody(props: PaletteProps): ReactNode {
 
   return (
     <div className="rgp-palette-list">
-      {loaded.length === 0 ? (
-        <p className="rgp-step-note">The project has not loaded yet.</p>
-      ) : null}
+      {loaded.length === 0 ? <NotLoaded /> : null}
       {pullRequests > 0 ? (
         <p className="rgp-step-note">
           {plural(pullRequests, 'pull request')} in the selection will be skipped: only Lock and
@@ -163,6 +163,7 @@ export function LockBody(props: PaletteProps): ReactNode {
       <p className="rgp-palette-lock-warning">
         Other users can't add new comments until the conversation is unlocked.
       </p>
+      {loadedItems(props).length === 0 ? <NotLoaded /> : null}
       <div className="rgp-palette-lock-reasons">
         <RadioGroup name="lock-reason">
           <RadioGroup.Label visuallyHidden>Lock reason</RadioGroup.Label>

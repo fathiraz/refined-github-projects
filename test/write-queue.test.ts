@@ -415,6 +415,27 @@ describe('reportFailure', () => {
     cancelQueue()
   })
 
+  it('Retry Failed keeps a held-back failure: it lands once the retried run clears', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(shouldRetry).mockReturnValue(false)
+      vi.mocked(request).mockRejectedValueOnce(serverError())
+      enqueueWrites([task('I1')], { title: 'Rename', verb: 'Renaming' })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(queuePhase(currentState())).toBe('partial')
+      reportFailure({ title: 'New issue', verb: 'Applying fields' }, '#121', 'fields not applied')
+
+      vi.mocked(request).mockResolvedValue(undefined as never)
+      retryFailed()
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(currentState()).toMatchObject({ title: 'Rename', done: 1 })
+      await vi.advanceTimersByTimeAsync(5_000) // the clean Rename card clears itself
+      expect(currentState()).toMatchObject({ title: 'New issue', failed: 1 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('joins a card of its own run, live or settled', () => {
     const run = { title: 'New issue', verb: 'Applying fields' }
     reportFailure(run, '#1', 'a')

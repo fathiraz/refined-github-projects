@@ -74,10 +74,12 @@ const listeners = new Set<() => void>()
  *  it alone — a new run started right after Cancel still has to wait it out. */
 let blockedUntil = 0
 
-/** Test seam: the window and the pacing gap outlive Cancel by design, so a suite drops them
- *  itself. `stop()` clears pacer's pending wait timer; production never calls it. */
+/** Test seam: the window, the pacing gap and any held-back failure outlive Cancel by design,
+ *  so a suite drops them itself. `stop()` clears pacer's pending wait timer; production never
+ *  calls it. */
 export function resetRateLimitHold(): void {
   blockedUntil = 0
+  waiting.length = 0
   queuer.stop()
   queuer.start()
 }

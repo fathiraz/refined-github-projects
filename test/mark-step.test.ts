@@ -396,3 +396,12 @@ test('nothing loaded: no write, no busy flag, and the not-loaded note instead', 
   expect(enqueue).not.toHaveBeenCalled()
   expect(props.setBusy).not.toHaveBeenCalled()
 })
+
+test('Lock with nothing loaded says the project has not loaded, and sends nothing', async () => {
+  const props = propsFor({ step: { kind: 'lock' }, items: [] })
+  await show(createElement(LockBody, props))
+  expect(host.textContent).toContain('The project has not loaded yet.')
+  await click(lockFoot())
+  expect(enqueue).not.toHaveBeenCalled()
+  expect(props.setBusy).not.toHaveBeenCalled()
+})
