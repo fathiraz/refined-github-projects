@@ -14,9 +14,10 @@ function drop(slot: HTMLElement): void {
 }
 
 /** GitHub's own React can wipe a slot out of its cell without telling us. Its
- *  root would stay subscribed to the selection store, so unmount those. */
-export function sweepSlots(): void {
-  for (const slot of roots.keys()) if (!slot.isConnected) drop(slot)
+ *  root would stay subscribed to the selection store, so unmount those. `all`
+ *  drops every slot, for a page that is no longer a project. */
+export function sweepSlots(all = false): void {
+  for (const slot of roots.keys()) if (all || !slot.isConnected) drop(slot)
 }
 
 /**

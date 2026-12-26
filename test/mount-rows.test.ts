@@ -49,7 +49,8 @@ const click = (el: Element) =>
 const rows = () => [...document.querySelectorAll<HTMLElement>('[role="row"]')]
 const keyOf = (row: Element) => row.querySelector<HTMLElement>('.rgp-slot')?.dataset.rgpKey
 const boxIn = (el: Element) => el.querySelector<HTMLElement>('.rgp-slot [role="checkbox"]')!
-const groupBox = (i: number) => boxIn(document.querySelectorAll('.rgp-slot-group')[i].parentElement!)
+const groupBox = (i: number) =>
+  boxIn(document.querySelectorAll('.rgp-slot-group')[i].parentElement!)
 const selected = () => [...selection.snapshot()].sort()
 
 // Row indexes in TABLE
@@ -110,7 +111,8 @@ describe('boxes', () => {
 describe('a row box', () => {
   it('is the only checkbox on its row, so GitHub has none of its own to hide', () => {
     mount()
-    const checkboxes = (row: Element) => row.querySelectorAll('[role="checkbox"], input[type="checkbox"]')
+    const checkboxes = (row: Element) =>
+      row.querySelectorAll('[role="checkbox"], input[type="checkbox"]')
     for (const i of [ROW_A11, ROW_B11]) expect(checkboxes(rows()[i])).toHaveLength(1)
     mount()
     expect(checkboxes(rows()[ROW_A11])).toHaveLength(1)
@@ -184,8 +186,7 @@ describe('what a click selects', () => {
 })
 
 describe('GitHub reusing a row element', () => {
-  const relink = (row: Element, href: string) =>
-    row.querySelector('a')!.setAttribute('href', href)
+  const relink = (row: Element, href: string) => row.querySelector('a')!.setAttribute('href', href)
 
   it('re-keys the box when the row is reused for another issue', () => {
     mount()
@@ -226,5 +227,37 @@ describe('the project in the URL', () => {
     setUrl('https://github.com/users/example/projects/2/views/1')
     mount()
     expect(selected()).toEqual([])
+  })
+})
+
+describe('leaving the project', () => {
+  it('removes every box and draws none on a page that is not a project', () => {
+    mount()
+    expect(document.querySelectorAll('.rgp-slot').length).toBeGreaterThan(0)
+    setUrl('https://github.com/example-org/repo-a/issues')
+    mount()
+    expect(document.querySelectorAll('.rgp-slot')).toHaveLength(0)
+    document.body.insertAdjacentHTML('beforeend', issue('repo-a', 20))
+    mount()
+    expect(document.querySelectorAll('.rgp-slot')).toHaveLength(0)
+  })
+})
+
+describe('accessible names', () => {
+  it("names each row box by its item, and a group box by the group's own name", () => {
+    mount()
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
+    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe(`Select ${B11}`)
+    expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 40')
+  })
+
+  it('keeps the group box when only its count changes', () => {
+    document.body.innerHTML = `<div role="row"><div role="cell"><button>Collapse group Sprint 14</button>Sprint 14<span>6</span></div></div>${issue('repo-a', 11)}`
+    mount()
+    const before = document.querySelector('.rgp-slot-group')
+    expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 14')
+    document.querySelector('[role="cell"] > span:not(.rgp-slot)')!.textContent = '7'
+    mount()
+    expect(document.querySelector('.rgp-slot-group')).toBe(before)
   })
 })

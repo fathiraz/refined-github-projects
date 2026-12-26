@@ -511,3 +511,39 @@ describe('an IME composition in the bar input', () => {
     expect(enqueue).not.toHaveBeenCalled()
   })
 })
+
+describe('switching to another project without a reload', () => {
+  const setUrl = (url: string) =>
+    (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(url)
+  const start = location.href
+  afterEach(() => {
+    setUrl(start)
+    selection.scope(null)
+  })
+
+  it('drops the staged chips and closes the palette', async () => {
+    setUrl('https://github.com/users/example/projects/1/views/1')
+    await act(async () => selection.scope('users/example/1'))
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    stageStatus()
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+    expect(palette.snapshot()).not.toBeNull()
+
+    setUrl('https://github.com/users/example/projects/2/views/1')
+    await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(0)
+  })
+
+  it('closes a palette opened with nothing selected too', async () => {
+    setUrl('https://github.com/users/example/projects/1/views/1')
+    await act(async () => selection.scope('users/example/1'))
+    await act(async () => palette.set({ kind: 'root' }))
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+
+    setUrl('https://github.com/users/example/projects/2/views/1')
+    await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+  })
+})

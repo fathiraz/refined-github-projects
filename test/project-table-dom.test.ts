@@ -170,6 +170,20 @@ test('groupLabel reads only the sanitized name span, not the count/estimate/date
   expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe('Sprint 14')
 })
 
+test("groupLabel reads the group's name off its collapse button when there is no sanitized span", () => {
+  for (const button of [
+    '<button aria-label="Collapse group Sprint 14"><svg></svg></button>',
+    '<button><span>Expand group Sprint 14</span></button>',
+  ]) {
+    document.body.innerHTML = `
+      <div role="row"><div role="cell">
+        ${button}Sprint 14<span data-component="CounterLabel">6</span>
+        <span data-component="Label">Estimate: 5</span><span>Sep 16 - Sep 29</span>
+      </div></div>`
+    expect(groupLabel(document.querySelector<HTMLElement>('[role="row"]')!)).toBe('Sprint 14')
+  }
+})
+
 test('a group owns the rows between it and the next group header', () => {
   document.body.innerHTML = TABLE
   const [first, second] = groupHeaderRows()

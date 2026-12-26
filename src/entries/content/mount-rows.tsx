@@ -28,7 +28,13 @@ const rowIds = (row: HTMLElement) => () => {
 }
 
 export function mountRows(): void {
-  selection.scope(projectKey(location.href))
+  const project = projectKey(location.href)
+  selection.scope(project)
+  // GitHub navigates without a reload: off a project, its rows are not ours to box.
+  if (project === null) {
+    sweepSlots(true)
+    return
+  }
   widenGutter()
   sweepSlots()
 
@@ -40,7 +46,7 @@ export function mountRows(): void {
     syncSlot(
       cell,
       key,
-      () => <TriCheckbox ids={rowIds(row)} label="item" />,
+      () => <TriCheckbox ids={rowIds(row)} label={key ?? 'item'} />,
       (slot) => {
         slot.classList.add('rgp-slot-gutter')
         cell.append(slot)
@@ -50,13 +56,15 @@ export function mountRows(): void {
 
   // Group and header boxes read the live DOM, so they repaint on every pass:
   // more rows may have loaded since they last drew.
-  for (const header of groupHeaderRows()) {
+  // Keyed by position, not label: a label read off the whole cell can carry the item count,
+  // and a key that changes with it would rebuild the box on every count change.
+  for (const [i, header] of groupHeaderRows().entries()) {
     const host = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
     if (!host) continue
     const label = groupLabel(header) ?? 'group'
     syncSlot(
       host,
-      label,
+      `group-${i}`,
       () => <TriCheckbox ids={() => groupItemIds(header)} label={label} />,
       (slot) => {
         slot.classList.add('rgp-slot-group')

@@ -23,6 +23,7 @@ import {
   groupLabel,
   itemIdOf,
   itemKey,
+  projectKey,
   projectRows,
 } from '@/lib/project-table-dom'
 import { scopeSummary } from '@/lib/selection-scope'
@@ -61,6 +62,17 @@ export function SelectionBar() {
   const focusInput = () => inputRef.current?.focus()
   const { projectId, fields, fieldsTruncated, items: allItems } = useProjectFields()
   const gate = useTokenGate()
+
+  // GitHub opens another project without a reload; the selection store drops the selection
+  // (and re-renders this bar). Staged chips and an open step belong to the old project too.
+  const project = projectKey(location.href)
+  const lastProject = useRef(project)
+  useEffect(() => {
+    if (project === lastProject.current) return
+    lastProject.current = project
+    setChips([])
+    palette.set(null)
+  }, [project])
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
   // at zero selection, and chordFor already returns null for chords that need

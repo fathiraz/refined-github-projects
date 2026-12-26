@@ -116,7 +116,14 @@ export function groupLabel(header: HTMLElement): string | null {
   // name in this span so it can sanitize user content, and it's the only
   // reliable way to read just the name back out.
   const name = cell.querySelector<HTMLElement>('[class*="sanitized-group-header-text"]')
-  return (name ?? cell).textContent?.trim() || null
+  if (name) return name.textContent?.trim() || null
+  // GitHub no longer always renders that span. Its collapse button names the group, as
+  // "Collapse group Sprint 14" (or "Expand group …"), with none of the count or badges.
+  const button = cell.querySelector('button')
+  const named = (button?.getAttribute('aria-label') ?? button?.textContent ?? '')
+    .trim()
+    .match(/^(?:Collapse|Expand) group (.+)/i)
+  return named?.[1].trim() || cell.textContent?.trim() || null
 }
 
 /** The group header immediately above `row`, or null in an ungrouped view.
