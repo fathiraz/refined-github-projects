@@ -56,6 +56,7 @@ import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
 import { SelectionBar } from '@/ui/selection-bar'
 import { syncSprintButton } from '@/ui/sprint-step'
+import { realGroupHeader } from './group-header-fixture'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -587,5 +588,22 @@ describe('cmd-K with nothing selected', () => {
     expect(document.activeElement).toBe(input())
     press('Escape', document.activeElement!)
     expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('the scope line on a grouped table', () => {
+  it('names the group by its bare name, read off the real header', async () => {
+    const table = document.createElement('div')
+    table.innerHTML = `${realGroupHeader('Sprint 14')}
+      <div role="row"><div role="gridcell"><div draggable="true">1</div></div>
+        <div role="rowheader"><a href="/example-org/example-repo/issues/1">Example task 1</a></div></div>`
+    document.body.append(table)
+    try {
+      await act(async () => selection.clear())
+      await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+      expect(host.querySelector('.rgp-bar-scope')?.textContent).toBe('in Sprint 14')
+    } finally {
+      table.remove()
+    }
   })
 })

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mountRows } from '@/entries/content/mount-rows'
 import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
+import { realGroupHeader } from './group-header-fixture'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -25,8 +26,7 @@ const issue = (repo: string, n: number) =>
 const pullRequest = item('<a href="/example-org/repo-a/pull/5">a pull request</a>')
 const draft = item('<span>A draft item</span>')
 const addItem = '<div role="row"><div role="cell"><input role="combobox" /></div></div>'
-const group = (label: string) =>
-  `<div role="row"><div role="cell"><button><svg></svg></button>${label}</div></div>`
+const group = (label: string) => realGroupHeader(label)
 
 // What GitHub renders: a header row with an empty gutter cell, then groups whose
 // items are issues, a pull request, a draft, and the inline "add item" row.
@@ -251,12 +251,19 @@ describe('accessible names', () => {
     expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 40')
   })
 
-  it('keeps the group box when only its count changes', () => {
-    document.body.innerHTML = `<div role="row"><div role="cell"><button>Collapse group Sprint 14</button>Sprint 14<span>6</span></div></div>${issue('repo-a', 11)}`
+  it('names the group box by the bare name on the real header, collapsed or not', () => {
+    document.body.innerHTML = `${realGroupHeader('Sprint 14', { collapsed: true })}${realGroupHeader('No Sprint', { dates: false })}`
+    mount()
+    expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 14')
+    expect(groupBox(1).getAttribute('aria-label')).toBe('Select No Sprint')
+  })
+
+  it('keeps the group box when only its count changes, even where the label carries the count', () => {
+    // An older header with no named button: the label falls back to the cell text, count and all.
+    document.body.innerHTML = `<div role="row"><div role="cell"><button><svg></svg></button>Sprint 14<span class="count">6</span></div></div>${issue('repo-a', 11)}`
     mount()
     const before = document.querySelector('.rgp-slot-group')
-    expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 14')
-    document.querySelector('[role="cell"] > span:not(.rgp-slot)')!.textContent = '7'
+    document.querySelector('.count')!.textContent = '5'
     mount()
     expect(document.querySelector('.rgp-slot-group')).toBe(before)
   })

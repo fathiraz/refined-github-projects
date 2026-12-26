@@ -13,6 +13,7 @@ import {
   watchCreateClick,
   watchCreateKey,
 } from '@/lib/create-issue-dom'
+import { realGroupHeader } from './group-header-fixture'
 
 /** The live dialog, minus everything RGP never touches. Hashes differ from
  *  the ones captured in the browser on purpose: GitHub regenerates them on
@@ -147,28 +148,42 @@ describe('newRowRef', () => {
 
 describe('decideApply', () => {
   it('never applies without evidence the Create button was clicked', () => {
-    expect(decideApply({ hadDialog: true, hasDialog: false, hasNewRow: false, clicked: false })).toBe('none')
-    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: true, clicked: false })).toBe('none')
+    expect(
+      decideApply({ hadDialog: true, hasDialog: false, hasNewRow: false, clicked: false }),
+    ).toBe('none')
+    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: true, clicked: false })).toBe(
+      'none',
+    )
   })
 
   it('never applies just because the dialog appeared', () => {
-    expect(decideApply({ hadDialog: false, hasDialog: true, hasNewRow: false, clicked: true })).toBe('none')
+    expect(
+      decideApply({ hadDialog: false, hasDialog: true, hasNewRow: false, clicked: true }),
+    ).toBe('none')
   })
 
   it('applies once a new row appears while "Create more" keeps the dialog open', () => {
-    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: true, clicked: true })).toBe('apply')
+    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: true, clicked: true })).toBe(
+      'apply',
+    )
   })
 
   it('waits for the new row before applying while the dialog is still open', () => {
-    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: false, clicked: true })).toBe('none')
+    expect(decideApply({ hadDialog: true, hasDialog: true, hasNewRow: false, clicked: true })).toBe(
+      'none',
+    )
   })
 
   it('applies once the dialog closes after a click, even with no row yet', () => {
-    expect(decideApply({ hadDialog: true, hasDialog: false, hasNewRow: false, clicked: true })).toBe('apply')
+    expect(
+      decideApply({ hadDialog: true, hasDialog: false, hasNewRow: false, clicked: true }),
+    ).toBe('apply')
   })
 
   it('never applies when there was never a dialog to begin with', () => {
-    expect(decideApply({ hadDialog: false, hasDialog: false, hasNewRow: false, clicked: true })).toBe('none')
+    expect(
+      decideApply({ hadDialog: false, hasDialog: false, hasNewRow: false, clicked: true }),
+    ).toBe('none')
   })
 })
 
@@ -250,9 +265,9 @@ describe('watchCreateKey', () => {
 })
 
 describe('clearAddItemGroup', () => {
-  it('resets the reflected group note, so a later ungrouped session shows none', () => {
+  it('reflects the bare group name, and resets it so a later ungrouped session shows none', () => {
     document.body.innerHTML = `
-      <div role="row"><div role="rowheader"><button></button>Sprint 13</div></div>
+      ${realGroupHeader('Sprint 13')}
       <div role="row"><div role="gridcell"><input role="combobox" /></div></div>`
     const stop = watchAddItemGroup()
     const input = document.querySelector('input[role="combobox"]')!

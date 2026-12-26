@@ -108,22 +108,31 @@ export function groupHeaderRows(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[role="row"]')).filter(isGroupHeaderRow)
 }
 
+/** "Collapse group Sprint 14" (or "Expand group …") names the group and nothing else. */
+const groupNameOf = (text: string | null | undefined): string | undefined =>
+  text?.trim().match(/^(?:Collapse|Expand) group (.+)/i)?.[1].trim()
+
+/** The cell also holds the item count (twice, once visually hidden), an estimate badge, an
+ *  iteration's dates and the group's actions button, so the cell's text is the last resort. */
 export function groupLabel(header: HTMLElement): string | null {
   const cell = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
   if (!cell) return null
-  // The cell also holds the collapse button, item count, and (for iteration
-  // groups) an estimate badge and date range — GitHub wraps the group's own
-  // name in this span so it can sanitize user content, and it's the only
-  // reliable way to read just the name back out.
-  const name = cell.querySelector<HTMLElement>('[class*="sanitized-group-header-text"]')
-  if (name) return name.textContent?.trim() || null
-  // GitHub no longer always renders that span. Its collapse button names the group, as
-  // "Collapse group Sprint 14" (or "Expand group …"), with none of the count or badges.
   const button = cell.querySelector('button')
-  const named = (button?.getAttribute('aria-label') ?? button?.textContent ?? '')
-    .trim()
-    .match(/^(?:Collapse|Expand) group (.+)/i)
-  return named?.[1].trim() || cell.textContent?.trim() || null
+  // 1. ARIA first: the collapse button is named by a tooltip span through aria-labelledby.
+  const labelledBy = button?.getAttribute('aria-labelledby')
+  const byTooltip = labelledBy ? groupNameOf(document.getElementById(labelledBy)?.textContent) : undefined
+  // 2. The span GitHub sanitizes the user's group name in, current class and the older one.
+  const name = cell.querySelector<HTMLElement>(
+    '[class*="SanitizedHtml"], [class*="sanitized-group-header-text"]',
+  )
+  // 3. A button named directly, 4. the whole cell.
+  return (
+    byTooltip ||
+    name?.textContent?.trim() ||
+    groupNameOf(button?.getAttribute('aria-label') ?? button?.textContent) ||
+    cell.textContent?.trim() ||
+    null
+  )
 }
 
 /** The group header immediately above `row`, or null in an ungrouped view.
