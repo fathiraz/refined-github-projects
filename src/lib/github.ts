@@ -243,8 +243,8 @@ export const REPO_ISSUE_TYPES = `
     }
   }`
 
-/** Relationship pickers search across the whole account, not one repo — a
- *  blocking issue routinely lives in another repository. */
+/** Relationship picker search. Unscoped it would reach all of GitHub, so the caller prefixes
+ *  `repo:owner/name` for one repository, else `user:owner` for one owner's repositories. */
 export const SEARCH_ISSUES = `
   query RgpSearchIssues($q: String!) {
     search(type: ISSUE, query: $q, first: 20) {
