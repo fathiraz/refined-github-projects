@@ -189,8 +189,17 @@ describe('the value types GitHub added', () => {
     // cannot share a selection set and GitHub would reject the whole query.
     const start = ITEM_VALUES.indexOf('issueFieldValue {')
     const block = ITEM_VALUES.slice(start, ITEM_VALUES.indexOf('}\n          }', start))
+    for (const fragment of [
+      'IssueFieldTextValue { textValue: value }',
+      'IssueFieldDateValue { dateValue: value }',
+      'IssueFieldNumberValue { numberValue: value }',
+      'IssueFieldSingleSelectValue { name }',
+      'IssueFieldMultiSelectValue { multiValue: value }',
+    ]) {
+      expect(block).toContain(`... on ${fragment}`)
+    }
     const values = [...block.matchAll(/\bvalue\b/g)]
-    expect(values.length).toBeGreaterThan(0)
+    expect(values).toHaveLength(4)
     for (const m of values) expect(block.slice(m.index! - 2, m.index!)).toBe(': ')
   })
 })

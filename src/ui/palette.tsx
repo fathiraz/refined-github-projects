@@ -174,18 +174,14 @@ export interface PaletteProps {
    *  selection-bar.tsx's `rowsFor`/`commit`. */
   active: number
   setActive: (i: number) => void
-  /** The typed-value step's scratch input. Owned by the bar for the same
-   *  reason `active` is: `goTo` resets it at every transition instead of a
-   *  `useEffect` reacting to `step` changing. */
-  draft: string
   /** Moves to another step, or closes the palette with `null`. Resets the
-   *  query, highlighted row, typed-value draft and busy flag, and hands focus
+   *  query, highlighted row and busy flag, and hands focus
    *  back to the bar's input. Owned by selection-bar.tsx, which also drives
    *  transitions the palette cannot (chords, Escape, Enter, Apply). */
   goTo: (next: Step | null) => void
   /** Set once a `fire()`/`apply()` gets refused by `enqueueWrites` because a
    *  differently-named run is already live. One flag, owned by the bar like
-   *  `active`/`draft`, shared by every step instead of each keeping its own. */
+   *  `active`, shared by every step instead of each keeping its own. */
   busy: boolean
   setBusy: (busy: boolean) => void
 }

@@ -53,7 +53,6 @@ export function SelectionBar() {
   // The step this bar last set itself. A different one came from outside (the Sprint button).
   const ownStep = useRef<Step | null>(null)
   const [active, setActive] = useState(0)
-  const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   // What the "nothing to change" warning was raised for: it shows only while both still hold.
   const [nothing, setNothing] = useState<{ chips: Chip[]; selected: ReadonlySet<string> } | null>(null)
@@ -139,14 +138,13 @@ export function SelectionBar() {
     if (gate !== 'ok' && step) palette.set(null)
   }, [gate, step])
 
-  // Resets the per-step scratch state (query, highlighted row, typed-value
-  // draft) and hands focus back to the bar's own input — except into a typed
+  // Resets the per-step scratch state (query, highlighted row, busy flag)
+  // and hands focus back to the bar's own input — except into a typed
   // field, whose own `<TextInput autoFocus>` should keep it. Called at every
   // transition instead of a `useEffect` reacting to `step` changing.
   function goTo(next: Step | null) {
     setQuery('')
     setActive(0)
-    setDraft('')
     setBusy(false)
     setNothing(null)
     setStep(next)
@@ -304,7 +302,6 @@ export function SelectionBar() {
           close={() => goTo(null)}
           active={active}
           setActive={setActive}
-          draft={draft}
           goTo={goTo}
           busy={busy}
           setBusy={setBusy}

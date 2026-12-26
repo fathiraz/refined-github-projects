@@ -68,7 +68,7 @@ Every write runs through one queue card with live progress:
 | `⌘⇧L`, `L` | Open the Lock step |
 | `⌘⇧M`, `T` | Open Transfer issues |
 | `⌘⇧D`, `D` | Open Deep duplicate, with exactly one item selected |
-| `⌘⇧V` | Open Export CSV |
+| `⌘⇧V` | Export CSV |
 | `⌘⇧⌫`, `Delete`, `D` | Open the Delete confirm step (`D` does this only with two or more items selected) |
 
 ## Where it fits

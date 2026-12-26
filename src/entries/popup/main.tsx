@@ -72,7 +72,7 @@ function Popup() {
                             }
                           />
                           <FormControl.Caption>
-                            Stored in your browser only. Never sent to any server.{' '}
+                            Stored in your browser only. Sent only to api.github.com.{' '}
                             <a href={PAT_URL} target="_blank" rel="noreferrer">
                               Need one? Generate a PAT with the right scopes.
                             </a>

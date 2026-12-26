@@ -47,7 +47,6 @@ const propsFor = (all: ProjectItem[], selected: Set<string>, over: Partial<Palet
     close: vi.fn(),
     active: 0,
     setActive: vi.fn(),
-    draft: '',
     goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),

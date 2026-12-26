@@ -12,7 +12,7 @@ import { type PaletteProps } from '@/ui/palette'
 async function read(props: PaletteProps, ids: string[]): Promise<ItemValues[] | string> {
   if (props.fieldsTruncated) return 'This project has too many fields to export every column.'
   if (ids.length < props.selected.size) {
-    return 'Some selected items are not loaded yet. Wait for the project to load.'
+    return 'Some selected items are not in the loaded project, so no file was written.'
   }
   try {
     return await queryClient.query({

@@ -75,7 +75,6 @@ const propsFor = (over: Partial<PaletteProps> = {}) =>
     close: vi.fn(),
     active: 0,
     setActive: vi.fn(),
-    draft: '',
     goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),
@@ -170,7 +169,9 @@ describe('the export step', () => {
   it('writes no file when a selected item is not loaded, rather than a short one', async () => {
     const props = propsFor({ selected: new Set([itemKey(all[0]), 'example-org/gone#9']) })
     await show(props)
-    expect(flash()?.textContent).toMatch(/not loaded/i)
+    expect(flash()?.textContent).toBe(
+      'Some selected items are not in the loaded project, so no file was written.',
+    )
     expect(fetchValues).not.toHaveBeenCalled()
     expect(download).not.toHaveBeenCalled()
   })

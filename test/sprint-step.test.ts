@@ -114,7 +114,6 @@ const propsFor = (over: Partial<PaletteProps> = {}) =>
     close: vi.fn(),
     active: 0,
     setActive: vi.fn(),
-    draft: '',
     goTo: vi.fn(),
     busy: false,
     setBusy: vi.fn(),

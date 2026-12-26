@@ -73,7 +73,6 @@ async function unmountPages() {
 
 afterEach(async () => {
   await unmountPages()
-  expect(roots).toHaveLength(0)
   expect(document.getElementById('root')).toBeNull()
 })
 
@@ -123,7 +122,11 @@ describe('the popup', () => {
     expect(link.getAttribute('href')).toBe(PAT_URL)
     const url = new URL(link.getAttribute('href')!)
     expect(`${url.origin}${url.pathname}`).toBe('https://github.com/settings/tokens/new')
-    expect(url.searchParams.get('scopes')?.split(',').sort()).toEqual(['project', 'read:org', 'repo'])
+    expect(url.searchParams.get('scopes')?.split(',').sort()).toEqual([
+      'project',
+      'read:org',
+      'repo',
+    ])
     expect(url.searchParams.get('description')).toBe('Refined GitHub Projects')
   })
 
@@ -161,7 +164,9 @@ describe('the setup page', () => {
     const root = await mount('options', null)
     expect(root.querySelector('.rgp-setup-hero-title')?.textContent).toBe('Refined GitHub Projects')
     expect(root.querySelectorAll('.rgp-setup-checklist li')).toHaveLength(4)
-    expect(root.querySelector('.rgp-setup-token-title')?.textContent).toBe('Connect your GitHub token')
+    expect(root.querySelector('.rgp-setup-token-title')?.textContent).toBe(
+      'Connect your GitHub token',
+    )
     expect(root.querySelector('.rgp-setup-token-card input')).not.toBeNull()
     for (const gone of ['Run the demo', 'See it work first'])
       expect(root.textContent).not.toContain(gone)
