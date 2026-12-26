@@ -40,8 +40,14 @@ export function isRateLimit(error: unknown): error is GithubError {
   return error instanceof GithubError && error._tag === 'GithubRateLimitError'
 }
 
-/** What GitHub writes in the body of a secondary rate limit it sends without headers. */
+/** What GitHub writes in the body of a secondary rate limit it sends without headers. A 403
+ *  body comes from GitHub's edge, never from user content, so a loose match is safe there. */
 export const RATE_LIMIT_TEXT = /rate limit|abuse/i
+
+/** GitHub's own wording at the start of a GraphQL error message. Anchored, because a message
+ *  can quote user content (a repository named anti-abuse). */
+export const RATE_LIMIT_MESSAGE =
+  /^(?:you have exceeded a (?:secondary )?rate limit|api rate limit exceeded|you have triggered an abuse detection mechanism)/i
 
 interface RateLimitHeaders {
   retryAfter: number
@@ -57,8 +63,10 @@ interface RateLimitHeaders {
  */
 export function rateLimitWait(h: RateLimitHeaders): number {
   if (h.retryAfter > 0) return h.retryAfter
-  if (h.rateLimitRemaining === 0 && h.rateLimitReset != null) {
-    return Math.min(3600, Math.max(0, Math.ceil(h.rateLimitReset - Date.now() / 1000)))
+  // A reset already past, or not a time at all, says nothing: wait the minute.
+  if (h.rateLimitRemaining === 0 && h.rateLimitReset != null && h.rateLimitReset > 0) {
+    const wait = Math.ceil(h.rateLimitReset - Date.now() / 1000)
+    if (wait > 0) return Math.min(3600, wait)
   }
   return 60
 }

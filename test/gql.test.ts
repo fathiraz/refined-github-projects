@@ -106,12 +106,12 @@ describe('rate-limit classification', () => {
     }
   })
 
-  it('a reset in the past never yields a negative wait, and a far reset is capped at an hour', async () => {
+  it('a reset in the past falls back to a minute, and a far reset is capped at an hour', async () => {
     await patStorage.setValue('t')
     const now = Date.now()
     vi.spyOn(Date, 'now').mockReturnValue(now)
     for (const [offset, expected] of [
-      [-30, 0],
+      [-30, 60],
       [86_400, 3600],
     ]) {
       respondWith(
@@ -126,6 +126,43 @@ describe('rate-limit classification', () => {
       )
       expect(await gql('q', {})).toMatchObject({ ok: false, error: { retryAfter: expected } })
     }
+  })
+
+  it('a garbage reset with no budget left falls back to a minute', async () => {
+    await patStorage.setValue('t')
+    respondWith(
+      () =>
+        new Response('', {
+          status: 429,
+          headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': 'soon' },
+        }),
+    )
+    expect(await gql('q', {})).toMatchObject({ ok: false, error: { retryAfter: 60 } })
+  })
+
+  it('a GraphQL error whose message merely mentions abuse or a rate limit stays a GraphQL error', async () => {
+    for (const message of [
+      "Could not resolve to a Repository with the name 'example-org/anti-abuse'.",
+      "Could not resolve to an Issue titled 'rate limit docs'.",
+    ]) {
+      const res = await decode(Response.json({ errors: [{ type: 'NOT_FOUND', message }] }))
+      expect(res).toMatchObject({ ok: false, error: { _tag: 'GithubGraphQLError', message } })
+    }
+  })
+
+  it('a RATE_LIMITED entry anywhere in errors[] is a rate limit', async () => {
+    const res = await decode(
+      Response.json({
+        errors: [
+          { type: 'NOT_FOUND', message: 'Could not resolve to a node.' },
+          { type: 'RATE_LIMITED', message: 'API rate limit exceeded for user.' },
+        ],
+      }),
+    )
+    expect(res).toMatchObject({
+      ok: false,
+      error: { _tag: 'GithubRateLimitError', retryAfter: 60 },
+    })
   })
 
   it('a plain 403 permission error stays a client error and is not retried', async () => {

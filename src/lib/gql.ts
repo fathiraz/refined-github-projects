@@ -1,4 +1,10 @@
-import { GithubError, RATE_LIMIT_TEXT, classifyHttpError, rateLimitWait } from '@/lib/errors'
+import {
+  GithubError,
+  RATE_LIMIT_MESSAGE,
+  RATE_LIMIT_TEXT,
+  classifyHttpError,
+  rateLimitWait,
+} from '@/lib/errors'
 import type { GqlResult, SerializedGithubError } from '@/lib/messages'
 import { patStorage } from '@/lib/storage'
 
@@ -108,15 +114,17 @@ export async function decode<T = unknown>(res: Response): Promise<GqlResult<T>> 
   }
 
   if (body.errors?.length) {
-    const [first] = body.errors
-    // GitHub also answers a rate limit with a 200 and an errors[] entry.
-    if (first.type === 'RATE_LIMITED' || RATE_LIMIT_TEXT.test(first.message)) {
+    // GitHub also answers a rate limit with a 200 and an errors[] entry, not always the first.
+    const limited = body.errors.find(
+      (e) => e.type === 'RATE_LIMITED' || RATE_LIMIT_MESSAGE.test(e.message),
+    )
+    if (limited) {
       return {
         ok: false,
         error: serialize(
           new GithubError({
             _tag: 'GithubRateLimitError',
-            message: first.message,
+            message: limited.message,
             status: res.status,
             retryAfter: rateLimitWait(rateLimitHeaders(res.headers)),
           }),
