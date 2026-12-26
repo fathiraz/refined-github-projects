@@ -13,7 +13,16 @@ export default defineConfig({
       'GitHub Projects, but the way it should work. Bulk edit, close, delete, and deep duplicate items — all from the table.',
     permissions: ['storage'],
     host_permissions: ['https://api.github.com/*', 'https://github.com/*'],
-    action: { default_popup: 'popup.html' },
+    action: {
+      default_popup: 'popup.html',
+      default_icon: {
+        '16': 'icon/16.png',
+        '32': 'icon/32.png',
+        '48': 'icon/48.png',
+        '96': 'icon/96.png',
+        '128': 'icon/128.png',
+      },
+    },
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

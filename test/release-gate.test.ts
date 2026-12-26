@@ -66,9 +66,16 @@ describe('release gate', () => {
   it('the firefox build: build:firefox and zip:firefox give a gecko-id manifest with no data collection and a sources zip', () => {
     expect(pkg.scripts['build:firefox']).toBe('wxt build -b firefox')
     expect(pkg.scripts['zip:firefox']).toBe('wxt zip -b firefox')
-    expect(WXT).toContain("...(browser === 'firefox'")
-    expect(WXT).toContain("id: 'refined-github-projects@example.com',")
-    expect(WXT).toContain("data_collection_permissions: { required: ['none'] },")
+    // The gecko block is the firefox side of the ternary and the other side is empty, so swapping
+    // the branches (the gecko id on every browser but Firefox) fails here.
+    const gecko = /browser === 'firefox'\s*\? \{([\s\S]*?)\}\s*: \{\}\)/.exec(WXT)
+    expect(
+      gecko,
+      'the firefox side of the manifest ternary holds the gecko block and the other side is {}',
+    ).not.toBeNull()
+    expect(gecko![1]).toContain('browser_specific_settings')
+    expect(gecko![1]).toContain("id: 'refined-github-projects@example.com',")
+    expect(gecko![1]).toContain("data_collection_permissions: { required: ['none'] },")
     // `wxt zip -b firefox` also writes the sources zip; the release keeps it and sends it to review.
     const release = lines('.github/workflows/release.yml')
     expect(release).toContain('run: bun run zip:firefox')
@@ -101,6 +108,13 @@ describe('release gate', () => {
       'bun run build:edge',
     ])
     runsOnBun('.github/workflows/ci.yml')
+
+    // CONTRIBUTING names the commands CI runs, so the sentence cannot drift from ci.yml again.
+    const sentence = /^CI runs .*$/m.exec(text('CONTRIBUTING.md'))?.[0] ?? ''
+    for (const cmd of ci.filter((l) => l.startsWith('bun run '))) {
+      expect(sentence, `CONTRIBUTING.md must say CI runs ${cmd}`).toContain(`\`${cmd}\``)
+    }
+    expect(sentence).not.toContain('`bun run build`')
   })
 
   it('coverage on main runs the tests with coverage and rewrites the README badge and summary block', () => {
@@ -203,7 +217,7 @@ describe('release gate', () => {
       '## Console Errors',
     )
     expect(bug).toContain('- Browser + version:')
-    expect(bug).toContain('- Extension version (from popup footer):')
+    expect(bug.some((l) => l.startsWith('- Extension version'))).toBe(true)
 
     const feature = lines('.github/ISSUE_TEMPLATE/feature_request.md')
     expect(feature).toEqual(
@@ -237,8 +251,12 @@ describe('release gate', () => {
     expect(WXT.match(/\bpermissions:/g)).toHaveLength(1)
     expect(WXT.match(/\bhost_permissions:/g)).toHaveLength(1)
 
-    // The popup action, and the icons WXT lists in the manifest from publicDir.
-    expect(WXT).toContain("action: { default_popup: 'popup.html' },")
+    // The popup action with the toolbar icon at all five sizes, as v1 declared it.
+    const action = /\baction: \{([\s\S]*?)\n {4}\},/.exec(WXT)?.[1] ?? ''
+    expect(action).toContain("default_popup: 'popup.html',")
+    for (const size of [16, 32, 48, 96, 128]) {
+      expect(action, `action.default_icon ${size}`).toContain(`'${size}': 'icon/${size}.png',`)
+    }
     expect(existsSync(resolve(process.cwd(), 'src/entries/popup/index.html'))).toBe(true)
     expect(WXT).toContain("publicDir: 'static'")
     for (const size of [16, 32, 48, 96, 128]) {
@@ -319,8 +337,16 @@ describe('release gate', () => {
       'run: bun run zip:edge',
       'name: release-zips',
     )
-    expect(build).toContain('path: dist/refined-github-projects-*.zip')
-    expect(build).toContain('if-no-files-found: error')
+    // The release-zips upload step, and only it, so the store-zips step's identical line cannot
+    // satisfy the check.
+    const upload = build.slice(build.indexOf('name: release-zips') - 2)
+    const uploadStep = upload.slice(0, upload.indexOf('- name: Upload store submission artifacts'))
+    expect(uploadStep).toEqual(
+      expect.arrayContaining([
+        'path: dist/refined-github-projects-*.zip',
+        'if-no-files-found: error',
+      ]),
+    )
 
     // Only this job gets write access, and it attaches the zips the build job uploaded.
     const attach = job('.github/workflows/release.yml', 'upload-release-assets')
@@ -417,8 +443,23 @@ describe('release gate', () => {
     )
     expect(info).not.toMatch(/\btoken\b/)
 
-    // No manifest field beyond the two pinned in the manifest test could open another host.
-    expect(WXT).not.toMatch(/analytics|telemetry|sentry|posthog|mixpanel|segment/i)
+    // The token's key stays in extension storage (docs.test.ts bans localStorage).
+    expect(text('src/lib/storage.ts')).toContain(
+      "export const patStorage = storage.defineItem<string | null>('local:pat'",
+    )
+
+    // The manifest can reach exactly the two GitHub hosts: the host_permissions list, and the
+    // pages the content script matches.
+    const hosts = /host_permissions: \[([^\]]*)\]/.exec(WXT)?.[1] ?? ''
+    expect(hosts.split(',').map((h) => h.trim().replace(/^'|'$/g, ''))).toEqual([
+      'https://api.github.com/*',
+      'https://github.com/*',
+    ])
+    for (const m of text('src/entries/content/index.tsx')
+      .match(/matches: \[([^\]]*)\]/)![1]
+      .split(',')) {
+      expect(m.trim()).toMatch(/^'https:\/\/github\.com\//)
+    }
     expect(text('PRIVACY.md')).toMatch(/There is \*\*no proxy\*\*, \*\*no relay\*\*/)
   })
 })

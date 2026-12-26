@@ -13,7 +13,7 @@ bun run build:firefox  # dist/firefox-mv2
 bun run build:edge     # dist/edge-mv3
 ```
 
-CI runs `bun run test`, `bun run typecheck` and `bun run build` on every push and pull request.
+CI runs `bun run test`, `bun run typecheck`, `bun run build:chrome`, `bun run build:firefox` and `bun run build:edge` on every push and pull request.
 
 ## Layout
 
