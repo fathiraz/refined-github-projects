@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Refined GitHub Projects — Bulk operations, sprint tooling, zero backend</title>
-<meta name="description" content="The browser extension that adds bulk edit, deep duplicate, and sprint management to GitHub Projects V2. MIT-licensed, runs in your browser, your token never leaves your machine." />
+<meta name="description" content="The browser extension that adds bulk edit, deep duplicate, and sprint management to GitHub Projects V2. MIT-licensed, runs in your browser, your token is stored on your device and sent only to api.github.com." />
 <meta property="og:title" content="Refined GitHub Projects" />
 <meta property="og:description" content="Bulk operations and sprint tooling GitHub Projects V2 should have shipped with." />
 <link rel="stylesheet" href="style.css" />
@@ -24,7 +24,7 @@
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
       <a href="#install">Install</a>
-      <a href="#roadmap">Roadmap</a>
+      <a href="#roadmap">What ships</a>
     </nav>
     <span class="rgp-header-spacer"></span>
     <div class="rgp-header-actions">
@@ -44,14 +44,14 @@
       <div class="lp-hero-copy">
         <div class="lp-badge">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.53 1.282a.5.5 0 0 1 .94 0l1.17 3.156 3.156 1.17a.5.5 0 0 1 0 .94l-3.156 1.17-1.17 3.156a.5.5 0 0 1-.94 0l-1.17-3.156-3.156-1.17a.5.5 0 0 1 0-.94l3.156-1.17 1.17-3.156Z"/></svg>
-          Chrome Web Store &amp; Firefox Add-ons live · Manifest V3 · No backend
+          Chrome Web Store &amp; Firefox Add-ons · Open source · No backend
         </div>
         <h1 class="lp-h1">
           The bulk operations<br />
           <span class="lp-h1-accent">GitHub Projects forgot.</span>
         </h1>
         <p class="lp-lede">
-          The bulk operations and sprint tooling GitHub Projects V2 should have shipped with — running entirely in your browser, your token never leaves your machine.
+          The bulk operations and sprint tooling GitHub Projects V2 should have shipped with — running entirely in your browser; your token is stored on your device and sent only to api.github.com.
         </p>
         <div class="lp-hero-actions">
           <a class="rgp-btn rgp-btn-primary rgp-btn-large" href="https://chromewebstore.google.com/detail/refined-github-projects/ljkfilkmedkcpckabpeeiacjefhnlplg">
@@ -64,10 +64,10 @@
           </a>
         </div>
         <div class="lp-hero-stats">
-          <div class="lp-hs"><div class="lp-hs-num">12</div><div class="lp-hs-label">bulk actions</div></div>
-          <div class="lp-hs"><div class="lp-hs-num">5</div><div class="lp-hs-label">browsers supported</div></div>
-          <div class="lp-hs"><div class="lp-hs-num">100%</div><div class="lp-hs-label">local &amp; private</div></div>
-          <div class="lp-hs"><div class="lp-hs-num">MV3</div><div class="lp-hs-label">manifest version</div></div>
+          <div class="lp-hs"><div class="lp-hs-num">3</div><div class="lp-hs-label">browsers tested</div></div>
+          <div class="lp-hs"><div class="lp-hs-num">500 ms</div><div class="lp-hs-label">between writes</div></div>
+          <div class="lp-hs"><div class="lp-hs-num">0</div><div class="lp-hs-label">servers of ours</div></div>
+          <div class="lp-hs"><div class="lp-hs-num">MIT</div><div class="lp-hs-label">licensed</div></div>
         </div>
       </div>
 
@@ -134,14 +134,12 @@
             <span class="rgp-check is-indeterminate">—</span>
             <span class="lp-bulk-count"><strong>4</strong> selected</span>
             <span class="lp-bulk-divider"></span>
-            <span class="rgp-btn rgp-btn-small">Actions</span>
-            <span class="rgp-btn rgp-btn-small">Edit fields</span>
-            <span class="rgp-btn rgp-btn-small">Close</span>
-            <span class="rgp-btn rgp-btn-small">Duplicate</span>
-            <span class="rgp-btn rgp-btn-small">Export</span>
+            <span class="lp-bulk-count">Type a field or value, or press ⌘K</span>
             <span class="lp-bulk-spacer"></span>
+            <span class="rgp-btn rgp-btn-small">Mark ▾</span>
+            <span class="rgp-btn rgp-btn-small">…</span>
             <span class="rgp-kbd-seq">
-              <kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">B</kbd>
+              <kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">K</kbd>
             </span>
           </div>
         </div>
@@ -175,7 +173,7 @@
       <div class="lp-pain">
         <div class="lp-pain-icon">🔒</div>
         <div class="lp-pain-title">No visibility into background ops</div>
-        <div class="lp-pain-body">When you do find a workaround — via API or script — there's no progress indicator, no rate-limit safety, and a 403 ban if you fire too fast.</div>
+        <div class="lp-pain-body">When you do find a workaround — via API or script — there's no progress indicator, no rate-limit safety, and GitHub can rate-limit or block a token that fires too fast.</div>
       </div>
     </div>
 
@@ -187,7 +185,7 @@
       </div>
       <div class="lp-prow">
         <div class="lp-prow-problem">✕ Can't edit N items at once</div>
-        <div class="lp-prow-solution">✓ Bulk Edit Wizard — pick fields, set values, apply to all</div>
+        <div class="lp-prow-solution">✓ Field palette — pick a field, set a value, see what it will write, apply to all</div>
       </div>
       <div class="lp-prow">
         <div class="lp-prow-problem">✕ GitHub's duplicate copies only the title</div>
@@ -199,11 +197,11 @@
       </div>
       <div class="lp-prow">
         <div class="lp-prow-problem">✕ No visibility into background API calls</div>
-        <div class="lp-prow-solution">✓ Live Queue Tracker — real-time progress, rate-limit safe</div>
+        <div class="lp-prow-solution">✓ Queue card — live progress, Cancel, Retry failed, rate-limit safe</div>
       </div>
       <div class="lp-prow">
         <div class="lp-prow-problem">✕ Destructive actions have no guardrail</div>
-        <div class="lp-prow-solution">✓ Every bulk write requires explicit confirmation</div>
+        <div class="lp-prow-solution">✓ Field edits, renames, deletes and transfers show what they will write before you apply; delete and transfer act only on what you reviewed</div>
       </div>
     </div>
   </section>
@@ -211,56 +209,54 @@
   <!-- Features -->
   <section class="lp-section rgp-section" id="features">
     <div class="rgp-eyebrow">Features</div>
-    <h2 class="rgp-h2">Twelve bulk operations, one queue, zero backend.</h2>
+    <h2 class="rgp-h2">Every bulk operation, one queue, zero backend.</h2>
 
     <div class="lp-feature-grid">
-      <div class="lp-feat-eyebrow-row">
-        <span>01 / BULK ACTIONS</span><span>02 / EDIT WIZARD</span><span>03 / DEEP DUPLICATE</span><span>04 / SPRINT MGMT</span>
-      </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-severe">⚡</div>
-        <div class="lp-feat-title">Bulk Edit Wizard</div>
-        <div class="lp-feat-body">Three-step flow: pick fields, set values, review the diff. One queue, sequential mutations, full audit before a single API call fires.</div>
+        <div class="lp-feat-title">Edit fields</div>
+        <div class="lp-feat-body">Set any project field, plus title, description, a comment, assignees, labels, issue type, parent and dependencies. A staged edit shows what it will write, and to how many items, before you apply it.</div>
         <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">E</kbd></span></div>
       </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-done">⎘</div>
-        <div class="lp-feat-title">Deep Duplicate</div>
-        <div class="lp-feat-body">GitHub's duplicate copies the title. Ours clones the issue: every project field, assignee, label, body, sub-issue link.</div>
+        <div class="lp-feat-title">Deep duplicate</div>
+        <div class="lp-feat-body">GitHub's duplicate copies the title. Ours clones the issue: description, assignees, labels, issue type and project fields, plus its parent and dependency links if you opt in.</div>
         <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">D</kbd></span></div>
       </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-success">📅</div>
-        <div class="lp-feat-title">End Sprint</div>
-        <div class="lp-feat-body">Pick the target iteration. Incomplete items auto-assign. The queue handles re-parenting in the background.</div>
-        <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">N</kbd></span></div>
+        <div class="lp-feat-title">Sprint</div>
+        <div class="lp-feat-body">A Sprint button in the project header shows the active sprint's progress. End sprint moves the open items to the iteration you pick, one paced write at a time.</div>
       </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-accent">⇨</div>
-        <div class="lp-feat-title">Bulk Transfer</div>
-        <div class="lp-feat-body">Move issues to another repository — history, comments, sub-issue links intact.</div>
+        <div class="lp-feat-title">Transfer issues</div>
+        <div class="lp-feat-body">Move issues to another repository of the same owner. Pull requests and items already there are listed as skipped before anything is sent.</div>
         <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">M</kbd></span></div>
       </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-attention">🔒</div>
-        <div class="lp-feat-title">Bulk Lock</div>
-        <div class="lp-feat-body">Lock conversations with a reason. Off-topic, too heated, resolved, spam — apply to N issues at once.</div>
+        <div class="lp-feat-title">Mark</div>
+        <div class="lp-feat-body">Close (completed or not planned), reopen, lock with a reason, unlock, pin and unpin the selected issues.</div>
+        <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">X</kbd></span></div>
       </div>
       <div class="lp-feat">
-        <div class="lp-feat-icon lp-tone-severe">📌</div>
-        <div class="lp-feat-title">Bulk Pin / Unpin</div>
-        <div class="lp-feat-body">Promote (or demote) important issues at the repository level without clicking through every one.</div>
+        <div class="lp-feat-icon lp-tone-severe">✎</div>
+        <div class="lp-feat-title">Rename, reorder, random assign</div>
+        <div class="lp-feat-body">Find and replace (literal or regex), prefixes, suffixes and templates. Move items to the top, the bottom or beside another item. Spread items across people you pick.</div>
+        <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">R</kbd></span></div>
       </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-default">⬇</div>
-        <div class="lp-feat-title">CSV Export</div>
-        <div class="lp-feat-body">Selected items, every custom field, assignees, labels — exported in a shape that pastes cleanly into a spreadsheet.</div>
+        <div class="lp-feat-title">CSV export</div>
+        <div class="lp-feat-body">Selected items, every readable field, assignees, labels — exported in a shape that pastes cleanly into a spreadsheet.</div>
         <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">V</kbd></span></div>
       </div>
       <div class="lp-feat">
         <div class="lp-feat-icon lp-tone-danger">🗑</div>
-        <div class="lp-feat-title">Bulk Delete</div>
-        <div class="lp-feat-body">Hidden behind admin permissions and a hard confirm. The kind of thing GitHub should require — and didn't.</div>
+        <div class="lp-feat-title">Delete from the project</div>
+        <div class="lp-feat-body">A confirm step lists the items first, and asks you to type a word at ten or more. Only the project items go; the issues stay.</div>
         <div class="lp-feat-kbd"><span class="rgp-kbd-seq"><kbd class="rgp-kbd">⌘</kbd><kbd class="rgp-kbd">⇧</kbd><kbd class="rgp-kbd">⌫</kbd></span></div>
       </div>
     </div>
@@ -279,8 +275,10 @@
         <div class="lp-arch-sub">In the page</div>
         <ul class="lp-arch-lines">
           <li>Observes DOM via MutationObserver</li>
-          <li>Injects UI inside Shadow DOM</li>
+          <li>Injects the UI into the page, in the light DOM</li>
           <li>Sends typed messages — never calls the API</li>
+          <li>One write at a time, 500 ms apart</li>
+          <li>Waits out Retry-After, then retries</li>
         </ul>
       </div>
       <div class="lp-arch-arrow">
@@ -293,9 +291,9 @@
         <div class="lp-arch-title">Background Worker</div>
         <div class="lp-arch-sub">Service worker</div>
         <ul class="lp-arch-lines">
-          <li>Stores PAT in extension storage</li>
-          <li>Sequential queue, sleep(1000) between writes</li>
-          <li>403 / 429 backoff is automatic</li>
+          <li>Stores the token in extension storage</li>
+          <li>Makes every GraphQL request to api.github.com</li>
+          <li>Reports a rate limit with its Retry-After</li>
         </ul>
       </div>
       <div class="lp-arch-arrow">
@@ -316,20 +314,20 @@
     </div>
 
     <div class="lp-rules">
-      <div class="lp-rule">🛡 <span><strong>Never</strong> use Promise.all() for mutations — GitHub will 403-ban your PAT.</span></div>
+      <div class="lp-rule">🛡 <span><strong>Never</strong> use Promise.all() for mutations — GitHub can rate-limit or block a token that fires them at once.</span></div>
       <div class="lp-rule">🛡 <span><strong>Never</strong> call the API from a content script. Always proxy through the worker.</span></div>
-      <div class="lp-rule">🛡 <span>Anchor injected UI to <code>data-testid</code> — not volatile class names.</span></div>
+      <div class="lp-rule">🛡 <span>Anchor injected UI to ARIA roles and stable attributes — not volatile class names.</span></div>
     </div>
   </section>
 
   <!-- Stats -->
   <section class="lp-section rgp-section" id="stats">
     <div class="lp-stats">
-      <div class="lp-stat"><div class="lp-stat-num">12</div><div class="lp-stat-label">bulk operations</div></div>
-      <div class="lp-stat"><div class="lp-stat-num">1s</div><div class="lp-stat-label">between mutations</div></div>
+      <div class="lp-stat"><div class="lp-stat-num">500 ms</div><div class="lp-stat-label">between writes</div></div>
+      <div class="lp-stat"><div class="lp-stat-num">1</div><div class="lp-stat-label">write at a time</div></div>
       <div class="lp-stat"><div class="lp-stat-num">0</div><div class="lp-stat-label">backend services</div></div>
-      <div class="lp-stat"><div class="lp-stat-num">5</div><div class="lp-stat-label">browsers tested</div></div>
-      <div class="lp-stat"><div class="lp-stat-num">99.3%</div><div class="lp-stat-label">TypeScript</div></div>
+      <div class="lp-stat"><div class="lp-stat-num">3</div><div class="lp-stat-label">browsers tested</div></div>
+      <div class="lp-stat"><div class="lp-stat-num">0</div><div class="lp-stat-label">analytics or telemetry</div></div>
     </div>
   </section>
 
@@ -374,11 +372,8 @@
     </div>
     <div class="lp-browser-row">
       <div class="lp-browser"><span class="lp-browser-dot"></span>Chrome <small>tested</small></div>
-      <div class="lp-browser"><span class="lp-browser-dot"></span>Firefox <small>tested</small></div>
-      <div class="lp-browser"><span class="lp-browser-dot"></span>Arc <small>tested</small></div>
       <div class="lp-browser"><span class="lp-browser-dot"></span>Edge <small>tested</small></div>
-      <div class="lp-browser"><span class="lp-browser-dot"></span>Zen <small>tested</small></div>
-      <div class="lp-browser is-roadmap"><span class="lp-browser-dot"></span>Safari <small>roadmap</small></div>
+      <div class="lp-browser"><span class="lp-browser-dot"></span>Firefox <small>tested</small></div>
     </div>
 
     <div class="lp-pat-box">
@@ -388,33 +383,33 @@
           <div class="lp-pat-title">Required PAT scopes</div>
           <div class="lp-pat-sub">Your token is stored locally and goes only to api.github.com — never to any server we control.</div>
         </div>
-        <a class="rgp-btn" href="https://github.com/settings/tokens">Generate token →</a>
+        <a class="rgp-btn" href="https://github.com/settings/tokens/new?scopes=project,read:org,repo&amp;description=Refined+GitHub+Projects">Generate token →</a>
       </div>
       <div class="lp-pat-scopes">
-        <div class="lp-pat-scope"><code>repo</code><span>Read/write issues, labels, assignees</span></div>
-        <div class="lp-pat-scope"><code>read:org</code><span>Read org membership for assignee search</span></div>
-        <div class="lp-pat-scope"><code>project</code><span>Read/write GitHub Projects V2 fields</span></div>
+        <div class="lp-pat-scope"><code>project</code><span>Write to project items and fields</span></div>
+        <div class="lp-pat-scope"><code>read:org</code><span>Read the boards of organizations</span></div>
+        <div class="lp-pat-scope"><code>repo</code><span>Edit issues, labels and assignees</span></div>
       </div>
     </div>
   </section>
 
   <!-- Roadmap -->
   <section class="lp-section rgp-section" id="roadmap">
-    <div class="rgp-eyebrow">Roadmap</div>
-    <h2 class="rgp-h2">What's shipped, what's next.</h2>
+    <div class="rgp-eyebrow">What ships</div>
+    <h2 class="rgp-h2">Everything in the extension today.</h2>
     <div class="lp-roadmap">
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Bulk update fields — Status, Assignee, Sprint, Priority, Labels, custom fields</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Bulk close / reopen issues</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Bulk lock / pin / unpin / transfer / delete</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Bulk rename titles &amp; reorder items</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Edit fields, title, description, comment, assignees, labels, issue type, parent and dependencies</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Mark: close, reopen, lock, unlock, pin and unpin</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Transfer issues and delete items from the project</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Rename titles and reorder items</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Random assign across people you pick</div>
       <div class="lp-rd"><span class="lp-rd-check">✓</span> Export selected items to CSV</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Deep duplicate with all fields and sub-issues</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Sprint management — end sprint with auto-assignment</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Task completion tracker in sprint group headers</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Live queue tracker with real-time progress and rate-limit backoff</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Chrome Web Store release</div>
-      <div class="lp-rd"><span class="lp-rd-check">✓</span> Firefox Add-ons release</div>
-      <div class="lp-rd is-next"><span class="lp-rd-check is-next">○</span> Safari support — manual install via WXT publishing guide</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Deep duplicate with fields, assignees, labels and links</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Sprint progress, per-project settings and End sprint</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Project fields in GitHub's New issue dialog</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Row hover card with fields, labels, parent and sub-issues</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Queue card with progress, Cancel, Retry failed and a rate-limit countdown</div>
+      <div class="lp-rd"><span class="lp-rd-check">✓</span> Chrome Web Store and Firefox Add-ons releases</div>
     </div>
   </section>
 
