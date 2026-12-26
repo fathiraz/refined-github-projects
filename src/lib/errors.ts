@@ -40,14 +40,19 @@ export function isRateLimit(error: unknown): error is GithubError {
   return error instanceof GithubError && error._tag === 'GithubRateLimitError'
 }
 
-/** What GitHub writes in the body of a secondary rate limit it sends without headers. A 403
- *  body comes from GitHub's edge, never from user content, so a loose match is safe there. */
-export const RATE_LIMIT_TEXT = /rate limit|abuse/i
+/** A headerless 403 limit: JSON can name an org, so only its message, anchored; else loosely. */
+export function rateLimitBody(body: string): boolean {
+  try {
+    return RATE_LIMIT_MESSAGE.test(`${(JSON.parse(body) as { message?: unknown } | null)?.message}`)
+  } catch {
+    return /rate limit|abuse/i.test(body)
+  }
+}
 
 /** GitHub's own wording at the start of a GraphQL error message. Anchored, because a message
  *  can quote user content (a repository named anti-abuse). */
 export const RATE_LIMIT_MESSAGE =
-  /^(?:you have exceeded a (?:secondary )?rate limit|api rate limit exceeded|you have triggered an abuse detection mechanism)/i
+  /^(?:you have exceeded a (?:secondary )?rate limit|api rate limit (?:already )?exceeded|you have triggered an abuse detection mechanism)/i
 
 interface RateLimitHeaders {
   retryAfter: number
@@ -82,7 +87,7 @@ export function classifyHttpError(
   args: RateLimitHeaders & {
     status: number
     message: string
-    /** The 403 body read as a secondary rate limit (`RATE_LIMIT_TEXT`). */
+    /** The 403 body read as a secondary rate limit (`rateLimitBody`). */
     rateLimitText?: boolean
   },
 ): GithubError {

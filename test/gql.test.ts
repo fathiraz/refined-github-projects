@@ -182,6 +182,38 @@ describe('rate-limit classification', () => {
     if (!res.ok) expect(shouldRetry(0, new GithubError(res.error))).toBe(false)
   })
 
+  it('a JSON 403 that names an org with "abuse" in its login stays a client error', async () => {
+    await patStorage.setValue('t')
+    respondWith(
+      () =>
+        new Response(
+          JSON.stringify({
+            message:
+              'Although you appear to have the correct authorization credentials, the `anti-abuse-org` organization has an IP allow list enabled, and your IP address is not permitted to access this resource.',
+          }),
+          { status: 403 },
+        ),
+    )
+    const res = await gql('q', {})
+    expect(res).toMatchObject({ ok: false, error: { _tag: 'GithubClientError', status: 403 } })
+    if (!res.ok) expect(shouldRetry(0, new GithubError(res.error))).toBe(false)
+  })
+
+  it.each([
+    [
+      'a JSON 403 saying the limit is already exceeded',
+      JSON.stringify({ message: 'API rate limit already exceeded for user ID 1.' }),
+    ],
+    ['a plain-text 403 naming a secondary limit', 'You have exceeded a secondary rate limit.'],
+  ])('%s is a rate limit', async (_, body) => {
+    await patStorage.setValue('t')
+    respondWith(() => new Response(body, { status: 403 }))
+    expect(await gql('q', {})).toMatchObject({
+      ok: false,
+      error: { _tag: 'GithubRateLimitError', retryAfter: 60 },
+    })
+  })
+
   it('a 429 with Retry-After keeps its exact delay', async () => {
     await patStorage.setValue('t')
     respondWith(

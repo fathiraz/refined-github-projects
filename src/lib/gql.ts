@@ -1,7 +1,7 @@
 import {
   GithubError,
   RATE_LIMIT_MESSAGE,
-  RATE_LIMIT_TEXT,
+  rateLimitBody,
   classifyHttpError,
   rateLimitWait,
 } from '@/lib/errors'
@@ -76,7 +76,7 @@ export async function githubFetch(
           status: res.status,
           message: `HTTP ${res.status}`,
           ...rateLimitHeaders(res.headers),
-          rateLimitText: RATE_LIMIT_TEXT.test(body),
+          rateLimitText: rateLimitBody(body),
         }),
       ),
     }
