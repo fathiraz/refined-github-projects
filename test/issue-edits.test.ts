@@ -700,6 +700,15 @@ describe('relationships', () => {
     const list = host.querySelector('[role="listbox"]')!
     expect(list.querySelector('span')).toBeNull()
     expect(request).not.toHaveBeenCalled()
+    expect(list.textContent).toBe('Type to search issues')
+  })
+
+  it('says no issue matched only once a search has run', async () => {
+    searchReturns()
+    await openField('Blocked by')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'zzz')
+    await settle()
+    expect(host.querySelector('[role="listbox"]')!.textContent).toBe('No matching issues')
   })
 
   it('refuses the relationship picker when the selection spans owners', async () => {

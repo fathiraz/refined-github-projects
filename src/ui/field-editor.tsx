@@ -425,7 +425,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             </div>
           ) : results.length === 0 ? (
             <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              No matching issues
+              {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
             </div>
           ) : (
             results.map((n) => (
