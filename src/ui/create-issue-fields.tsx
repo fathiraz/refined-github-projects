@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom'
 import { type Chip, filterFields } from '@/lib/command-bar'
 import {
+  CREATE_RUN,
   addItemGroup,
   applyFieldsToNewIssue,
   clearAddItemGroup,
@@ -25,6 +26,7 @@ import {
   watchCreateKey,
 } from '@/lib/create-issue-dom'
 import { useProjectFields } from '@/lib/use-project-fields'
+import { reportFailure } from '@/lib/write-queue'
 import { FieldEditor } from '@/ui/field-editor'
 
 /** Tracks GitHub's dialog and hands back the slot to render into. Mirrors the
@@ -98,11 +100,24 @@ function useFieldsSlot(
         hasNewRow: newRowRef() !== null,
         clicked: createWasClicked(),
       })
+      // An earlier apply still running makes `tryApply` skip this create.
+      const busy = applyingRef.current
       if (decision === 'apply') {
         tryApply()
       }
       // The dialog is really gone, and an apply has read what was staged: the next one starts blank.
-      if (!hasDialog && hadDialog) setChips([])
+      if (!hasDialog && hadDialog) {
+        // A skipped create keeps its click evidence for a later retry, but with the dialog gone
+        // its chips are about to be dropped: say so rather than lose them silently.
+        if (decision === 'apply' && busy && chipsRef.current.length > 0) {
+          reportFailure(
+            CREATE_RUN,
+            'New issue',
+            'An earlier new issue was still being set up — fields not applied.',
+          )
+        }
+        setChips([])
+      }
 
       openRef.current = hasDialog
       setSlot(hasDialog ? ensureFieldsSlot(dialog!) : null)

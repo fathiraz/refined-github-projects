@@ -569,6 +569,14 @@ describe('the field list', () => {
     expect(palettes()).not.toContain('No fields match')
   })
 
+  it('shows the Recent hint only while nothing is typed, never beside No fields match', async () => {
+    await setValue(bar(), 'zzzz')
+    expect(palettes()).toContain('No fields match')
+    expect(palettes()).not.toContain('Fields you edit appear under Recent')
+    await setValue(bar(), '')
+    expect(palettes()).toContain('Fields you edit appear under Recent')
+  })
+
   it('opens the field list from the bar for the selected items', async () => {
     await act(async () => bar().dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
     expect(host.querySelector('.rgp-palette-root')).not.toBeNull()

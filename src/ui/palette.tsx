@@ -316,7 +316,7 @@ function rootBody(props: PaletteProps): ReactNode {
   return (
     <>
       {/* Mockup 2d: "the hint explains it rather than hiding it". */}
-      {recent.length === 0 ? (
+      {recent.length === 0 && !query.trim() ? (
         <div className="rgp-palette-note">Fields you edit appear under Recent for quick access.</div>
       ) : null}
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (

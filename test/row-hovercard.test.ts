@@ -155,8 +155,17 @@ describe('opening', () => {
   it('lists the project fields with a colour dot on a single-select value', async () => {
     request.mockImplementation(async () =>
       reply({}, [
-        { name: 'Doing', optionId: 'O_1', color: 'BLUE', field: { id: 'F_s', name: 'Status', dataType: 'SINGLE_SELECT' } },
-        { title: 'Sprint 40', iterationId: 'IT_1', field: { id: 'F_i', name: 'Sprint', dataType: 'ITERATION' } },
+        {
+          name: 'Doing',
+          optionId: 'O_1',
+          color: 'BLUE',
+          field: { id: 'F_s', name: 'Status', dataType: 'SINGLE_SELECT' },
+        },
+        {
+          title: 'Sprint 40',
+          iterationId: 'IT_1',
+          field: { id: 'F_i', name: 'Sprint', dataType: 'ITERATION' },
+        },
       ]),
     )
     await hover()
@@ -193,7 +202,11 @@ describe('assignees and labels', () => {
   })
 
   it('shows the first six labels with their colours and drops the rest', async () => {
-    const nodes = Array.from({ length: 8 }, (_, i) => ({ id: `L_${i}`, name: `label-${i}`, color: '0075ca' }))
+    const nodes = Array.from({ length: 8 }, (_, i) => ({
+      id: `L_${i}`,
+      name: `label-${i}`,
+      color: '0075ca',
+    }))
     request.mockImplementation(async () => reply({ labels: { nodes } }))
     await hover()
     const pills = [...rowOf('Labels').querySelectorAll('.rgp-hover-pill')]
@@ -203,7 +216,12 @@ describe('assignees and labels', () => {
 })
 
 describe('relations', () => {
-  const issue = (n: number, state = 'OPEN') => ({ id: `I_${n}`, number: n, title: `Issue ${n}`, state })
+  const issue = (n: number, state = 'OPEN') => ({
+    id: `I_${n}`,
+    number: n,
+    title: `Issue ${n}`,
+    state,
+  })
 
   it('shows nothing for an item with no relations', async () => {
     await hover()
@@ -212,7 +230,9 @@ describe('relations', () => {
 
   it('shows the parent as plain text', async () => {
     request.mockImplementation(async () =>
-      reply({ parent: { id: 'I_9', number: 9, title: 'Epic', repository: { nameWithOwner: REPO } } }),
+      reply({
+        parent: { id: 'I_9', number: 9, title: 'Epic', repository: { nameWithOwner: REPO } },
+      }),
     )
     await hover()
     expect(rowOf('Parent').textContent).toContain('#9 Epic')
@@ -229,6 +249,7 @@ describe('relations', () => {
     await hover()
     const row = rowOf('Sub-issues · 1/7')
     expect(row.querySelector('[progress]')!.getAttribute('progress')).toBe('14')
+    expect(row.querySelector('[progress]')!.getAttribute('aria-label')).toBe('Sub-issues · 1/7')
     const entries = [...row.querySelectorAll('.rgp-hover-entry')]
     expect(entries.map((e) => e.textContent)).toEqual([
       '✓#2 Issue 2',
@@ -272,6 +293,35 @@ describe('when the details cannot load', () => {
     expect(request).toHaveBeenCalledTimes(2)
     expect(cardText()).toContain('Plan the launch #1')
     expect(cardText()).not.toContain('Could not load details.')
+  })
+})
+
+describe('an item the project read does not have', () => {
+  it('says it could not load instead of spinning, once the project items are in', async () => {
+    document.getElementById('table')!.insertAdjacentHTML('beforeend', issueRow(9))
+    await act(async () => {
+      createRoot(slot(9)).render(createElement('span', { className: 'rgp-cb' }, 'x'))
+    })
+    await hover(9)
+    expect(cardText()).toContain('Could not load details.')
+    expect(cardText()).not.toContain('Loading…')
+    expect(request).not.toHaveBeenCalled()
+  })
+})
+
+describe('placing the card', () => {
+  it('opens above a row near the bottom of the window when the details are already cached', async () => {
+    await hover()
+    await leave()
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300)
+    vi.spyOn(slot(), 'getBoundingClientRect').mockReturnValue({
+      top: window.innerHeight - 40,
+      bottom: window.innerHeight - 20,
+      left: 10,
+    } as DOMRect)
+    await hover()
+    expect(cardText()).toContain('Plan the launch #1')
+    expect(card()!.style.transformOrigin).toBe('bottom left')
   })
 })
 
@@ -325,7 +375,9 @@ describe('closing', () => {
     expect(cardText()).toContain('Plan the launch #1')
 
     await act(async () => {
-      slot(2).dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: slot(1) }))
+      slot(2).dispatchEvent(
+        new MouseEvent('pointerover', { bubbles: true, relatedTarget: slot(1) }),
+      )
       await vi.advanceTimersByTimeAsync(200)
       card()!
         .querySelector('.rgp-hover-title')!
@@ -364,7 +416,9 @@ describe('closing', () => {
     expect(card()).toBeNull()
 
     await act(async () => {
-      box().dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }))
+      box().dispatchEvent(
+        new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }),
+      )
       await vi.advanceTimersByTimeAsync(150)
     })
     await hover()
@@ -449,7 +503,9 @@ describe('closing', () => {
     expect(card()).toBeNull()
 
     await act(async () => {
-      box().dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }))
+      box().dispatchEvent(
+        new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }),
+      )
       await vi.advanceTimersByTimeAsync(150)
     })
     await hover()
@@ -481,9 +537,7 @@ describe('closing', () => {
     await hover()
     await act(async () => {
       slot().dispatchEvent(new Event('pointerout', { bubbles: true }))
-      card()!.dispatchEvent(
-        new MouseEvent('pointerover', { bubbles: true, relatedTarget: slot() }),
-      )
+      card()!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: slot() }))
       await vi.advanceTimersByTimeAsync(150)
     })
     expect(card()).not.toBeNull()
