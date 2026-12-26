@@ -61,7 +61,14 @@ function useFieldsSlot(
 
     function tryApply() {
       if (applyingRef.current) return
-      if (!projectId || chipsRef.current.length === 0) return
+      if (!projectId) return
+      // Nothing staged: the create still counts, so consume it and re-baseline, or its row stays "new"
+      // and chips staged for the next issue would be applied to it.
+      if (chipsRef.current.length === 0) {
+        clearCreateClick()
+        snapshotRows()
+        return
+      }
       // Only cleared once an apply actually starts — leaving it set while
       // `applyingRef` guards a prior in-flight apply lets the next sync()
       // tick retry once that apply finishes, instead of a fast second

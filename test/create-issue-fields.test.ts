@@ -36,7 +36,7 @@ const project = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 
-import { clearCreateClick } from '@/lib/create-issue-dom'
+import { clearCreateClick, snapshotRows } from '@/lib/create-issue-dom'
 import { CreateIssueFields } from '@/ui/create-issue-fields'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -69,6 +69,12 @@ const closeDialog = () => {
   page.querySelector('.backdrop')!.remove()
   return settle()
 }
+const addRow = (n: number) =>
+  page.insertAdjacentHTML(
+    'beforeend',
+    `<div role="row"><div role="gridcell"><a href="/example-org/example-repo/issues/${n}">i${n}</a></div></div>`,
+  )
+const createButton = () => page.querySelector('[data-testid="create-issue-button"]')!
 const slot = () => page.querySelector('.rgp-ci-slot')
 const row = (name: string) =>
   [...(slot()?.querySelectorAll('.rgp-ci-field') ?? [])].find(
@@ -139,17 +145,54 @@ describe('the staged fields', () => {
   })
 
   it('are carried by "Create more" to the next issue, and applied for each', async () => {
+    // The real apply re-arms the row baseline once it has found its row.
+    apply.mockImplementation(async () => snapshotRows())
     await openDialog()
     await stageTyped('Estimate', '4')
     await typeTitle('Plan the launch')
 
-    await click(page.querySelector('[data-testid="create-issue-button"]')!)
-    page.insertAdjacentHTML('beforeend', '<div role="row"><div role="gridcell"><a href="/example-org/example-repo/issues/7">i7</a></div></div>')
+    await click(createButton())
+    addRow(7)
     await settle()
 
     expect(apply).toHaveBeenCalledTimes(1)
     expect(apply.mock.calls[0][0]).toMatchObject([{ fieldName: 'Estimate', display: '4' }])
     expect(value('Estimate')).toBe('4')
+
+    await typeTitle('Plan the next step')
+    await click(createButton())
+    addRow(8)
+    await settle()
+
+    expect(apply).toHaveBeenCalledTimes(2)
+    expect(apply.mock.calls[1][0]).toMatchObject([{ fieldName: 'Estimate', display: '4' }])
+    expect(value('Estimate')).toBe('4')
+  })
+
+  it('with "Create more", a create with nothing staged is not given the fields staged for the next issue', async () => {
+    apply.mockImplementation(async () => snapshotRows())
+    await openDialog()
+    await typeTitle('Plan the launch')
+    await click(createButton())
+    addRow(7)
+    await settle()
+    expect(apply).not.toHaveBeenCalled()
+
+    await stageTyped('Estimate', '4')
+    await settle()
+    expect(apply).not.toHaveBeenCalled()
+
+    // The first create's row is no longer new: a page change before the next row appears applies nothing.
+    await typeTitle('Plan the next step')
+    await click(createButton())
+    page.insertAdjacentHTML('beforeend', '<div class="unrelated"></div>')
+    await settle()
+    expect(apply).not.toHaveBeenCalled()
+
+    addRow(8)
+    await settle()
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(apply.mock.calls[0][0]).toMatchObject([{ fieldName: 'Estimate', display: '4' }])
   })
 
   it('are dropped only once the dialog really closes, after the create has read them', async () => {
@@ -199,6 +242,7 @@ describe('submitting from the keyboard', () => {
     await closeDialog()
 
     expect(apply).toHaveBeenCalledTimes(1)
+    expect(apply.mock.calls[0][0]).toMatchObject([{ fieldName: 'Estimate', display: '4' }])
   })
 
   it('a plain Enter, or Cmd+Enter outside the dialog, is no evidence of a create', async () => {

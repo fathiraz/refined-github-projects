@@ -58,3 +58,21 @@ it('deselects when every current id is already selected', () => {
   click()
   expect(selection.snapshot().size).toBe(0)
 })
+
+it('takes focus on a mouse press, which still starts no drag and reaches nothing behind it', () => {
+  mount(() => ['a'])
+  const behind: Event[] = []
+  const record = (e: Event) => behind.push(e)
+  document.body.addEventListener('mousedown', record)
+  const box = host.querySelector<HTMLElement>('[role="checkbox"]')!
+  const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+
+  act(() => {
+    box.dispatchEvent(press)
+  })
+
+  expect(document.activeElement).toBe(box)
+  expect(press.defaultPrevented).toBe(true)
+  document.body.removeEventListener('mousedown', record)
+  expect(behind).toEqual([])
+})

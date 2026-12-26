@@ -18,6 +18,7 @@ export function TriCheckbox({ ids, label }: { ids: () => string[]; label: string
         // ...nor start a drag of the row, which GitHub begins on mousedown.
         e.stopPropagation()
         e.preventDefault()
+        e.currentTarget.focus() // preventDefault also stops the press from focusing the box
       }}
       onClick={(e) => {
         // Mounted inside GitHub's own clickable/expandable cell — don't let a
