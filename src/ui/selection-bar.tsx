@@ -222,13 +222,18 @@ export function SelectionBar() {
   // Deep duplicate's dialog returns focus itself; a row that already moved focus out of the bar
   // (New issue focuses GitHub's add-item row) keeps it there.
   function returnFocus(was: Step) {
-    const to = opener.current?.isConnected ? opener.current : inputRef.current
+    // An opener gone, or disabled since (the selection emptied with its step open), is skipped.
+    const kept = opener.current?.isConnected && !opener.current.matches(':disabled') ? opener.current : null
     const quiet = quietClose.current
     opener.current = null
     quietClose.current = false
     const now = document.activeElement
-    if (quiet || was.kind === 'duplicate' || !to || to === now) return
+    if (quiet || was.kind === 'duplicate') return
     if (now instanceof HTMLElement && now !== document.body && !now.closest('.rgp-bar')) return
+    // With nothing selected the bar goes with the step, its input too: a row box takes focus.
+    if (!kept && selected.size === 0) return focusRowBox(selected)
+    const to = kept ?? inputRef.current
+    if (!to || to === now) return
     quietFocus.current = true
     to.focus()
     quietFocus.current = false

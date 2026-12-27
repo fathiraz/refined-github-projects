@@ -1080,6 +1080,26 @@ describe("the bar's buttons", () => {
     }
   })
 
+  it('skips an opener that has become disabled when its step closes, so focus does not fall to the page', async () => {
+    const boxes = document.createElement('div')
+    boxes.innerHTML = `<span class="rgp-cb" tabindex="0" data-rgp-key="${key(9)}"></span>`
+    document.body.append(boxes)
+    try {
+      await click(barButton('Mark as'))
+      expect(palette.snapshot()).toEqual({ kind: 'mark' })
+      await act(async () => selection.clear())
+      expect(barButton('Mark as').disabled).toBe(true)
+      const input = host.querySelector<HTMLInputElement>('.rgp-bar-input')!
+      await act(async () => input.focus())
+      while (palette.snapshot()) press('Escape', input)
+      expect(host.querySelector('.rgp-bar')).toBeNull()
+      expect(document.activeElement).not.toBe(document.body)
+      expect(document.activeElement).toBe(boxes.firstElementChild)
+    } finally {
+      boxes.remove()
+    }
+  })
+
   it('puts focus on the box of the row ticked last when a Mark write drops the selection', async () => {
     const boxes = document.createElement('div')
     boxes.innerHTML = [key(9), itemKey(project.items[0] as never)]
