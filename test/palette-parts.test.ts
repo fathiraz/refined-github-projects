@@ -338,6 +338,19 @@ describe('palette rows keep the contract the bar input relies on', () => {
     expect(down.defaultPrevented).toBe(true)
   })
 
+  it('hovering a disabled row leaves the highlight where it was', async () => {
+    const items = project.items
+    project.items = []
+    try {
+      await open({ kind: 'reorder' })
+      await hover(options()[2])
+      expect(options()[2].getAttribute('aria-selected')).toBe('false')
+      expect(active()).toBe(options()[0])
+    } finally {
+      project.items = items
+    }
+  })
+
   it('a disabled row is marked disabled, and neither a click nor Enter selects it', async () => {
     const items = project.items
     project.items = []

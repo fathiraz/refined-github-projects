@@ -151,6 +151,8 @@ const click = (el: Element) =>
 const buttons = (text: string) =>
   [...host.querySelectorAll('button')].filter((b) => b.textContent?.startsWith(text))
 const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
+/** A picker's spinner or empty line: the element right under its search box. */
+const pickerNote = () => host.querySelector('.rgp-target-search')!.nextElementSibling!
 const optionText = () => options().map((o) => o.textContent)
 const optionOf = (text: string) => options().find((o) => o.textContent?.includes(text))!
 const palettes = () => host.querySelector('.rgp-palette')?.textContent ?? ''
@@ -192,11 +194,11 @@ describe('labels, assignees and issue types', () => {
     await openField('Labels')
     expect(optionText()).toEqual(['bug', 'ready'])
     expect(request.mock.calls[0][1]).toMatchObject({ owner: 'example-org', name: 'example-repo' })
-    const pill = optionOf('bug').querySelector<HTMLElement>('span')!
+    const pill = optionOf('bug').querySelector<HTMLElement>('span[style]')!
     expect(pill.style.backgroundColor).toMatch(/d73a4a|rgb\(215, 58, 74\)/i)
-    expect(optionOf('ready').querySelector<HTMLElement>('span')!.style.backgroundColor).not.toBe(
-      pill.style.backgroundColor,
-    )
+    expect(
+      optionOf('ready').querySelector<HTMLElement>('span[style]')!.style.backgroundColor,
+    ).not.toBe(pill.style.backgroundColor)
     await click(optionOf('bug'))
     await apply()
     expect(written()).toEqual([
@@ -375,9 +377,10 @@ describe('labels, assignees and issue types', () => {
       await openField(field)
       const search = host.querySelector<HTMLInputElement>('.rgp-target-search input')!
       expect(search.getAttribute('aria-label')).toBe(`Search ${field}`)
-      const list = host.querySelector('[role="listbox"]')!
-      expect(list.querySelector('span')).not.toBeNull()
-      expect(list.textContent).not.toContain('No matches')
+      // The spinner and the No matches line sit under the search box, outside the listbox.
+      expect(host.querySelector('[role="listbox"]')).toBeNull()
+      expect(pickerNote().querySelector('span')).not.toBeNull()
+      expect(pickerNote().textContent).not.toContain('No matches')
       await act(async () =>
         finish({
           repository: {
@@ -389,7 +392,8 @@ describe('labels, assignees and issue types', () => {
       )
       await settle()
       expect(request.mock.calls.at(-1)![0]).toBe(query)
-      expect(host.querySelector('[role="listbox"]')!.textContent).toContain('No matches')
+      expect(host.querySelector('[role="listbox"]')).toBeNull()
+      expect(pickerNote().textContent).toContain('No matches')
       expect(options()).toHaveLength(0)
       await click(host.querySelector('.rgp-palette-back')!)
     }
@@ -529,7 +533,7 @@ describe('the field list', () => {
     const sections: Record<string, string[]> = {}
     let at = ''
     for (const el of host.querySelectorAll(
-      '.rgp-palette-group, .rgp-palette-row .rgp-palette-label',
+      '.rgp-palette-group, [role="option"] [data-component="ActionList.Item.Label"]',
     )) {
       if (el.classList.contains('rgp-palette-group')) sections[(at = el.textContent!)] = []
       else sections[at].push(el.textContent!)
@@ -697,10 +701,10 @@ describe('relationships', () => {
 
   it('shows no spinner while the search box is still empty', async () => {
     await openField('Blocked by')
-    const list = host.querySelector('[role="listbox"]')!
-    expect(list.querySelector('span')).toBeNull()
+    expect(host.querySelector('[role="listbox"]')).toBeNull()
+    expect(pickerNote().querySelector('span')).toBeNull()
     expect(request).not.toHaveBeenCalled()
-    expect(list.textContent).toBe('Type to search issues')
+    expect(pickerNote().textContent).toBe('Type to search issues')
   })
 
   it('says no issue matched only once a search has run', async () => {
@@ -708,7 +712,8 @@ describe('relationships', () => {
     await openField('Blocked by')
     await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'zzz')
     await settle()
-    expect(host.querySelector('[role="listbox"]')!.textContent).toBe('No matching issues')
+    expect(host.querySelector('[role="listbox"]')).toBeNull()
+    expect(pickerNote().textContent).toBe('No matching issues')
   })
 
   it('refuses the relationship picker when the selection spans owners', async () => {

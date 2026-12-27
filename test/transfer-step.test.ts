@@ -123,7 +123,7 @@ const row = (name: string) =>
   )!
 const rowNames = () =>
   [...host.querySelectorAll('[role="option"]')].map(
-    (o) => o.querySelector('.rgp-palette-label')?.textContent,
+    (o) => o.querySelector('[data-component="ActionList.Item.Label"]')?.textContent,
   )
 const click = (el: Element) => act(async () => (el as HTMLElement).click())
 const text = () => host.textContent ?? ''
@@ -140,7 +140,7 @@ const press = (el: Element, key: string) =>
 const highlighted = () =>
   [...host.querySelectorAll('[role="option"]')]
     .find((o) => o.getAttribute('aria-selected') === 'true')
-    ?.querySelector('.rgp-palette-label')?.textContent
+    ?.querySelector('[data-component="ActionList.Item.Label"]')?.textContent
 
 describe('the transfer step opens on a repository list', () => {
   it('titles itself Transfer N selected items and says where they go', async () => {
@@ -183,13 +183,13 @@ describe('the transfer step opens on a repository list', () => {
     await show(propsFor(all, keys(all)))
     expect(row('repo-secret').querySelector('svg[aria-label="Private"]')).not.toBeNull()
     expect(row('repo-b').querySelector('svg[aria-label="Private"]')).toBeNull()
-    expect(row('repo-old').disabled).toBe(true)
+    expect(row('repo-old').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-old').textContent).toContain('Archived')
-    expect(row('repo-quiet').disabled).toBe(true)
+    expect(row('repo-quiet').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-quiet').textContent).toContain('Issues disabled')
-    expect(row('repo-readonly').disabled).toBe(true)
+    expect(row('repo-readonly').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-readonly').textContent).toContain('Needs moderate access')
-    expect(row('repo-triage').disabled).toBe(true)
+    expect(row('repo-triage').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-triage').textContent).toContain('Needs moderate access')
     await click(row('repo-old'))
     expect(button(/^Transfer/).disabled).toBe(true)

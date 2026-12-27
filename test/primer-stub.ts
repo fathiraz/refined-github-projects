@@ -1,4 +1,11 @@
 import { Children, cloneElement, createElement, type ReactElement, type ReactNode } from 'react'
+import { vi } from 'vitest'
+
+// The palette's rows are Primer's own ActionList, so tests check its real markup, not a copy.
+// Only its own module graph loads: the whole package is slow enough to time a test out.
+const { ActionList } = await vi.importActual<typeof import('@primer/react')>(
+  '../node_modules/@primer/react/dist/ActionList/index.js',
+)
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -53,6 +60,7 @@ const FormControl = Object.assign(host('div'), {
 })
 
 export const primerStub = {
+  ActionList,
   Avatar,
   Label,
   Button,

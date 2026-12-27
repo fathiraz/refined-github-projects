@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -82,13 +82,17 @@ describe('foundations css', () => {
   })
 
   it('rings the palette row, chip-open, create-issue row, rename tab and duplicate row on keyboard focus', () => {
-    for (const cls of [
-      '.rgp-palette-row',
-      '.rgp-chip-open',
-      '.rgp-ci-row',
-      '.rgp-rename-tab',
-      '.rgp-dup-row',
-    ]) {
+    // A palette row is Primer's ActionList item: the ring it draws on keyboard focus ships in
+    // Primer's own stylesheet, which the content script bundles.
+    const dir = resolve(process.cwd(), 'node_modules/@primer/react/dist/ActionList')
+    const primer = readdirSync(dir)
+      .filter((f) => /^ActionList-.*\.css$/.test(f))
+      .map((f) => readFileSync(resolve(dir, f), 'utf8'))
+      .join('\n')
+    expect(primer).toMatch(
+      /\.prc-ActionList-ActionListItem-[\w-]+:not\([^)]*\):focus-visible\{[^}]*outline:2px solid var\(--focus-outline-color,var\(--focus-outlineColor\b/,
+    )
+    for (const cls of ['.rgp-chip-open', '.rgp-ci-row', '.rgp-rename-tab', '.rgp-dup-row']) {
       expect(rulesFor(`${cls}:focus-visible`), cls).toContain('var(--focus-outlineColor)')
     }
   })

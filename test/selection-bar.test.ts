@@ -330,8 +330,8 @@ describe('the Sprint button', () => {
     expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
 
     await act(async () => input().focus())
-    const row = [...host.querySelectorAll<HTMLElement>('.rgp-palette-row')].find(
-      (r) => r.querySelector('.rgp-palette-label')?.textContent === 'Sprint',
+    const row = [...host.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (r) => r.querySelector('[data-component="ActionList.Item.Label"]')?.textContent === 'Sprint',
     )!
     await act(async () => row.click())
     expect(palette.snapshot()).toEqual({ kind: 'sprint' })
@@ -380,7 +380,8 @@ describe('the bar', () => {
   const bar = () => host.querySelector('.rgp-bar')
   const barButton = (text: string) =>
     [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
-  const labels = () => [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+  const labels = () =>
+    [...host.querySelectorAll('[data-component="ActionList.Item.Label"]')].map((l) => l.textContent)
   const pressDown = (target: EventTarget) =>
     act(async () => {
       target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
@@ -565,8 +566,8 @@ describe('Escape with real-browser listener order', () => {
 
   // Export, still reading, has no button of its own: its header's Back button stands in.
   it.each([
-    ['mark', '.rgp-palette button:not(.rgp-palette-back)'],
-    ['reorder', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['mark', '.rgp-palette [role="option"]'],
+    ['reorder', '.rgp-palette [role="option"]'],
     ['export', '.rgp-palette-back'],
   ] as const)(
     'one press from a button in %s goes back to the field list, then closes, then clears',
