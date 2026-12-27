@@ -59,6 +59,74 @@ describe('content overlay css', () => {
   })
 })
 
+/** The declarations of every rule whose selector list includes `selector` (comments stripped). */
+function rulesFor(selector: string): string {
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, sel]) => sel.split(',').some((s) => s.trim() === selector))
+    .map(([, , body]) => body)
+    .join('\n')
+}
+
+describe('foundations css', () => {
+  it('draws the checkbox border at 3:1 contrast with the Primer control token', () => {
+    expect(rulesFor('.rgp-cb')).toContain('border: 1px solid var(--control-borderColor-emphasis)')
+  })
+
+  it("rings the bar's search field when the input inside it has focus", () => {
+    expect(rulesFor('.rgp-bar-field:focus-within')).toContain('var(--focus-outlineColor)')
+  })
+
+  it('grows the checkbox press target to 24px without growing the box', () => {
+    expect(rulesFor('.rgp-cb::before')).toContain('inset: -6px')
+  })
+
+  it('rings the palette row, chip-open, create-issue row, rename tab and duplicate row on keyboard focus', () => {
+    for (const cls of [
+      '.rgp-palette-row',
+      '.rgp-chip-open',
+      '.rgp-ci-row',
+      '.rgp-rename-tab',
+      '.rgp-dup-row',
+    ]) {
+      expect(rulesFor(`${cls}:focus-visible`), cls).toContain('var(--focus-outlineColor)')
+    }
+  })
+
+  it('folds every reduced-motion guard into one block', () => {
+    expect(css.match(/@media \(prefers-reduced-motion: reduce\)/g)).toHaveLength(1)
+  })
+
+  it('uses no raw colour: every colour is a Primer custom property', () => {
+    const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(noComments).not.toMatch(/:[^;{}]*#[0-9a-fA-F]{3,8}\b/)
+    expect(noComments).not.toMatch(/\b(?:rgba?|hsla?)\(/)
+  })
+
+  it('sets no text below 12px', () => {
+    const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const sizes = [...noComments.matchAll(/font(?:-size)?:[^;{}]*?(\d+(?:\.\d+)?)px/g)].map((m) =>
+      Number(m[1]),
+    )
+    expect(sizes.length).toBeGreaterThan(0)
+    expect(sizes.filter((px) => px < 12)).toEqual([])
+  })
+
+  it("sizes the palette to the bar's width and leaves no per-step width variable", () => {
+    expect(css).not.toContain('--rgp-palette-w')
+    expect(rulesFor('.rgp-palette')).toMatch(/width:\s*100%/)
+    expect(rulesFor('.rgp-palette')).toContain('box-sizing: border-box')
+    expect(rulesFor('.rgp-palette')).toContain('max-width: calc(100vw - 16px)')
+  })
+
+  it('raises the bar and palette with the overlay background and floating shadow', () => {
+    for (const cls of ['.rgp-bar', '.rgp-palette']) {
+      expect(rulesFor(cls), cls).toMatch(/background:\s*var\(--overlay-bgColor[,)]/)
+      expect(rulesFor(cls), cls).toContain('box-shadow: var(--shadow-floating-large)')
+    }
+  })
+})
+
 describe('live queue css', () => {
   it('caps the card so it never overhangs a narrow window', () => {
     expect(css).toMatch(/width:\s*min\(380px,\s*100vw - 40px\)/)

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act } from 'react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { createRoot } from 'react-dom/client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountRows } from '@/entries/content/mount-rows'
 import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
@@ -22,7 +23,7 @@ const item = (title: string) =>
   `<div role="row"><div role="gridcell"><div draggable="true">1</div></div>
      <div role="rowheader">${title}</div></div>`
 const issue = (repo: string, n: number) =>
-  item(`<a href="/example-org/${repo}/issues/${n}">issue ${n}</a>`)
+  item(`<a href="/example-org/${repo}/issues/${n}">${repo} issue ${n}</a>`)
 const pullRequest = item('<a href="/example-org/repo-a/pull/5">a pull request</a>')
 const draft = item('<span>A draft item</span>')
 const addItem = '<div role="row"><div role="cell"><input role="combobox" /></div></div>'
@@ -246,9 +247,45 @@ describe('leaving the project', () => {
 describe('accessible names', () => {
   it("names each row box by its item, and a group box by the group's own name", () => {
     mount()
-    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
-    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe(`Select ${B11}`)
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe('Select repo-a issue 11')
+    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe('Select repo-b issue 11')
     expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 40')
+  })
+
+  it('falls back to the owner/repo#number key when a row has no readable title', () => {
+    rows()[ROW_A11].querySelector('a')!.textContent = '  '
+    mount()
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
+  })
+
+  it('renames a row box when GitHub changes the title in place', () => {
+    mount()
+    rows()[ROW_A11].querySelector('a')!.textContent = 'Renamed in place'
+    mount()
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe('Select Renamed in place')
+  })
+
+  it('re-renders no row box on a pass where no title changed', () => {
+    mount()
+    const proto = Object.getPrototypeOf(createRoot(document.createElement('div')))
+    const render = vi.spyOn(proto, 'render')
+    // Group and select-all boxes repaint every pass, so compare the call counts of two passes:
+    // a pass that changes one row's title may cost exactly one more render than one that changes none.
+    mount()
+    const unchangedPass = render.mock.calls.length
+    render.mockClear()
+    rows()[ROW_A11].querySelector('a')!.textContent = 'Renamed in place'
+    mount()
+    const changedPass = render.mock.calls.length
+    render.mockRestore()
+    expect(changedPass).toBe(unchangedPass + 1)
+  })
+
+  it('stamps each row box with its item key, so tools never depend on its name', () => {
+    mount()
+    expect(boxIn(rows()[ROW_A11]).dataset.rgpKey).toBe(A11)
+    expect(boxIn(rows()[ROW_B11]).dataset.rgpKey).toBe(B11)
+    expect(groupBox(0).hasAttribute('data-rgp-key')).toBe(false)
   })
 
   it('names the group box by the bare name on the real header, collapsed or not', () => {

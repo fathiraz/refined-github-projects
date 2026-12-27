@@ -27,6 +27,10 @@ const rowIds = (row: HTMLElement) => () => {
   return id ? [id] : []
 }
 
+// The title a person sees and hears; the key stands in while the link has no text.
+const rowTitle = (row: HTMLElement, key: string) =>
+  row.querySelector('a[href*="/issues/"]')?.textContent?.trim() || key
+
 export function mountRows(): void {
   const project = projectKey(location.href)
   selection.scope(project)
@@ -43,15 +47,29 @@ export function mountRows(): void {
     if (!cell) continue
     const key = itemIdOf(row)
     cell.classList.toggle('rgp-gutter', key !== null)
+    // Re-render a row's box only when its title text changed since the last pass:
+    // a render per pass across hundreds of rows is the cost this avoids.
+    const title = key === null ? null : rowTitle(row, key)
+    const existing = cell.querySelector<HTMLElement>(':scope > .rgp-slot')
+    const refresh = existing !== null && existing.dataset.rgpTitle !== title
     syncSlot(
       cell,
       key,
-      () => <TriCheckbox ids={rowIds(row)} label={key ?? 'item'} />,
+      () => (
+        <TriCheckbox
+          ids={rowIds(row)}
+          label={() => rowTitle(row, key ?? 'item')}
+          itemKey={key ?? undefined}
+        />
+      ),
       (slot) => {
         slot.classList.add('rgp-slot-gutter')
         cell.append(slot)
       },
+      refresh,
     )
+    const slot = cell.querySelector<HTMLElement>(':scope > .rgp-slot')
+    if (slot && title !== null) slot.dataset.rgpTitle = title
   }
 
   // Group and header boxes read the live DOM, so they repaint on every pass:

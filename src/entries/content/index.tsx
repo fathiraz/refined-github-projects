@@ -56,7 +56,8 @@ export default defineContentScript({
     document.body.append(host)
     createRoot(host, ROOT_OPTIONS).render(
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider colorMode="auto">
+        {/* contextOnly: no wrapper of ours, so GitHub's own `data-color-mode` variables apply. */}
+        <ThemeProvider contextOnly>
           <BaseStyles>
             <SelectionBar />
             <CreateIssueFields />
