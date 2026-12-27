@@ -13,7 +13,6 @@ import {
   chipOfOption,
   chipOfValue,
   filterOptions,
-  optionDomId,
   parseValue,
 } from '@/lib/command-bar'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
@@ -28,7 +27,7 @@ import {
   SEARCH_ISSUES,
 } from '@/lib/github'
 import { request } from '@/lib/query-client'
-import { OptionList, StepFoot } from '@/ui/palette'
+import { OptionList, PaletteRow, StepFoot } from '@/ui/palette'
 
 /** Set only when the command bar's own `<input>` is what the user is typing
  *  into — the options list then filters and highlights from the bar's state
@@ -213,30 +212,22 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     return (
       <OptionList bare={!bar} label={field.name}>
         {matches.map((o, i) => (
-          <button
+          <PaletteRow
             key={o.id}
-            type="button"
-            role="option"
-            id={optionDomId(o.id)}
-            aria-selected={i === bar?.active}
-            className="rgp-palette-row"
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseEnter={() => bar?.setActive(i)}
-            onClick={() => commitOption(o)}
-          >
-            <span
-              className="rgp-palette-dot"
-              style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
-            />
-            <span className="rgp-palette-text">
-              <span className="rgp-palette-label">{o.name}</span>
-              {o.startDate ? (
-                <span className="rgp-palette-hint">
-                  Starts {o.startDate} · {o.duration} days
-                </span>
-              ) : null}
-            </span>
-          </button>
+            id={o.id}
+            index={i}
+            active={bar?.active}
+            setActive={bar?.setActive}
+            icon={
+              <span
+                className="rgp-palette-dot"
+                style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
+              />
+            }
+            label={o.name}
+            hint={o.startDate ? `Starts ${o.startDate} · ${o.duration} days` : undefined}
+            onSelect={() => commitOption(o)}
+          />
         ))}
       </OptionList>
     )
@@ -349,46 +340,44 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <OptionList bare label={field.name}>
-          {repoPending ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              <Spinner size="small" />
-            </div>
-          ) : options.length === 0 ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              No matches in {owner}/{repoName}
-            </div>
-          ) : (
-            options.map((o) => (
-              <button
+        {repoPending ? (
+          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+            <Spinner size="small" />
+          </div>
+        ) : options.length === 0 ? (
+          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+            No matches in {owner}/{repoName}
+          </div>
+        ) : (
+          <OptionList bare label={field.name}>
+            {options.map((o) => (
+              <PaletteRow
                 key={o.id}
-                type="button"
-                role="option"
-                className="rgp-palette-row"
-                onClick={() => commitOption(o)}
-              >
-                {editor === 'user' ? (
-                  <>
+                id={o.id}
+                icon={
+                  editor === 'user' ? (
                     <Avatar src={o.avatarUrl ?? ''} size={16} alt="" />
-                    <span className="rgp-palette-label">{o.name}</span>
-                  </>
-                ) : editor === 'label' && o.color ? (
-                  <span style={{ ...hexSwatch(o.color), padding: '2px 8px', borderRadius: 999 }}>
-                    {o.name}
-                  </span>
-                ) : (
-                  <>
+                  ) : editor === 'label' && o.color ? null : (
                     <span
                       className="rgp-palette-dot"
                       style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
                     />
-                    <span className="rgp-palette-label">{o.name}</span>
-                  </>
-                )}
-              </button>
-            ))
-          )}
-        </OptionList>
+                  )
+                }
+                label={
+                  editor === 'label' && o.color ? (
+                    <span style={{ ...hexSwatch(o.color), padding: '2px 8px', borderRadius: 999 }}>
+                      {o.name}
+                    </span>
+                  ) : (
+                    o.name
+                  )
+                }
+                onSelect={() => commitOption(o)}
+              />
+            ))}
+          </OptionList>
+        )}
       </>
     )
   }
@@ -407,23 +396,23 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <OptionList bare label={field.name}>
-          {issuePending && deferred.trim() !== '' ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              <Spinner size="small" />
-            </div>
-          ) : results.length === 0 ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
-            </div>
-          ) : (
-            results.map((n) => (
-              <button
+        {issuePending && deferred.trim() !== '' ? (
+          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+            <Spinner size="small" />
+          </div>
+        ) : results.length === 0 ? (
+          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+            {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
+          </div>
+        ) : (
+          <OptionList bare label={field.name}>
+            {results.map((n) => (
+              <PaletteRow
                 key={n.id}
-                type="button"
-                role="option"
-                className="rgp-palette-row"
-                onClick={() =>
+                id={n.id}
+                label={`#${n.number} ${n.title}`}
+                hint={n.repository.nameWithOwner}
+                onSelect={() =>
                   onCommit({
                     fieldId: field.id,
                     fieldName: field.name,
@@ -433,17 +422,10 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
                     mode: resolvedMode,
                   })
                 }
-              >
-                <span className="rgp-palette-text">
-                  <span className="rgp-palette-label">
-                    #{n.number} {n.title}
-                  </span>
-                  <span className="rgp-palette-hint">{n.repository.nameWithOwner}</span>
-                </span>
-              </button>
-            ))
-          )}
-        </OptionList>
+              />
+            ))}
+          </OptionList>
+        )}
       </>
     )
   }

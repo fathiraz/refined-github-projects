@@ -67,7 +67,7 @@ afterEach(() => {
 
 const click = (el: Element | undefined) => act(async () => (el as HTMLElement).click())
 const button = (label: string) =>
-  [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
+  [...host.querySelectorAll('button, [role="option"]')].find((b) => b.textContent?.includes(label))
 
 test('Rename keeps the selection once it is queued', async () => {
   const props = propsFor()

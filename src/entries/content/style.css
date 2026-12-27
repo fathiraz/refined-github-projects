@@ -330,61 +330,14 @@
   border-bottom: 1px solid var(--borderColor-muted);
 }
 
-/* Every row now carries a hint under its label (Task 3), so the row aligns
-   to the icon's top edge, not its center — the same top-alignment reorder's
-   rows always needed. One row shape, one class: `.rgp-reorder-row` folded in
-   here instead of staying a separate modifier. */
-.rgp-palette-row {
-  display: flex; align-items: flex-start; gap: 8px; width: 100%;
-  padding: 6px 12px; border: 0; background: transparent; cursor: pointer;
-  color: var(--fgColor-default); font: inherit; text-align: left;
-  transition: background-color 120ms ease-out;
-}
-.rgp-palette-row:focus-visible,
+/* Palette rows are Primer's ActionList items, which draw their own layout, hover, active,
+   disabled and focus states; only the other controls need this ring. */
 .rgp-chip-open:focus-visible,
 .rgp-ci-row:focus-visible,
 .rgp-rename-tab:focus-visible,
 .rgp-dup-row:focus-visible {
   outline: 2px solid var(--focus-outlineColor);
   outline-offset: -2px;
-}
-.rgp-palette-row[aria-selected='true'],
-.rgp-palette-row:hover { background: var(--bgColor-neutral-muted); }
-.rgp-palette-row:disabled {
-  opacity: 0.5;
-  cursor: default;
-  pointer-events: none;
-}
-.rgp-palette-chevron { margin-left: auto; color: var(--fgColor-muted); }
-
-.rgp-palette-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--fgColor-muted);
-}
-
-.rgp-palette-label {
-  flex: 1 1 auto;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rgp-palette-text {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1px;
-  text-align: left;
-}
-
-.rgp-palette-hint {
-  overflow: hidden;
-  color: var(--fgColor-muted);
-  font-size: var(--text-body-size-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* 1e — Deep duplicate. Whole rows are clickable, not just the checkmark
@@ -901,8 +854,8 @@ label.rgp-palette-field {
 }
 
 /* 2f — reorder's Custom position step: Before/After toggle, then the search
-   box, then the candidate list (`.rgp-palette-list`/`.rgp-palette-row`, same
-   as the other pickers). */
+   box, then the candidate list (`.rgp-palette-list` and its rows, same as the
+   other pickers). */
 .rgp-target-toggle {
   padding: 10px 12px 4px;
 }
@@ -1308,7 +1261,6 @@ label.rgp-palette-field {
 @media (prefers-reduced-motion: reduce) {
   .rgp-cb,
   .rgp-chip-x,
-  .rgp-palette-row,
   .rgp-dup-row,
   .rgp-rail > i {
     transition: none;

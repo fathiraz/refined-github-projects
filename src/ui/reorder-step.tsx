@@ -1,7 +1,7 @@
 import { SegmentedControl } from '@primer/react'
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from '@primer/octicons-react'
 import type { ReactNode } from 'react'
-import { type Step, optionDomId, plural } from '@/lib/command-bar'
+import { type Step, plural } from '@/lib/command-bar'
 import { UPDATE_ITEM_POSITION } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { type MoveAction, reorderOps } from '@/lib/reorder'
@@ -101,19 +101,15 @@ export function targetBody(props: PaletteProps, step: Extract<Step, { kind: 'tar
       <OptionList label="Custom position">
         <Group label="All items">
           {candidates.map((item, i) => (
-            <button
+            <PaletteRow
               key={item.itemId}
-              type="button"
-              role="option"
-              id={optionDomId(item.itemId)}
-              aria-selected={i === active}
-              className="rgp-palette-row"
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => fire(props, step.action, item.itemId)}
-            >
-              <span className="rgp-palette-label">{item.title}</span>
-            </button>
+              id={item.itemId}
+              index={i}
+              active={active}
+              setActive={setActive}
+              label={item.title}
+              onSelect={() => fire(props, step.action, item.itemId)}
+            />
           ))}
         </Group>
       </OptionList>

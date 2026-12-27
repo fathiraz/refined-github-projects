@@ -273,3 +273,98 @@ describe('step titles and search boxes are not repeated', () => {
     expect(host.textContent).not.toMatch(/Lock \d+ conversations/)
   })
 })
+
+describe('palette rows keep the contract the bar input relies on', () => {
+  const active = () => document.getElementById(input().getAttribute('aria-activedescendant')!)
+  const groupOf = (el: Element | null) => el?.closest('[role="group"]') ?? null
+  const hover = (el: Element) =>
+    act(() => {
+      el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }))
+    })
+
+  it('the active descendant is an option inside the bar listbox, and only it is aria-selected', async () => {
+    await open({ kind: 'root' })
+    const el = active()
+    expect(el).not.toBeNull()
+    expect(el!.getAttribute('role')).toBe('option')
+    expect(el!.closest('[role="listbox"]')!.id).toBe(PALETTE_ID)
+    expect(el!.getAttribute('aria-selected')).toBe('true')
+    for (const option of options().filter((o) => o !== el))
+      expect(option.getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('ArrowDown and ArrowUp move the active option across a group boundary', async () => {
+    await open({ kind: 'root' })
+    const first = groupOf(options()[0])
+    const crossing = options().findIndex((o) => groupOf(o) !== first)
+    expect(crossing).toBeGreaterThan(0)
+    for (let i = 0; i < crossing; i++) press('ArrowDown')
+    expect(active()).toBe(options()[crossing])
+    expect(groupOf(active())).not.toBe(first)
+    press('ArrowUp')
+    expect(active()).toBe(options()[crossing - 1])
+    expect(groupOf(active())).toBe(first)
+  })
+
+  it('Enter selects the active row', async () => {
+    await open({ kind: 'root' })
+    const at = options().findIndex((o) => o.textContent?.includes('Rename titles'))
+    for (let i = 0; i < at; i++) press('ArrowDown')
+    press('Enter')
+    expect(palette.snapshot()).toEqual({ kind: 'rename' })
+  })
+
+  it('hovering a row makes it the active one', async () => {
+    await open({ kind: 'root' })
+    const row = options()[2]
+    await hover(row)
+    expect(row.getAttribute('aria-selected')).toBe('true')
+    expect(active()).toBe(row)
+  })
+
+  it('a click selects the row', async () => {
+    await open({ kind: 'root' })
+    const row = options().find((o) => o.textContent?.includes('Reorder items'))!
+    await act(async () => row.click())
+    expect(palette.snapshot()).toEqual({ kind: 'reorder' })
+  })
+
+  it('a press on a row is default-prevented, so focus stays in the bar input', async () => {
+    // happy-dom moves no focus on mousedown, so asserting document.activeElement would prove nothing.
+    await open({ kind: 'root' })
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    act(() => {
+      options()[0].dispatchEvent(down)
+    })
+    expect(down.defaultPrevented).toBe(true)
+  })
+
+  it('hovering a disabled row leaves the highlight where it was', async () => {
+    const items = project.items
+    project.items = []
+    try {
+      await open({ kind: 'reorder' })
+      await hover(options()[2])
+      expect(options()[2].getAttribute('aria-selected')).toBe('false')
+      expect(active()).toBe(options()[0])
+    } finally {
+      project.items = items
+    }
+  })
+
+  it('a disabled row is marked disabled, and neither a click nor Enter selects it', async () => {
+    const items = project.items
+    project.items = []
+    try {
+      await open({ kind: 'reorder' })
+      const row = options()[0]
+      expect(row.matches(':disabled') || row.getAttribute('aria-disabled') === 'true').toBe(true)
+      await act(async () => row.click())
+      press('Enter')
+      expect(enqueue).not.toHaveBeenCalled()
+      expect(palette.snapshot()).toEqual({ kind: 'reorder' })
+    } finally {
+      project.items = items
+    }
+  })
+})
