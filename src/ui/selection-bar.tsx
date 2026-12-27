@@ -58,6 +58,13 @@ const OWN_ROWS: readonly Step['kind'][] = ['mark', 'reorder', 'target']
 const BAR_ROWS: readonly Step['kind'][] = ['root', 'field', ...OWN_ROWS]
 const ownRowEls = () => [...document.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
 
+// Focus goes to the box of the row ticked last (a Set keeps insertion order), else the first box.
+function focusRowBox(keys: ReadonlySet<string>) {
+  const last = [...keys].at(-1)
+  const boxes = [...document.querySelectorAll<HTMLElement>('.rgp-cb')]
+  ;(boxes.find((b) => b.dataset.rgpKey === last) ?? boxes[0])?.focus()
+}
+
 export function SelectionBar() {
   const selected = useSelection()
   const [chips, setChips] = useState<Chip[]>([])
@@ -271,6 +278,17 @@ export function SelectionBar() {
     }
   }, [showing])
 
+  // A write that drops the selection as its step closes (Close, Not planned, Lock) takes the bar
+  // and the focus in it: focus goes where Clear selection puts it.
+  const was = useRef({ selected, step })
+  useLayoutEffect(() => {
+    const before = was.current
+    was.current = { selected, step }
+    const dropped = before.selected.size > 0 && selected.size === 0
+    if (before.step && !step && dropped && document.activeElement === document.body)
+      focusRowBox(before.selected)
+  }, [selected, step])
+
   // Mounted before its text changes, and kept in the same place when the bar or the token nudge
   // goes, so a screen reader hears the count and the clearing.
   const live = (
@@ -405,12 +423,10 @@ export function SelectionBar() {
     onClick: (e: MouseEvent<HTMLElement>) => openFrom(e, s),
   })
 
-  // Clearing drops the bar, so focus goes to the box of the row ticked last, else the first box.
+  // Clearing drops the bar, so focus goes to a row's box.
   function clearSelection() {
-    const last = [...selected].at(-1)
     selection.clear()
-    const boxes = [...document.querySelectorAll<HTMLElement>('.rgp-cb')]
-    ;(boxes.find((b) => b.dataset.rgpKey === last) ?? boxes[0])?.focus()
+    focusRowBox(selected)
   }
 
   return (
