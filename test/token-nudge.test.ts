@@ -138,6 +138,24 @@ describe('the token nudge', () => {
     expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
   })
 
+  it('mounts the status element beside the nudge, so the bar a token brings keeps the same node', async () => {
+    let status: unknown = null
+    answer(() => status)
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(host.textContent).toContain(MISSING_TEXT)
+    const live = host.firstElementChild!
+    expect(live.getAttribute('role')).toBe('status')
+    expect(live.hasAttribute('data-visually-hidden')).toBe(true)
+
+    status = CONNECTED
+    await act(async () => window.dispatchEvent(new Event('visibilitychange')))
+    await settle()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
+    expect(host.firstElementChild).toBe(live)
+    expect(live.textContent).toBe('1 selected')
+  })
+
   it('keeps the bar when a refetch fails three times after a good read', async () => {
     let fail = false
     send.mockImplementation(async () => {

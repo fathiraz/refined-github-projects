@@ -45,7 +45,10 @@ describe('content overlay css', () => {
   })
 
   it('stacks the queue card above the bar while both show, still at the right edge', () => {
-    expect(rulesFor('body:has(.rgp-bar) .rgp-queue')).toContain('bottom: 84px')
+    expect(rulesFor('body:has(.rgp-bar) .rgp-queue')).toContain(
+      'bottom: calc(var(--rgp-bar-h, 64px) + 26px)',
+    )
+    expect(css).not.toMatch(/bottom:\s*84px/)
     expect(rulesFor('.rgp-queue')).toContain('right: 16px')
   })
 
@@ -97,6 +100,13 @@ describe('foundations css', () => {
 
   it("rings the bar's search field when the input inside it has focus", () => {
     expect(rulesFor('.rgp-bar-field:focus-within')).toContain('var(--focus-outlineColor)')
+  })
+
+  it("lets the bar's search input fill the field's height, a press target of at least 24px", () => {
+    expect(rulesFor('.rgp-bar-input')).toContain('align-self: stretch')
+    const field = rulesFor('.rgp-bar-field')
+    expect(field).toContain('min-height: var(--control-small-size)')
+    expect(field).toContain('padding: 0 8px')
   })
 
   it('grows the checkbox press target to 24px without growing the box', () => {

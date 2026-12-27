@@ -966,4 +966,113 @@ describe("the bar's buttons", () => {
     await click(input())
     expect(palette.snapshot()).toEqual({ kind: 'root' })
   })
+
+  it('publishes the bar height as --rgp-bar-h on the root element while the bar shows', async () => {
+    const height = () => document.documentElement.style.getPropertyValue('--rgp-bar-h')
+    const observed: Element[] = []
+    let report = (_h: number) => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: (entries: unknown[]) => void) {
+          report = (h) => cb([{ borderBoxSize: [{ blockSize: h, inlineSize: 660 }] }])
+        }
+        observe(el: Element) {
+          observed.push(el)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    try {
+      await act(async () => selection.clear())
+      expect(height()).toBe('')
+      await act(async () => selection.setMany([key(1)], true))
+      expect(observed).toEqual([host.querySelector('.rgp-bar')])
+      act(() => report(109))
+      expect(height()).toBe('109px')
+      await act(async () => selection.clear())
+      expect(height()).toBe('')
+      await act(async () => selection.setMany([key(1)], true))
+      act(() => report(64))
+      expect(height()).toBe('64px')
+      act(() => root.unmount())
+      expect(height()).toBe('')
+    } finally {
+      root = createRoot(host)
+      vi.unstubAllGlobals()
+      document.documentElement.style.removeProperty('--rgp-bar-h')
+    }
+  })
+
+  it('scrolls only when the highlighted option changes, not on a re-render that keeps it', async () => {
+    const proto = HTMLElement.prototype as { scrollIntoView?: unknown }
+    const had = Object.prototype.hasOwnProperty.call(proto, 'scrollIntoView')
+    const before = proto.scrollIntoView
+    const spy = vi.fn()
+    proto.scrollIntoView = spy
+    try {
+      await act(async () => palette.set({ kind: 'mark' }))
+      press('ArrowDown')
+      expect(spy.mock.contexts.at(-1)).toBe(optionRows()[1])
+      spy.mockClear()
+      await act(async () => selection.setMany([key(2)], true))
+      expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('2 selected')
+      expect(spy).not.toHaveBeenCalled()
+      press('ArrowDown')
+      expect(spy.mock.contexts).toEqual([optionRows()[2]])
+    } finally {
+      if (had) proto.scrollIntoView = before
+      else delete proto.scrollIntoView
+    }
+  })
+
+  it('reports the search field expanded only while its listbox is on screen', async () => {
+    const bar = () => host.querySelector<HTMLInputElement>('.rgp-bar-input')!
+    expect(bar().getAttribute('aria-expanded')).toBe('false')
+    await act(async () => palette.set({ kind: 'root' }))
+    expect(bar().getAttribute('aria-expanded')).toBe('true')
+    await act(async () => palette.set({ kind: 'mark' }))
+    expect(bar().getAttribute('aria-expanded')).toBe('true')
+    for (const kind of ['rename', 'delete', 'export'] as const) {
+      await act(async () => palette.set({ kind }))
+      expect(bar().getAttribute('aria-expanded'), kind).toBe('false')
+    }
+    press('Escape')
+    expect(palette.snapshot()).toBeNull()
+    expect(bar().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('disables Edit fields, Mark as and Rename with nothing selected, and keeps More for New issue', async () => {
+    const names = ['Edit fields', 'Mark as', 'Rename', 'More']
+    expect(names.map((b) => barButton(b).disabled)).toEqual([false, false, false, false])
+    await act(async () => selection.clear())
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(names.map((b) => barButton(b).disabled)).toEqual([true, true, true, false])
+    await click(barButton('More'))
+    expect(labels()).toContain('New issue')
+  })
+
+  it('puts focus on the box of the row ticked last when a Mark write drops the selection', async () => {
+    const boxes = document.createElement('div')
+    boxes.innerHTML = [key(9), itemKey(project.items[0] as never)]
+      .map((k) => `<span class="rgp-cb" tabindex="0" data-rgp-key="${k}"></span>`)
+      .join('')
+    document.body.append(boxes)
+    try {
+      await click(barButton('Mark as'))
+      await click(optionRows().find((r) => rowLabel(r)?.startsWith('Close'))!)
+      expect(enqueue).toHaveBeenCalledTimes(1)
+      expect(selection.snapshot().size).toBe(0)
+      expect(host.querySelector('.rgp-bar')).toBeNull()
+      expect(document.activeElement).toBe(boxes.lastElementChild)
+    } finally {
+      boxes.remove()
+    }
+  })
 })
