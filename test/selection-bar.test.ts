@@ -914,6 +914,25 @@ describe("the bar's buttons", () => {
     }
   })
 
+  it('Clear selection with a step open closes the step quietly, says so and puts focus on the row box', async () => {
+    const boxes = document.createElement('div')
+    boxes.innerHTML = `<span class="rgp-cb" tabindex="0" data-rgp-key="${itemKey(project.items[0] as never)}"></span>`
+    document.body.append(boxes)
+    try {
+      await click(barButton('Mark as'))
+      expect(palette.snapshot()).toEqual({ kind: 'mark' })
+      await click(clearButton())
+      expect(palette.snapshot()).toBeNull()
+      expect(selection.snapshot().size).toBe(0)
+      expect(host.querySelector('.rgp-palette')).toBeNull()
+      expect(host.querySelector('.rgp-bar')).toBeNull()
+      expect(status()?.textContent).toBe('Selection cleared')
+      expect(document.activeElement).toBe(boxes.firstElementChild)
+    } finally {
+      boxes.remove()
+    }
+  })
+
   it('Clear selection falls back to the first row box when the last ticked row is not mounted', async () => {
     const boxes = document.createElement('div')
     boxes.innerHTML = `<span class="rgp-cb" tabindex="0" data-rgp-key="${key(1)}"></span>`

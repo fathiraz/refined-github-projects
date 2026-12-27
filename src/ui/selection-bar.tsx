@@ -439,8 +439,10 @@ export function SelectionBar() {
     onClick: (e: MouseEvent<HTMLElement>) => openFrom(e, s),
   })
 
-  // Clearing drops the bar, so focus goes to a row's box.
+  // Clearing drops the bar and any open step with it (quietly: its opener is going), so focus goes
+  // to a row's box.
   function clearSelection() {
+    closeQuietly()
     selection.clear()
     focusRowBox(selected)
   }
