@@ -23,8 +23,8 @@ import {
   v1SettingsKey,
 } from '@/lib/sprint-plan'
 import { type SprintSettings, sprintSettingsStorage, v1SprintSettingsStorage } from '@/lib/storage'
-import { enqueueWrites, useQueueState } from '@/lib/write-queue'
-import { type PaletteProps } from '@/ui/palette'
+import { useQueueState } from '@/lib/write-queue'
+import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
 import { SettingsForm, settingsKey } from '@/ui/sprint-settings'
 
 type View = 'main' | 'settings' | 'end'
@@ -303,11 +303,7 @@ function EndView(props: {
 
   function confirm() {
     if (!canConfirm) return
-    if (!enqueueWrites(writes, SPRINT_RUN)) {
-      bar.setBusy(true)
-      return
-    }
-    bar.close()
+    runStep(bar, writes, SPRINT_RUN)
   }
 
   function body(): ReactNode {
@@ -378,19 +374,12 @@ function EndView(props: {
 
   return (
     <>
-      <p className="rgp-step-title">
-        <IterationsIcon size={14} />
-        End Sprint
-      </p>
       {body()}
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={props.onBack}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={props.onBack}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
           End Sprint
         </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }

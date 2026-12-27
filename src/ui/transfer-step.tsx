@@ -1,7 +1,7 @@
 import { ArrowRightIcon, LockIcon, RepoIcon } from '@primer/octicons-react'
 import { Button, Flash, TextInput } from '@primer/react'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
 import { type TransferRepo, fetchOwnerRepos } from '@/lib/github'
 import { snapshotStale } from '@/lib/review-snapshot'
@@ -17,8 +17,7 @@ import {
   snapshotTransfer,
   transferOwner,
 } from '@/lib/transfer-plan'
-import { enqueueWrites } from '@/lib/write-queue'
-import { type PaletteProps, PaletteRow } from '@/ui/palette'
+import { Group, OptionList, type PaletteProps, PaletteRow, StepFoot, runStep } from '@/ui/palette'
 
 /** Destinations used this session, newest first. Module state: the palette
  *  unmounts when it closes, and the next Transfer should still lead with where
@@ -96,12 +95,8 @@ export function TransferBody(props: PaletteProps): ReactNode {
 
   function confirm() {
     if (!snapshot || !canConfirm) return
-    if (!enqueueWrites(snapshot.tasks, TRANSFER_RUN)) {
-      props.setBusy(true)
-      return
-    }
+    if (!runStep(props, snapshot.tasks, TRANSFER_RUN)) return
     recent = pushRecent(recent, snapshot.target.id)
-    props.close()
     selection.clear()
   }
 
@@ -135,40 +130,36 @@ export function TransferBody(props: PaletteProps): ReactNode {
     }
     if (repos.data.repos.length === 0) return note('No repositories found.')
     if (options.length === 0) return note('No repositories match.')
+    const row = (repo: TransferRepo, i: number) => (
+      <PaletteRow
+        key={repo.id}
+        id={repo.id}
+        index={i}
+        active={at}
+        setActive={setCursor}
+        tabIndex={-1}
+        icon={repo.isPrivate ? <LockIcon size={14} aria-label="Private" /> : <RepoIcon size={14} />}
+        label={repo.nameWithOwner}
+        hint={disabledReason(repo) ?? undefined}
+        disabled={!pickable(repo)}
+        onSelect={() => choose(repo)}
+      />
+    )
     return (
-      <div
-        id={PALETTE_ID}
-        className="rgp-palette-list"
-        role="listbox"
-        aria-label="Destination repository"
-      >
-        {options.map((repo, i) => (
-          <Fragment key={repo.id}>
-            {pinned > 0 && i === 0 ? <div className="rgp-palette-group">Recent</div> : null}
-            {pinned > 0 && i === pinned ? (
-              <div className="rgp-palette-group">All repositories</div>
+      <OptionList label="Destination repository">
+        {pinned === 0 ? (
+          options.map(row)
+        ) : (
+          <>
+            <Group label="Recent">{options.slice(0, pinned).map(row)}</Group>
+            {options.length > pinned ? (
+              <Group label="All repositories">
+                {options.slice(pinned).map((repo, i) => row(repo, pinned + i))}
+              </Group>
             ) : null}
-            <PaletteRow
-              id={repo.id}
-              index={i}
-              active={at}
-              setActive={setCursor}
-              tabIndex={-1}
-              icon={
-                repo.isPrivate ? (
-                  <LockIcon size={14} aria-label="Private" />
-                ) : (
-                  <RepoIcon size={14} />
-                )
-              }
-              label={repo.nameWithOwner}
-              hint={disabledReason(repo) ?? undefined}
-              disabled={!pickable(repo)}
-              onSelect={() => choose(repo)}
-            />
-          </Fragment>
-        ))}
-      </div>
+          </>
+        )}
+      </OptionList>
     )
   }
 
@@ -279,14 +270,11 @@ export function TransferBody(props: PaletteProps): ReactNode {
           </div>
         </>
       ) : null}
-      <div className="rgp-palette-foot">
-        <Button ref={cancelRef} size="small" variant="invisible" onClick={back}>
-          Cancel
-        </Button>
+      <StepFoot cancelRef={cancelRef} onCancel={back}>
         <Button size="small" variant="primary" labelWrap disabled={!canConfirm} onClick={confirm}>
           {confirmLabel}
         </Button>
-      </div>
+      </StepFoot>
     </div>
   )
 }

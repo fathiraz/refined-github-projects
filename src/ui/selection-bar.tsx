@@ -19,11 +19,10 @@ import {
   isTyped,
   plural,
 } from '@/lib/command-bar'
-import { focusAddItem } from '@/lib/create-issue-dom'
 import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 import { isTypingTarget } from '@/lib/keyboard'
-import { palette, usePaletteStep } from '@/lib/palette-store'
+import { backFrom, palette, usePaletteStep } from '@/lib/palette-store'
 import {
   groupHeaderRows,
   groupItemIds,
@@ -40,7 +39,7 @@ import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
 import { RepoScopeWarning } from '@/ui/field-editor'
-import { ACTIONS, BusyFlash, Palette, paletteRows } from '@/ui/palette'
+import { BusyFlash, Palette, type PaletteRowSpec, paletteRows, selectRow } from '@/ui/palette'
 import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
@@ -48,9 +47,8 @@ import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
  *  so the arrow keys track the same list the mouse does, keyed the same way
  *  `optionDomId` is. */
 type Row =
-  | { key: string; kind: 'field'; field: ProjectField }
-  | { key: string; kind: 'action'; action: (typeof ACTIONS)[number] }
-  | { key: string; kind: 'option'; field: ProjectField; option: { id: string; name: string } }
+  | PaletteRowSpec
+  | { kind: 'option'; field: ProjectField; option: { id: string; name: string } }
 
 // Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
 // palette, so the arrow keys, the active descendant and Enter track what is on screen.
@@ -213,15 +211,10 @@ export function SelectionBar() {
     if (s.kind === 'root') {
       // Mirrors palette.tsx's rootBody exactly — same sectioned, count-gated
       // list — so the arrow keys and the mouse always index the same row.
-      return paletteRows(fields, query, chips, selected.size, recent).map((row) =>
-        row.kind === 'field'
-          ? { key: row.field.id, kind: 'field', field: row.field }
-          : { key: row.action.kind, kind: 'action', action: row.action },
-      )
+      return paletteRows(fields, query, chips, selected.size, recent)
     }
     if (s.kind === 'field' && !isTyped(s.field)) {
       return filterOptions(s.field.options, query).map((option) => ({
-        key: option.id,
         kind: 'option',
         field: s.field,
         option,
@@ -239,16 +232,10 @@ export function SelectionBar() {
   }
 
   function commit(row: Row) {
-    if (row.kind === 'field') goTo({ kind: 'field', field: row.field })
-    else if (row.kind === 'action') {
-      if (row.action.kind === 'create') {
-        focusAddItem()
-        goTo(null)
-      } else goTo({ kind: row.action.kind })
-    } else {
+    if (row.kind === 'option') {
       addChip(chipOfOption(row.field, row.option))
       goTo({ kind: 'root' })
-    }
+    } else selectRow(row, goTo, () => goTo(null))
   }
 
   function apply() {
@@ -298,8 +285,7 @@ export function SelectionBar() {
       // Esc closes the palette before it gives up the selection — losing 40
       // ticked rows to a stray keypress is the worse failure.
       e.preventDefault()
-      if (step && step.kind !== 'root') goTo({ kind: 'root' })
-      else if (step) goTo(null)
+      if (step) goTo(backFrom(step))
       else selection.clear()
     }
   }
@@ -310,6 +296,7 @@ export function SelectionBar() {
     .filter((id): id is string => id !== null)
   const projectIds = items.map(itemKey)
   const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
+  const searchingItems = step?.kind === 'target'
 
   return (
     <div className="rgp-bar" role="toolbar" aria-label="Bulk actions">
@@ -361,11 +348,15 @@ export function SelectionBar() {
             className="rgp-bar-input"
             value={query}
             role="combobox"
-            aria-label="Add a field"
+            aria-label={searchingItems ? 'Search items' : 'Add a field'}
             aria-expanded={step !== null}
             aria-controls={PALETTE_ID}
             placeholder={
-              chips.length === 0 ? 'Type a field or value, or press ⌘K' : 'Add another field'
+              searchingItems
+                ? 'Search items…'
+                : chips.length === 0
+                  ? 'Type a field or value, or press ⌘K'
+                  : 'Add another field'
             }
             onChange={(e) => {
               setQuery(e.target.value)

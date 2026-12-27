@@ -500,17 +500,6 @@ label.rgp-palette-field {
   border-top: 1px solid var(--borderColor-default);
 }
 
-/* 2g — mark's Lock step. The shell's own head bar already reads "Lock
-   conversations" (HEADINGS.lock); this heading restates it with the count. */
-.rgp-palette-lock-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .rgp-palette-lock-warning {
   margin: 0;
   padding: 0 12px 10px;
@@ -550,6 +539,17 @@ label.rgp-palette-field {
   margin: 0;
   font-size: 12px;
   color: var(--fgColor-muted);
+}
+
+/* Mark's notes sit above the list, not in it: keep the inset the list's own
+   padding (6px) used to give them. */
+.rgp-mark-note {
+  padding: 6px 6px 0;
+}
+
+/* ...and the list right after them must not add its own 6px on top. */
+.rgp-mark-note + .rgp-palette-list {
+  padding-top: 0;
 }
 
 .rgp-step-list {

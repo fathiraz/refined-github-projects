@@ -1,4 +1,4 @@
-import { IterationsIcon, PlusIcon, XIcon } from '@primer/octicons-react'
+import { PlusIcon, XIcon } from '@primer/octicons-react'
 import { Button, Flash, FormControl, Radio, RadioGroup, Select, TextInput } from '@primer/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
@@ -6,6 +6,7 @@ import { plural } from '@/lib/command-bar'
 import type { ProjectField } from '@/lib/github'
 import { advancedHint, hasAdvancedSettings } from '@/lib/sprint-plan'
 import { type ExcludeCondition, type SprintSettings, sprintSettingsStorage } from '@/lib/storage'
+import { StepFoot } from '@/ui/palette'
 
 /** Where the project's settings sit in the query cache. */
 export const settingsKey = (projectId: string | undefined) => ['sprintSettings', projectId]
@@ -105,21 +106,13 @@ export function SettingsForm(props: {
     return (
       <>
         <p className="rgp-step-note">This project has no iteration fields.</p>
-        <div className="rgp-palette-foot">
-          <Button size="small" variant="invisible" onClick={props.onDone}>
-            Cancel
-          </Button>
-        </div>
+        <StepFoot onCancel={props.onDone} />
       </>
     )
   }
 
   return (
     <>
-      <p className="rgp-step-title">
-        <IterationsIcon size={14} />
-        Sprint settings
-      </p>
       {error ? <Flash variant="danger">{error}</Flash> : null}
       <FormControl>
         <FormControl.Label>Sprint field (Iteration)</FormControl.Label>
@@ -343,10 +336,7 @@ export function SettingsForm(props: {
         </div>
       </details>
 
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={props.onDone}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={props.onDone}>
         <Button
           size="small"
           variant="primary"
@@ -355,7 +345,7 @@ export function SettingsForm(props: {
         >
           Save Settings
         </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }

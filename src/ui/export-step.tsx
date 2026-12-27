@@ -1,5 +1,4 @@
 import { Button, Flash, Spinner } from '@primer/react'
-import { DownloadIcon } from '@primer/octicons-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { downloadCsv, toCsv } from '@/lib/csv'
@@ -56,10 +55,6 @@ export function ExportBody(props: PaletteProps): ReactNode {
 
   return (
     <div className="rgp-export">
-      <p className="rgp-step-title">
-        <DownloadIcon size={14} />
-        Export CSV
-      </p>
       {error === null ? (
         <p className="rgp-step-note rgp-export-wait">
           <Spinner size="small" />
