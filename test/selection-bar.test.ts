@@ -772,6 +772,22 @@ describe("the bar's buttons", () => {
     expect(labels()).toContain('Title')
   })
 
+  it("names More's panel More and its listbox Actions; Edit fields and the cmd-K list keep theirs", async () => {
+    const names = () => [
+      host.querySelector('.rgp-palette')?.getAttribute('aria-label'),
+      host.querySelector('.rgp-palette-heading')?.textContent,
+      document.getElementById(PALETTE_ID)?.getAttribute('aria-label'),
+    ]
+    await click(barButton('More'))
+    expect(names()).toEqual(['More', 'More', 'Actions'])
+    await click(barButton('Edit fields'))
+    expect(names()).toEqual(['Set a field', 'Set a field', 'Project fields'])
+    await act(async () => palette.set(null))
+    press('k', document.body, { metaKey: true })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(names()).toEqual(['Set a field', 'Set a field', 'Project fields'])
+  })
+
   it('drives the narrowed list with the arrow keys and Enter, row for row as drawn', async () => {
     await click(barButton('More'))
     press('ArrowDown')

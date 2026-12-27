@@ -52,6 +52,12 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   sprint: 'Sprint',
 }
 
+/** A root step's dialog heading and listbox name. More's list holds its actions alone. */
+const rootNames = (only: 'fields' | 'actions' | undefined) =>
+  only === 'actions'
+    ? { heading: 'More', list: 'Actions' }
+    : { heading: HEADINGS.root, list: 'Project fields' }
+
 export interface PaletteAction {
   kind:
     | 'create'
@@ -423,7 +429,7 @@ function rootBody(props: PaletteProps, only: 'fields' | 'actions' | undefined): 
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
         <div className="rgp-palette-note">No fields match the query, try a different search.</div>
       ) : null}
-      <OptionList label="Project fields">
+      <OptionList label={rootNames(only).list}>
         {sections.map(([section, group]) => (
           <Group key={section} label={section}>
             {group.map(({ row, i }) => (
@@ -462,7 +468,12 @@ function selectedItems(props: PaletteProps): ProjectItem[] {
 
 export function Palette(props: PaletteProps) {
   const { step } = props
-  const heading = step.kind === 'field' ? step.field.name : HEADINGS[step.kind]
+  const heading =
+    step.kind === 'field'
+      ? step.field.name
+      : step.kind === 'root'
+        ? rootNames(step.only).heading
+        : HEADINGS[step.kind]
   const back = step.kind === 'root' ? null : () => props.goTo({ kind: 'root' })
 
   function body(p: PaletteProps): ReactNode {
