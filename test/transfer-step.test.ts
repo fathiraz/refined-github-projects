@@ -121,10 +121,14 @@ const row = (name: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((o) =>
     o.textContent?.includes(name),
   )!
-const rowNames = () =>
-  [...host.querySelectorAll('[role="option"]')].map(
-    (o) => o.querySelector('[data-component="ActionList.Item.Label"]')?.textContent,
-  )
+/** A row's visible label: a private row's "(private)" is for screen readers only. */
+const visibleLabel = (o: Element | undefined) => {
+  const label = o?.querySelector('[data-component="ActionList.Item.Label"]')?.cloneNode(true) as
+    Element | undefined
+  label?.querySelectorAll('[data-visually-hidden]').forEach((el) => el.remove())
+  return label?.textContent
+}
+const rowNames = () => [...host.querySelectorAll('[role="option"]')].map(visibleLabel)
 const click = (el: Element) => act(async () => (el as HTMLElement).click())
 const text = () => host.textContent ?? ''
 const typeInto = (input: HTMLInputElement, value: string) =>
@@ -138,9 +142,11 @@ const press = (el: Element, key: string) =>
   })
 /** The row the keyboard would pick: the one marked selected. */
 const highlighted = () =>
-  [...host.querySelectorAll('[role="option"]')]
-    .find((o) => o.getAttribute('aria-selected') === 'true')
-    ?.querySelector('[data-component="ActionList.Item.Label"]')?.textContent
+  visibleLabel(
+    [...host.querySelectorAll('[role="option"]')].find(
+      (o) => o.getAttribute('aria-selected') === 'true',
+    ),
+  )
 
 describe('the transfer step opens on a repository list', () => {
   it('titles itself Transfer N selected items and says where they go', async () => {
@@ -194,6 +200,21 @@ describe('the transfer step opens on a repository list', () => {
     await click(row('repo-old'))
     expect(button(/^Transfer/).disabled).toBe(true)
     expect(text()).not.toContain('What happens on transfer')
+  })
+
+  it("a private repository's row names itself private", async () => {
+    const all = items(2)
+    await show(propsFor(all, keys(all)))
+    // A browser names an option from aria-labelledby: the text of each listed element, joined.
+    const name = (o: Element) =>
+      (o.getAttribute('aria-labelledby') ?? '')
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+    expect(name(row('repo-secret'))).toContain('example-org/repo-secret')
+    expect(name(row('repo-secret')).toLowerCase()).toContain('private')
+    expect(name(row('repo-b'))).toContain('example-org/repo-b')
+    expect(name(row('repo-b')).toLowerCase()).not.toContain('private')
   })
 
   it('offers a searchable list, and says so when it fails to load, is empty or has no match', async () => {

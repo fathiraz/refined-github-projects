@@ -1,5 +1,5 @@
 import { ArrowRightIcon, LockIcon, RepoIcon } from '@primer/octicons-react'
-import { Button, Flash, TextInput } from '@primer/react'
+import { Button, Flash, TextInput, VisuallyHidden } from '@primer/react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
@@ -139,7 +139,13 @@ export function TransferBody(props: PaletteProps): ReactNode {
         setActive={setCursor}
         tabIndex={-1}
         icon={repo.isPrivate ? <LockIcon size={14} aria-label="Private" /> : <RepoIcon size={14} />}
-        label={repo.nameWithOwner}
+        label={
+          <>
+            {repo.nameWithOwner}
+            {/* An option's name is its label, not its leading icon, so the lock's word rides here. */}
+            {repo.isPrivate ? <VisuallyHidden> (private)</VisuallyHidden> : null}
+          </>
+        }
         hint={disabledReason(repo) ?? undefined}
         disabled={!pickable(repo)}
         onSelect={() => choose(repo)}

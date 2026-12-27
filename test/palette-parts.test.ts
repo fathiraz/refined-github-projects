@@ -329,7 +329,8 @@ describe('palette rows keep the contract the bar input relies on', () => {
     expect(palette.snapshot()).toEqual({ kind: 'reorder' })
   })
 
-  it('a press on a row keeps focus in the bar input', async () => {
+  it('a press on a row is default-prevented, so focus stays in the bar input', async () => {
+    // happy-dom moves no focus on mousedown, so asserting document.activeElement would prove nothing.
     await open({ kind: 'root' })
     const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
     act(() => {

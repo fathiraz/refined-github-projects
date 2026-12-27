@@ -84,6 +84,10 @@ describe('foundations css', () => {
   it('rings the palette row, chip-open, create-issue row, rename tab and duplicate row on keyboard focus', () => {
     // A palette row is Primer's ActionList item: the ring it draws on keyboard focus ships in
     // Primer's own stylesheet, which the content script bundles.
+    // This reads Primer's stylesheet in node_modules (written against @primer/react 38.38.0), not
+    // the shipped content.css: the unit suite runs before any build, so it cannot check the build.
+    // It guards against a Primer upgrade that drops the ring rule. The shipped ring was measured
+    // live on a Shift+Tab-focused row: 2px solid, --focus-outlineColor.
     const dir = resolve(process.cwd(), 'node_modules/@primer/react/dist/ActionList')
     const primer = readdirSync(dir)
       .filter((f) => /^ActionList-.*\.css$/.test(f))
