@@ -1057,6 +1057,29 @@ describe("the bar's buttons", () => {
     expect(labels()).toContain('New issue')
   })
 
+  it('disables Clear selection with nothing selected, and enables it again once a row is ticked', async () => {
+    const boxes = document.createElement('div')
+    boxes.innerHTML = `<span class="rgp-cb" tabindex="0" data-rgp-key="${key(2)}"></span>`
+    document.body.append(boxes)
+    try {
+      await act(async () => selection.clear())
+      await act(async () => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }),
+        )
+      })
+      expect(palette.snapshot()).toEqual({ kind: 'root' })
+      expect(clearButton().disabled).toBe(true)
+      await act(async () => selection.setMany([key(2)], true))
+      expect(clearButton().disabled).toBe(false)
+      await click(clearButton())
+      expect(selection.snapshot().size).toBe(0)
+      expect(document.activeElement).toBe(boxes.firstElementChild)
+    } finally {
+      boxes.remove()
+    }
+  })
+
   it('puts focus on the box of the row ticked last when a Mark write drops the selection', async () => {
     const boxes = document.createElement('div')
     boxes.innerHTML = [key(9), itemKey(project.items[0] as never)]

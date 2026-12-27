@@ -475,6 +475,7 @@ export function SelectionBar() {
             aria-label="Clear selection"
             size="small"
             variant="invisible"
+            disabled={none}
             onClick={clearSelection}
           />
           <Button
