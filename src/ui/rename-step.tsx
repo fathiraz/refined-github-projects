@@ -11,9 +11,8 @@ import {
   type RuleState,
   previewRename,
 } from '@/lib/rename-rules'
-import { enqueueWrites } from '@/lib/write-queue'
 import { surround } from '@/ui/field-editor'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
 
 const TABS: { key: RenameTab; label: string }[] = [
   { key: 'replace', label: 'Replace' },
@@ -48,7 +47,8 @@ export function RenameBody(props: PaletteProps): ReactNode {
   }
 
   function fire(): void {
-    const started = enqueueWrites(
+    runStep(
+      props,
       rows
         .filter((r) => r.changed)
         .map((r) => ({
@@ -58,11 +58,6 @@ export function RenameBody(props: PaletteProps): ReactNode {
         })),
       { title: 'Rename', verb: 'Renaming' },
     )
-    if (!started) {
-      props.setBusy(true)
-      return
-    }
-    props.close()
   }
 
   return (
@@ -197,14 +192,11 @@ export function RenameBody(props: PaletteProps): ReactNode {
           ))}
         </div>
       </div>
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => props.goTo({ kind: 'root' })}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={() => props.goTo({ kind: 'root' })}>
         <Button size="small" variant="primary" disabled={changed === 0 || error !== null} onClick={fire}>
           Rename {plural(changed, 'item')}
         </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }

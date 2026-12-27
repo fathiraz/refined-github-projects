@@ -12,8 +12,7 @@ import {
 } from '@/lib/delete-plan'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
-import { enqueueWrites } from '@/lib/write-queue'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
 
 /** Delete: one confirm step, no undo. What it lists and what Confirm sends are
  *  the snapshot taken when it opened, so a selection that moves underneath it
@@ -39,12 +38,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
 
   function confirm() {
     if (!canConfirm) return
-    if (!enqueueWrites(snapshot.tasks, DELETE_RUN)) {
-      props.setBusy(true)
-      return
-    }
-    props.close()
-    selection.clear()
+    if (runStep(props, snapshot.tasks, DELETE_RUN)) selection.clear()
   }
 
   const titles = snapshot.tasks.map((t) => t.label)
@@ -107,14 +101,11 @@ export function DeleteBody(props: PaletteProps): ReactNode {
         </FormControl>
       ) : null}
       <p className="rgp-delete-warn">This cannot be undone.</p>
-      <div className="rgp-palette-foot">
-        <Button ref={cancelRef} size="small" variant="invisible" onClick={back}>
-          Cancel
-        </Button>
+      <StepFoot cancelRef={cancelRef} onCancel={back}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
           {count === 0 ? 'Delete' : `Delete ${plural(count, 'item')}`}
         </Button>
-      </div>
+      </StepFoot>
     </div>
   )
 }

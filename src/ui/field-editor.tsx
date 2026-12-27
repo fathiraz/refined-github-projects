@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useDeferredValue, useRef, useState } from 'react'
 import {
   type Chip,
-  PALETTE_ID,
   chipOfOption,
   chipOfValue,
   filterOptions,
@@ -29,6 +28,7 @@ import {
   SEARCH_ISSUES,
 } from '@/lib/github'
 import { request } from '@/lib/query-client'
+import { OptionList, StepFoot } from '@/ui/palette'
 
 /** Set only when the command bar's own `<input>` is what the user is typing
  *  into — the options list then filters and highlights from the bar's state
@@ -211,12 +211,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderOptions(): ReactNode {
     const matches = filterOptions(field.options, bar?.query ?? query)
     return (
-      <div
-        id={bar ? PALETTE_ID : undefined}
-        className="rgp-palette-list"
-        role="listbox"
-        aria-label={field.name}
-      >
+      <OptionList bare={!bar} label={field.name}>
         {matches.map((o, i) => (
           <button
             key={o.id}
@@ -243,7 +238,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             </span>
           </button>
         ))}
-      </div>
+      </OptionList>
     )
   }
 
@@ -266,10 +261,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             }}
           />
         </label>
-        <div className="rgp-palette-foot">
-          <Button size="small" variant="invisible" onClick={onCancel}>
-            Cancel
-          </Button>
+        <StepFoot onCancel={onCancel}>
           <Button
             size="small"
             variant="primary"
@@ -278,7 +270,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
           >
             Apply
           </Button>
-        </div>
+        </StepFoot>
       </>
     )
   }
@@ -323,10 +315,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
           </div>
           <Textarea ref={bodyRef} rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} />
         </label>
-        <div className="rgp-palette-foot">
-          <Button size="small" variant="invisible" onClick={onCancel}>
-            Cancel
-          </Button>
+        <StepFoot onCancel={onCancel}>
           <Button
             size="small"
             variant="primary"
@@ -335,7 +324,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
           >
             Apply
           </Button>
-        </div>
+        </StepFoot>
       </>
     )
   }
@@ -360,7 +349,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="rgp-palette-list" role="listbox" aria-label={field.name}>
+        <OptionList bare label={field.name}>
           {repoPending ? (
             <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
               <Spinner size="small" />
@@ -399,7 +388,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               </button>
             ))
           )}
-        </div>
+        </OptionList>
       </>
     )
   }
@@ -418,7 +407,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="rgp-palette-list" role="listbox" aria-label={field.name}>
+        <OptionList bare label={field.name}>
           {issuePending && deferred.trim() !== '' ? (
             <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
               <Spinner size="small" />
@@ -454,7 +443,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               </button>
             ))
           )}
-        </div>
+        </OptionList>
       </>
     )
   }

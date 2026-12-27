@@ -876,7 +876,7 @@ describe('reorder', () => {
     await act(async () => palette.set({ kind: 'target', action: 'before' }))
     expect(optionText()).toEqual(['Example task 2', 'Example task 3'])
     expect(host.textContent).toContain('1 item will move within 3 total')
-    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'task 3')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-bar-input')!, 'task 3')
     expect(optionText()).toEqual(['Example task 3'])
     await click(optionOf('Example task 3'))
     expect(written()).toEqual([

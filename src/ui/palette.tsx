@@ -1,4 +1,4 @@
-import { Flash } from '@primer/react'
+import { Button, Flash } from '@primer/react'
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -17,7 +17,7 @@ import {
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import {
   type Chip,
   type Step,
@@ -30,6 +30,7 @@ import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/
 import type { ProjectField, ProjectItem } from '@/lib/github'
 import { backFrom } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
+import { type QueueRun, type WriteTask, enqueueWrites } from '@/lib/write-queue'
 import { AssignBody } from '@/ui/assign-step'
 import { DeleteBody } from '@/ui/delete-step'
 import { ExportBody } from '@/ui/export-step'
@@ -224,6 +225,91 @@ export type PaletteRowSpec =
   | { kind: 'field'; section: Section; field: ProjectField }
   | { kind: 'action'; section: 'Actions'; action: PaletteAction }
 
+/** The one listbox every palette list renders through, so the bar input's `aria-controls`
+ *  always resolves. `bare` is for a list a search box of its own drives: it must not claim the
+ *  bar's id. A listbox holds only options and `Group`s. */
+export function OptionList({
+  label,
+  bare,
+  children,
+}: {
+  label: string
+  bare?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      id={bare ? undefined : PALETTE_ID}
+      className="rgp-palette-list"
+      role="listbox"
+      aria-label={label}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** A heading and its options, named to a screen reader as one group. */
+export function Group({ label, children }: { label: string; children: ReactNode }) {
+  const id = `rgp-group-${label.toLowerCase().replace(/\W+/g, '-')}`
+  return (
+    <div role="group" aria-labelledby={id}>
+      <div id={id} className="rgp-palette-group">
+        {label}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** The foot every step shares: Cancel first, then the step's own buttons. */
+export function StepFoot({
+  onCancel,
+  cancelRef,
+  children,
+}: {
+  onCancel: () => void
+  /** For the steps that put focus on Cancel as the safe choice. */
+  cancelRef?: Ref<HTMLButtonElement>
+  children?: ReactNode
+}) {
+  return (
+    <div className="rgp-palette-foot">
+      <Button ref={cancelRef} size="small" variant="invisible" onClick={onCancel}>
+        Cancel
+      </Button>
+      {children}
+    </div>
+  )
+}
+
+/** Starts a step's writes. A refused run shows the busy note and the palette stays open; a
+ *  started one closes it. A step that also drops the selection does that itself. */
+export function runStep(p: PaletteProps, tasks: WriteTask[], run?: QueueRun): boolean {
+  const started = enqueueWrites(tasks, run)
+  if (started) p.close()
+  else p.setBusy(true)
+  return started
+}
+
+/** One rule for a root row, for the click here and for Enter in the bar. */
+export function selectRow(
+  row: PaletteRowSpec,
+  goTo: (next: Step | null) => void,
+  close: () => void,
+): void {
+  if (row.kind === 'field') {
+    goTo({ kind: 'field', field: row.field })
+  } else if (row.action.kind === 'create') {
+    // Mockup 9a: GitHub's dialog is the create flow. This row's whole job is to put the user
+    // in front of it.
+    focusAddItem()
+    close()
+  } else {
+    goTo({ kind: row.action.kind })
+  }
+}
+
 /** The flat, ordered root list. `rowsFor` in selection-bar.tsx returns this so
  *  the arrow keys and the mouse index the same array. */
 export function paletteRows(
@@ -309,6 +395,13 @@ export function PaletteRow(p: RowProps) {
 function rootBody(props: PaletteProps): ReactNode {
   const { fields, query, chips, active, setActive, selected, recent } = props
   const rows = paletteRows(fields, query, chips, selected.size, recent)
+  // Sections are runs of rows (`paletteRows` keeps each one together); `i` is the flat index.
+  const sections: [PaletteRowSpec['section'], { row: PaletteRowSpec; i: number }[]][] = []
+  rows.forEach((row, i) => {
+    const last = sections[sections.length - 1]
+    if (last?.[0] === row.section) last[1].push({ row, i })
+    else sections.push([row.section, [{ row, i }]])
+  })
 
   return (
     <>
@@ -319,44 +412,33 @@ function rootBody(props: PaletteProps): ReactNode {
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
         <div className="rgp-palette-note">No fields match the query, try a different search.</div>
       ) : null}
-      <div id={PALETTE_ID} className="rgp-palette-list" role="listbox" aria-label="Project fields">
-        {rows.map((row, i) => (
-          <Fragment key={row.kind === 'field' ? row.field.id : row.action.kind}>
-            {row.section === rows[i - 1]?.section ? null : (
-              <div className="rgp-palette-group">{row.section}</div>
-            )}
-            <PaletteRow
-              id={row.kind === 'field' ? row.field.id : row.action.kind}
-              index={i}
-              active={active}
-              setActive={setActive}
-              icon={
-                row.kind === 'field' ? (
-                  <FieldIcon dataType={row.field.dataType} />
-                ) : (
-                  <row.action.icon size={14} />
-                )
-              }
-              label={row.kind === 'field' ? row.field.name : row.action.label}
-              hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
-              kbd={row.kind === 'action' ? row.action.kbd : undefined}
-              chevron={row.kind === 'field'}
-              onSelect={() => {
-                if (row.kind === 'field') {
-                  props.goTo({ kind: 'field', field: row.field })
-                } else if (row.action.kind === 'create') {
-                  // Mockup 9a: GitHub's dialog is the create flow. This row's
-                  // whole job is to put the user in front of it.
-                  focusAddItem()
-                  props.close()
-                } else {
-                  props.goTo({ kind: row.action.kind })
+      <OptionList label="Project fields">
+        {sections.map(([section, group]) => (
+          <Group key={section} label={section}>
+            {group.map(({ row, i }) => (
+              <PaletteRow
+                key={row.kind === 'field' ? row.field.id : row.action.kind}
+                id={row.kind === 'field' ? row.field.id : row.action.kind}
+                index={i}
+                active={active}
+                setActive={setActive}
+                icon={
+                  row.kind === 'field' ? (
+                    <FieldIcon dataType={row.field.dataType} />
+                  ) : (
+                    <row.action.icon size={14} />
+                  )
                 }
-              }}
-            />
-          </Fragment>
+                label={row.kind === 'field' ? row.field.name : row.action.label}
+                hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
+                kbd={row.kind === 'action' ? row.action.kbd : undefined}
+                chevron={row.kind === 'field'}
+                onSelect={() => selectRow(row, props.goTo, props.close)}
+              />
+            ))}
+          </Group>
         ))}
-      </div>
+      </OptionList>
     </>
   )
 }

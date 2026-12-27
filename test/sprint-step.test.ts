@@ -236,15 +236,21 @@ describe('the Sprint palette row', () => {
       await tick()
     }
 
+    // The palette heading names the step in every view; no view opens a second title under it.
+    const heading = () => host.querySelector('.rgp-palette-heading')?.textContent
     await click(button('Settings'))
-    expect(text()).toContain('Sprint settings')
+    expect(heading()).toBe('Sprint')
+    expect(text()).toContain('Sprint field (Iteration)')
+    expect(host.querySelector('.rgp-step-title')).toBeNull()
     await escape()
-    expect(text()).not.toContain('Sprint settings')
+    expect(text()).not.toContain('Sprint field (Iteration)')
 
     await click(button('End Sprint'))
-    expect(host.querySelector('.rgp-sprint .rgp-step-title')?.textContent).toBe('End Sprint')
+    expect(heading()).toBe('Sprint')
+    expect(button('Cancel')).toBeDefined()
+    expect(host.querySelector('.rgp-step-title')).toBeNull()
     await escape()
-    expect(host.querySelector('.rgp-sprint .rgp-step-title')).toBeNull()
+    expect(button('Cancel')).toBeUndefined()
     expect(props.goTo).not.toHaveBeenCalled()
 
     // From the progress view, Escape leaves the step, as the palette's own back arrow does.

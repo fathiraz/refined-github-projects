@@ -18,9 +18,8 @@ import type { FieldOption } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { type Strategy, assignRun, assignTasks, distribute } from '@/lib/random-assign-plan'
 import { snapshotStale } from '@/lib/review-snapshot'
-import { enqueueWrites } from '@/lib/write-queue'
 import { RepoScopeWarning, fetchRepoOptions } from '@/ui/field-editor'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
 
 const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
   { value: 'balanced', label: 'Balanced', help: 'Equal load across assignees.' },
@@ -82,12 +81,8 @@ export function AssignBody(props: PaletteProps): ReactNode {
 
   function apply() {
     if (!canApply) return
-    if (!enqueueWrites(tasks, assignRun(keepExisting))) {
-      props.setBusy(true)
-      return
-    }
     // The selection stays: the user may want to act on the same items next.
-    props.close()
+    runStep(props, tasks, assignRun(keepExisting))
   }
 
   const toggle = (option: FieldOption) =>
@@ -202,10 +197,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
           </FormControl>
         </>
       )}
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={back}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={back}>
         <Button
           size="small"
           disabled={strategy === 'round-robin' || picked.length === 0}
@@ -216,7 +208,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
         <Button size="small" variant="primary" labelWrap disabled={!canApply} onClick={apply}>
           {applyLabel}
         </Button>
-      </div>
+      </StepFoot>
     </div>
   )
 }

@@ -241,7 +241,7 @@ describe('docs', () => {
     expect(text('src/lib/keyboard.ts')).toContain('palette.set(backFrom(step))')
     // Esc steps back to the field list, then closes the palette, then clears the selection.
     expect(bar).toMatch(
-      /if \(step && step\.kind !== 'root'\) goTo\(\{ kind: 'root' \}\)\s+else if \(step\) goTo\(null\)\s+else selection\.clear\(\)/,
+      /if \(step\) goTo\(backFrom\(step\)\)\s+else selection\.clear\(\)/,
     )
 
     const actions: [RegExp, Step['kind'] | null][] = [
