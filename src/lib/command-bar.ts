@@ -14,10 +14,12 @@ export function optionDomId(key: string): string {
  *  or the field step's own row list is on screen. */
 export const PALETTE_ID = 'rgp-bar-listbox'
 
-/** Where the palette is. `root` lists fields plus the two action rows; every
- *  other step is one drill-down deep, so `Esc`/back is always one hop home. */
+/** Where the palette is. `root` lists fields plus the action rows; every
+ *  other step is one drill-down deep, so `Esc`/back is always one hop home.
+ *  `only` is the bar button that opened root (Edit fields, More): it narrows the
+ *  list to one part until the user types. */
 export type Step =
-  | { kind: 'root' }
+  | { kind: 'root'; only?: 'fields' | 'actions' }
   | { kind: 'field'; field: ProjectField }
   | { kind: 'mark' }
   | { kind: 'lock' }

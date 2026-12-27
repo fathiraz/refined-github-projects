@@ -72,9 +72,8 @@ export interface PaletteAction {
 }
 
 /** Rename, Reorder, Deep duplicate, Transfer, Delete and New issue already have their own
- *  drill-down step — this is the Actions group at root that opens them. A
- *  second "…" panel listing the same rows would be duplicate chrome, so the
- *  bar's `…` button opens root instead of a menu of its own. */
+ *  drill-down step — this is the Actions group at root that opens them. The
+ *  bar's More button opens root narrowed to this group, not a menu of its own. */
 export const ACTIONS: PaletteAction[] = [
   {
     kind: 'create',
@@ -308,13 +307,15 @@ export function selectRow(
 }
 
 /** The flat, ordered root list. `rowsFor` in selection-bar.tsx returns this so
- *  the arrow keys and the mouse index the same array. */
+ *  the arrow keys and the mouse index the same array. `only` keeps one part of
+ *  the list while nothing is typed; a query searches fields and actions alike. */
 export function paletteRows(
   fields: readonly ProjectField[],
   query: string,
   chips: readonly Chip[],
   count: number,
   recent: readonly string[] = [],
+  only?: 'fields' | 'actions',
 ): PaletteRowSpec[] {
   const all = [...NATIVE_FIELDS, ...fields]
   // Recent keeps the order applied, newest first; every other section reads A to Z.
@@ -337,6 +338,9 @@ export function paletteRows(
       a.label.toLowerCase().includes(q),
   ).map((action) => ({ kind: 'action' as const, section: 'Actions' as const, action }))
   // Fields need a selection to write to; at zero only the actions list.
+  const part = query.trim() ? undefined : only
+  if (part === 'actions') return actions
+  if (part === 'fields') return count === 0 ? [] : bySection
   return count === 0 ? actions : [...bySection, ...actions]
 }
 
@@ -351,8 +355,7 @@ interface RowProps {
   /** Text, or a label's own coloured pill in the label picker. */
   label: ReactNode
   hint?: string
-  /** Chord letter. `.rgp-kbd` already exists in `style.css` for the `⌘K`/`Esc`
-   *  hints — mockup 2e/2f/2g put the same treatment on action and mark rows. */
+  /** Chord letter, drawn as `.rgp-kbd` — mockup 2e/2f/2g put it on action and mark rows. */
   kbd?: string
   /** Right-hand chevron on rows that drill down. */
   chevron?: boolean
@@ -398,9 +401,9 @@ export function PaletteRow(p: RowProps) {
  *  then the Actions group gated by the selection count. One flat index range
  *  across every group is what lets the bar's arrow-key `active` track the row
  *  actually under the pointer. */
-function rootBody(props: PaletteProps): ReactNode {
+function rootBody(props: PaletteProps, only: 'fields' | 'actions' | undefined): ReactNode {
   const { fields, query, chips, active, setActive, selected, recent } = props
-  const rows = paletteRows(fields, query, chips, selected.size, recent)
+  const rows = paletteRows(fields, query, chips, selected.size, recent, only)
   // Sections are runs of rows (`paletteRows` keeps each one together); `i` is the flat index.
   const sections: [PaletteRowSpec['section'], { row: PaletteRowSpec; i: number }[]][] = []
   rows.forEach((row, i) => {
@@ -412,7 +415,7 @@ function rootBody(props: PaletteProps): ReactNode {
   return (
     <>
       {/* Mockup 2d: "the hint explains it rather than hiding it". */}
-      {recent.length === 0 && !query.trim() ? (
+      {recent.length === 0 && !query.trim() && only !== 'actions' ? (
         <div className="rgp-palette-note">
           Fields you edit appear under Recent for quick access.
         </div>
@@ -465,7 +468,7 @@ export function Palette(props: PaletteProps) {
   function body(p: PaletteProps): ReactNode {
     switch (p.step.kind) {
       case 'root':
-        return rootBody(p)
+        return rootBody(p, p.step.only)
       case 'field':
         return (
           <FieldEditor
