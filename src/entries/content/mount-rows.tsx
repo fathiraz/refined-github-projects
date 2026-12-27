@@ -27,6 +27,10 @@ const rowIds = (row: HTMLElement) => () => {
   return id ? [id] : []
 }
 
+// The title a person sees and hears; the key stands in while the link has no text.
+const rowTitle = (row: HTMLElement, key: string) =>
+  row.querySelector('a[href*="/issues/"]')?.textContent?.trim() || key
+
 export function mountRows(): void {
   const project = projectKey(location.href)
   selection.scope(project)
@@ -46,7 +50,13 @@ export function mountRows(): void {
     syncSlot(
       cell,
       key,
-      () => <TriCheckbox ids={rowIds(row)} label={key ?? 'item'} />,
+      () => (
+        <TriCheckbox
+          ids={rowIds(row)}
+          label={() => rowTitle(row, key ?? 'item')}
+          itemKey={key ?? undefined}
+        />
+      ),
       (slot) => {
         slot.classList.add('rgp-slot-gutter')
         cell.append(slot)

@@ -246,9 +246,22 @@ describe('leaving the project', () => {
 describe('accessible names', () => {
   it("names each row box by its item, and a group box by the group's own name", () => {
     mount()
-    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
-    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe(`Select ${B11}`)
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe('Select issue 11')
+    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe('Select issue 11')
     expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 40')
+  })
+
+  it('falls back to the owner/repo#number key when a row has no readable title', () => {
+    rows()[ROW_A11].querySelector('a')!.textContent = '  '
+    mount()
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
+  })
+
+  it('stamps each row box with its item key, so tools never depend on its name', () => {
+    mount()
+    expect(boxIn(rows()[ROW_A11]).dataset.rgpKey).toBe(A11)
+    expect(boxIn(rows()[ROW_B11]).dataset.rgpKey).toBe(B11)
+    expect(groupBox(0).hasAttribute('data-rgp-key')).toBe(false)
   })
 
   it('names the group box by the bare name on the real header, collapsed or not', () => {

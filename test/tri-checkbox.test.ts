@@ -16,9 +16,11 @@ beforeEach(() => {
   document.body.append(host)
 })
 
-function mount(ids: () => string[]): void {
-  act(() => createRoot(host).render(createElement(TriCheckbox, { ids, label: 'item' })))
+function mount(ids: () => string[], props: { label?: string; itemKey?: string } = {}): void {
+  act(() => createRoot(host).render(createElement(TriCheckbox, { ids, label: 'item', ...props })))
 }
+
+const box = () => host.querySelector<HTMLElement>('[role="checkbox"]')!
 
 const click = () =>
   act(() => {
@@ -75,4 +77,20 @@ it('takes focus on a mouse press, which still starts no drag and reaches nothing
   expect(press.defaultPrevented).toBe(true)
   document.body.removeEventListener('mousedown', record)
   expect(behind).toEqual([])
+})
+
+it('keeps one name whatever its state, and leaves the state to aria-checked', () => {
+  mount(() => ['a'], { label: 'Fix the login bug' })
+  expect(box().getAttribute('aria-label')).toBe('Select Fix the login bug')
+  expect(box().getAttribute('aria-checked')).toBe('false')
+  click()
+  expect(box().getAttribute('aria-checked')).toBe('true')
+  expect(box().getAttribute('aria-label')).toBe('Select Fix the login bug')
+})
+
+it('carries the item key as data-rgp-key when given one, and none otherwise', () => {
+  mount(() => ['example-org/example-repo#12'], { itemKey: 'example-org/example-repo#12' })
+  expect(box().dataset.rgpKey).toBe('example-org/example-repo#12')
+  act(() => createRoot(host).render(createElement(TriCheckbox, { ids: () => [], label: 'x' })))
+  expect(box().hasAttribute('data-rgp-key')).toBe(false)
 })
