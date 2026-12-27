@@ -585,7 +585,7 @@ describe('the field list', () => {
     await act(async () => bar().dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
     expect(host.querySelector('.rgp-palette-root')).not.toBeNull()
     expect(optionText().join('|')).toContain('Labels')
-    expect(host.querySelector('.rgp-bar-count')!.textContent).toBe('2')
+    expect(host.querySelector('.rgp-bar-count')!.textContent).toBe('2 selected')
   })
 })
 

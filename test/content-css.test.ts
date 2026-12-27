@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * No layout engine here, so these guard the invariants a screenshot would
- * otherwise have to catch: the bar is anchored bottom-left per mockup 1a, and
+ * otherwise have to catch: the bar is centred at the bottom without a transform, and
  * every animation the file declares is switched off under reduced motion
  * (AGENTS.md §4 — the guard must cover the whole element, not one property).
  */
@@ -37,8 +37,37 @@ function reducedMotionBodies(source: string): string {
 }
 
 describe('content overlay css', () => {
-  it('anchors the command bar to the left edge, not the centre', () => {
+  it('centres the command bar with auto margins, never a transform', () => {
     expect(css).not.toMatch(/translateX\(-50%\)/)
+    const bar = rulesFor('.rgp-bar')
+    for (const decl of ['left: 0', 'right: 0', 'margin-inline: auto', 'width: 660px']) expect(bar).toContain(decl)
+    expect(bar).not.toContain('transform')
+  })
+
+  it('stacks the queue card above the bar while both show, still at the right edge', () => {
+    // Clamped: the bar's height includes an open step, and a tall one must not push the card off
+    // the top. The cap is the window less the card's tallest (300px) and its 16px edge, no lower.
+    const stacked = rulesFor('body:has(.rgp-bar) .rgp-queue')
+    expect(stacked).toContain(
+      'bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), calc(100vh - 300px - 16px))',
+    )
+    expect(stacked).not.toContain('45vh')
+    expect(css).not.toMatch(/bottom:\s*84px/)
+    expect(rulesFor('.rgp-queue')).toContain('right: 16px')
+  })
+
+  it('wraps the bar rows and lets the search field take its own line when narrow', () => {
+    expect(rulesFor('.rgp-bar-row')).toContain('flex-wrap: wrap')
+    const field = rulesFor('.rgp-bar-field')
+    for (const decl of [
+      'flex: 1 1 180px',
+      'min-width: 0',
+      'border: 1px solid var(--control-borderColor-rest)',
+      'border-radius: var(--borderRadius-medium)',
+      'min-height: var(--control-small-size)',
+    ])
+      expect(field).toContain(decl)
+    expect(css).not.toMatch(/\.rgp-bar-(selected|divider)\b/)
   })
 
   it('caps the bar so it never overhangs a narrow window', () => {
@@ -75,6 +104,19 @@ describe('foundations css', () => {
 
   it("rings the bar's search field when the input inside it has focus", () => {
     expect(rulesFor('.rgp-bar-field:focus-within')).toContain('var(--focus-outlineColor)')
+  })
+
+  it("lets the bar's search input fill the field's height, a press target of at least 24px", () => {
+    expect(rulesFor('.rgp-bar-input')).toContain('align-self: stretch')
+    const field = rulesFor('.rgp-bar-field')
+    expect(field).toContain('min-height: var(--control-small-size)')
+    expect(field).toContain('padding: 1px 8px')
+  })
+
+  it("keeps a 1px gap around wrapped chips and the bar's search input at 24px or more on its own line", () => {
+    expect(rulesFor('.rgp-bar-field')).toContain('padding: 1px 8px')
+    expect(rulesFor('.rgp-bar-field')).not.toContain('padding: 0 8px')
+    expect(rulesFor('.rgp-bar-input')).toContain('min-height: 24px')
   })
 
   it('grows the checkbox press target to 24px without growing the box', () => {

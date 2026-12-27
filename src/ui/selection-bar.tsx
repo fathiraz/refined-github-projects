@@ -1,6 +1,8 @@
-import { Button, Flash } from '@primer/react'
+import { Button, Flash, IconButton, VisuallyHidden } from '@primer/react'
+import { TriangleDownIcon, XIcon } from '@primer/octicons-react'
 import {
   type KeyboardEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -56,6 +58,13 @@ const OWN_ROWS: readonly Step['kind'][] = ['mark', 'reorder', 'target']
 const BAR_ROWS: readonly Step['kind'][] = ['root', 'field', ...OWN_ROWS]
 const ownRowEls = () => [...document.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
 
+// Focus goes to the box of the row ticked last (a Set keeps insertion order), else the first box.
+function focusRowBox(keys: ReadonlySet<string>) {
+  const last = [...keys].at(-1)
+  const boxes = [...document.querySelectorAll<HTMLElement>('.rgp-cb')]
+  ;(boxes.find((b) => b.dataset.rgpKey === last) ?? boxes[0])?.focus()
+}
+
 export function SelectionBar() {
   const selected = useSelection()
   const [chips, setChips] = useState<Chip[]>([])
@@ -85,6 +94,34 @@ export function SelectionBar() {
   const { projectId, fields, fieldsTruncated, items: allItems } = useProjectFields()
   const gate = useTokenGate()
 
+  // The control that opened the palette (a bar button, the Sprint button). Esc, Cancel and Apply
+  // hand focus back to it, or to the input once it is gone; a press outside moves nothing.
+  const opener = useRef<HTMLElement | null>(null)
+  const quietClose = useRef(false)
+  // The list a bar button narrowed root to (Edit fields, More). A step picked from it goes back to
+  // it; a button, a chord or a close drops it, so a step opened any other way goes back to all.
+  const narrowed = useRef<'fields' | 'actions' | undefined>(undefined)
+  // Set while this bar puts focus back in its own input, whose onFocus would reopen the palette.
+  const quietFocus = useRef(false)
+  const noteOpener = () => {
+    const el = document.activeElement
+    if (el instanceof HTMLElement && el !== document.body && !el.closest('.rgp-bar'))
+      opener.current = el
+  }
+  const closeQuietly = () => {
+    if (!palette.snapshot()) return
+    quietClose.current = true
+    palette.set(null)
+  }
+
+  // The status line says the count, and "Selection cleared" once it drops to none.
+  const [lastSize, setLastSize] = useState(selected.size)
+  const [cleared, setCleared] = useState(false)
+  if (lastSize !== selected.size) {
+    setLastSize(selected.size)
+    setCleared(selected.size === 0)
+  }
+
   // GitHub opens another project without a reload; the selection store drops the selection
   // (and re-renders this bar). Staged chips and an open step belong to the old project too.
   const project = projectKey(location.href)
@@ -93,7 +130,7 @@ export function SelectionBar() {
     if (project === lastProject.current) return
     lastProject.current = project
     setChips([])
-    palette.set(null)
+    closeQuietly()
   }, [project])
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
@@ -121,6 +158,8 @@ export function SelectionBar() {
       if (!next) return
       e.preventDefault()
       e.stopImmediatePropagation()
+      noteOpener()
+      narrowed.current = undefined
       goTo(next)
     }
     document.addEventListener('keydown', onKey, true)
@@ -139,7 +178,11 @@ export function SelectionBar() {
   // A step set from outside, like the Sprint button's, opens as a row pick does: the same reset and
   // focus. It runs after render because at zero selection the input only exists once a step is open.
   useEffect(() => {
-    if (step !== ownStep.current) goTo(step)
+    if (step === ownStep.current) return
+    if (step) noteOpener()
+    // The Sprint button opens afresh; Esc on the page (keyboard.ts) sets root, and goes back as Back does.
+    if (step?.kind !== 'root') narrowed.current = undefined
+    goTo(step)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
@@ -149,7 +192,7 @@ export function SelectionBar() {
     if (!step || step.kind === 'duplicate') return
     const onDown = (e: Event) => {
       if (!(e.target as Element | null)?.closest?.('.rgp-bar, .rgp-portal-root, .rgp-slot-sprint'))
-        palette.set(null)
+        closeQuietly()
     }
     document.addEventListener('pointerdown', onDown, true)
     return () => document.removeEventListener('pointerdown', onDown, true)
@@ -158,7 +201,7 @@ export function SelectionBar() {
   // No step stays armed while the token nudge shows: one opened from outside (the Sprint button)
   // would otherwise pop open once a token exists. Declared after the effect above, so it wins.
   useEffect(() => {
-    if (gate !== 'ok' && step) palette.set(null)
+    if (gate !== 'ok' && step) closeQuietly()
   }, [gate, step])
 
   // Resets the per-step scratch state (query, highlighted row, busy flag)
@@ -166,6 +209,11 @@ export function SelectionBar() {
   // field, whose own `<TextInput autoFocus>` should keep it. Called at every
   // transition instead of a `useEffect` reacting to `step` changing.
   function goTo(next: Step | null) {
+    const was = ownStep.current
+    if (!next) narrowed.current = undefined
+    else if (next.kind === 'root' && next.only) narrowed.current = next.only
+    else if (next.kind === 'root' && was && was.kind !== 'root' && narrowed.current)
+      next = { kind: 'root', only: narrowed.current }
     focusPending.current = false
     setQuery('')
     setActive(0)
@@ -178,21 +226,104 @@ export function SelectionBar() {
     // this input, whose own onFocus reopens the palette right behind it.
     if (next && next.kind !== 'duplicate' && !(next.kind === 'field' && isTyped(next.field)))
       focusInput()
+    if (!next && was) returnFocus(was)
+  }
+
+  // Deep duplicate's dialog returns focus itself; a row that already moved focus out of the bar
+  // (New issue focuses GitHub's add-item row) keeps it there.
+  function returnFocus(was: Step) {
+    // An opener gone, or disabled since (the selection emptied with its step open), is skipped.
+    const kept = opener.current?.isConnected && !opener.current.matches(':disabled') ? opener.current : null
+    const quiet = quietClose.current
+    opener.current = null
+    quietClose.current = false
+    const now = document.activeElement
+    if (quiet || was.kind === 'duplicate') return
+    if (now instanceof HTMLElement && now !== document.body && !now.closest('.rgp-bar')) return
+    // With nothing selected the bar goes with the step, its input too: a row box takes focus.
+    if (!kept && selected.size === 0) return focusRowBox(selected)
+    const to = kept ?? inputRef.current
+    if (!to || to === now) return
+    quietFocus.current = true
+    to.focus()
+    quietFocus.current = false
+  }
+
+  // A bar button opens its step and is where focus comes back to.
+  function openFrom(e: MouseEvent<HTMLElement>, next: Step) {
+    opener.current = e.currentTarget
+    narrowed.current = undefined
+    goTo(next)
   }
 
   // The active descendant names the highlighted option on screen, read after commit so it never
-  // names a row of the step just left. Only steps whose rows the bar's keys drive have one.
+  // names a row of the step just left, and scrolls a newly highlighted row into the list's view
+  // (a re-render that keeps the row leaves a list scrolled by wheel alone). Only steps whose rows
+  // the bar's keys drive have one. `aria-controls` names the listbox, and `aria-expanded` is true,
+  // only while it exists.
+  const lastScrolled = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    const id = step && BAR_ROWS.includes(step.kind) ? ownRowEls()[active]?.id : undefined
-    if (id) inputRef.current?.setAttribute('aria-activedescendant', id)
-    else inputRef.current?.removeAttribute('aria-activedescendant')
+    const input = inputRef.current
+    if (!input) return
+    const row = step && BAR_ROWS.includes(step.kind) ? ownRowEls()[active] : undefined
+    if (row?.id) {
+      input.setAttribute('aria-activedescendant', row.id)
+      if (row !== lastScrolled.current) row.scrollIntoView?.({ block: 'nearest' })
+    } else input.removeAttribute('aria-activedescendant')
+    lastScrolled.current = row ?? null
+    const listed = document.getElementById(PALETTE_ID) !== null
+    input.setAttribute('aria-expanded', String(listed))
+    if (listed) input.setAttribute('aria-controls', PALETTE_ID)
+    else input.removeAttribute('aria-controls')
   })
 
-  if (gate !== 'ok') return <TokenNudge gate={gate} />
+  // The queue card stacks above the bar by its height, which grows with each row it shows.
+  const barRef = useRef<HTMLDivElement | null>(null)
+  const showing = gate === 'ok' && (selected.size > 0 || step !== null)
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!showing || !bar || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement.style
+    const observer = new ResizeObserver(([e]) =>
+      root.setProperty('--rgp-bar-h', `${e.borderBoxSize[0].blockSize}px`),
+    )
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      root.removeProperty('--rgp-bar-h')
+    }
+  }, [showing])
+
+  // A write that drops the selection as its step closes (Close, Not planned, Lock) takes the bar
+  // and the focus in it: focus goes where Clear selection puts it.
+  const was = useRef({ selected, step })
+  useLayoutEffect(() => {
+    const before = was.current
+    was.current = { selected, step }
+    const dropped = before.selected.size > 0 && selected.size === 0
+    if (before.step && !step && dropped && document.activeElement === document.body)
+      focusRowBox(before.selected)
+  }, [selected, step])
+
+  // Mounted before its text changes, and kept in the same place when the bar or the token nudge
+  // goes, so a screen reader hears the count and the clearing.
+  const live = (
+    <VisuallyHidden role="status">
+      {selected.size > 0 ? `${selected.size} selected` : cleared ? 'Selection cleared' : ''}
+    </VisuallyHidden>
+  )
+
+  if (gate !== 'ok')
+    return (
+      <>
+        {live}
+        <TokenNudge gate={gate} />
+      </>
+    )
 
   // Zero selection still renders once the palette is open — `step` already
   // tracks that, so there is no need for a second "is it open" boolean.
-  if (selected.size === 0 && step === null) return null
+  if (selected.size === 0 && step === null) return live
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
@@ -211,7 +342,7 @@ export function SelectionBar() {
     if (s.kind === 'root') {
       // Mirrors palette.tsx's rootBody exactly — same sectioned, count-gated
       // list — so the arrow keys and the mouse always index the same row.
-      return paletteRows(fields, query, chips, selected.size, recent)
+      return paletteRows(fields, query, chips, selected.size, recent, s.only)
     }
     if (s.kind === 'field' && !isTyped(s.field)) {
       return filterOptions(s.field.options, query).map((option) => ({
@@ -297,148 +428,170 @@ export function SelectionBar() {
   const projectIds = items.map(itemKey)
   const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
   const searchingItems = step?.kind === 'target'
+  const search = searchingItems ? 'Search items' : 'Search fields and actions'
+  const isOpen = (s: Step) =>
+    step?.kind === s.kind && (s.kind !== 'root' || (step.kind === 'root' && step.only === s.only))
+  // At zero selection (⌘K) only More has rows: New issue. The others need a selection.
+  const none = selected.size === 0
+  const opens = (s: Step) => ({
+    'aria-haspopup': 'dialog' as const,
+    'aria-expanded': isOpen(s),
+    onClick: (e: MouseEvent<HTMLElement>) => openFrom(e, s),
+  })
+
+  // Clearing drops the bar and any open step with it (quietly: its opener is going), so focus goes
+  // to a row's box.
+  function clearSelection() {
+    closeQuietly()
+    selection.clear()
+    focusRowBox(selected)
+  }
 
   return (
-    <div className="rgp-bar" role="toolbar" aria-label="Bulk actions">
-      {step && step.kind !== 'duplicate' ? (
-        <Palette
-          step={step}
-          setStep={setStep}
-          query={query}
-          setQuery={setQuery}
-          fields={fields}
-          fieldsTruncated={fieldsTruncated}
-          items={items}
-          projectId={projectId}
-          selected={selected}
-          chips={chips}
-          recent={recent}
-          addChip={addChip}
-          close={() => goTo(null)}
-          active={active}
-          setActive={setActive}
-          goTo={goTo}
-          busy={busy}
-          setBusy={setBusy}
-        />
-      ) : null}
+    <>
+      {live}
+      <div ref={barRef} className="rgp-bar" role="region" aria-label="Bulk edit">
+        {step && step.kind !== 'duplicate' ? (
+          <Palette
+            step={step}
+            setStep={setStep}
+            query={query}
+            setQuery={setQuery}
+            fields={fields}
+            fieldsTruncated={fieldsTruncated}
+            items={items}
+            projectId={projectId}
+            selected={selected}
+            chips={chips}
+            recent={recent}
+            addChip={addChip}
+            close={() => goTo(null)}
+            active={active}
+            setActive={setActive}
+            goTo={goTo}
+            busy={busy}
+            setBusy={setBusy}
+          />
+        ) : null}
 
-      {/* Mockup 1e: one screen, not a panel stacked on the bar. The bar stays
+        {/* Mockup 1e: one screen, not a panel stacked on the bar. The bar stays
           visible behind it and keeps the selection — Esc closes the dialog
           only, because Primer's focus trap means Esc never reaches the bar's
           own `onKeyDown`. */}
-      {step?.kind === 'duplicate' ? (
-        <DuplicateDialog
-          item={selectedItems[0]}
-          projectId={projectId}
-          onClose={() => goTo(null)}
-        />
-      ) : null}
-
-      <div className="rgp-bar-row">
-        <span className="rgp-bar-count">{selected.size}</span>
-        <span className="rgp-bar-selected">selected</span>
-        <span className="rgp-bar-divider" />
-
-        <div className="rgp-bar-field">
-          <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
-          <input
-            ref={setInput}
-            type="text"
-            className="rgp-bar-input"
-            value={query}
-            role="combobox"
-            aria-label={searchingItems ? 'Search items' : 'Add a field'}
-            aria-expanded={step !== null}
-            aria-controls={PALETTE_ID}
-            placeholder={
-              searchingItems
-                ? 'Search items…'
-                : chips.length === 0
-                  ? 'Type a field or value, or press ⌘K'
-                  : 'Add another field'
-            }
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setStep(palette.snapshot() ?? { kind: 'root' })
-              setActive(0)
-            }}
-            onFocus={() => setStep(palette.snapshot() ?? { kind: 'root' })}
-            onKeyDown={onKeyDown}
+        {step?.kind === 'duplicate' ? (
+          <DuplicateDialog
+            item={selectedItems[0]}
+            projectId={projectId}
+            onClose={() => goTo(null)}
           />
-        </div>
+        ) : null}
 
-        <Button
-          size="small"
-          aria-keyshortcuts="M"
-          aria-haspopup="dialog"
-          aria-expanded={step?.kind === 'mark'}
-          onClick={() => goTo({ kind: 'mark' })}
-        >
-          Mark ▾
-        </Button>
-        <Button
-          size="small"
-          variant="invisible"
-          aria-label="More actions"
-          aria-keyshortcuts="E"
-          aria-haspopup="dialog"
-          aria-expanded={step?.kind === 'root'}
-          onClick={() => goTo({ kind: 'root' })}
-        >
-          …
-        </Button>
-
-        <kbd className="rgp-kbd">⌘K</kbd>
-        <kbd className="rgp-kbd">Esc</kbd>
-      </div>
-
-      {scope || escalate ? (
         <div className="rgp-bar-row">
-          {scope ? <span className="rgp-bar-scope">{scope}</span> : null}
-          {escalate ? (
-            <Button
-              variant="invisible"
-              size="small"
-              onClick={() => selection.setMany(escalate, true)}
-            >
-              Select all {escalate.length} in this project
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Palette already renders its own BusyFlash while a step is open —
-          this one covers Apply firing with the palette already closed. */}
-      {busy && !step ? <BusyFlash /> : null}
-      {nothing?.chips === chips && nothing.selected === selected ? (
-        <Flash variant="warning">Nothing to change on the selected items.</Flash>
-      ) : null}
-
-      {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
-
-      {skipped > 0 ? (
-        <Flash>{plural(skipped, 'pull request')} in the selection will be skipped: issue-only edits apply to issues.</Flash>
-      ) : null}
-
-      {chips.length > 0 ? (
-        <div className="rgp-bar-row">
-          <span className="rgp-bar-diff">{diffLine(chips, selected.size)}</span>
-          <Button
+          <span className="rgp-bar-count">{selected.size} selected</span>
+          <IconButton
+            icon={XIcon}
+            aria-label="Clear selection"
             size="small"
             variant="invisible"
-            onClick={() => {
-              setChips([])
-              setQuery('')
-            }}
+            disabled={none}
+            onClick={clearSelection}
+          />
+          <Button
+            size="small"
+            aria-keyshortcuts="E"
+            disabled={none}
+            {...opens({ kind: 'root', only: 'fields' })}
           >
-            Clear
+            Edit fields
           </Button>
-          <Button size="small" variant="primary" disabled={!projectId} onClick={apply}>
-            Apply ⏎
+          <Button
+            size="small"
+            trailingVisual={TriangleDownIcon}
+            aria-keyshortcuts="M"
+            disabled={none}
+            {...opens({ kind: 'mark' })}
+          >
+            Mark as
           </Button>
+          <Button size="small" aria-keyshortcuts="R" disabled={none} {...opens({ kind: 'rename' })}>
+            Rename
+          </Button>
+          <Button size="small" {...opens({ kind: 'root', only: 'actions' })}>
+            More
+          </Button>
+
+          <div className="rgp-bar-field">
+            <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
+            <input
+              ref={setInput}
+              type="text"
+              className="rgp-bar-input"
+              value={query}
+              role="combobox"
+              aria-label={search}
+              placeholder={searchingItems ? 'Search items…' : search}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setStep(palette.snapshot() ?? { kind: 'root' })
+                setActive(0)
+              }}
+              onFocus={() => {
+                if (!quietFocus.current) setStep(palette.snapshot() ?? { kind: 'root' })
+              }}
+              // Focus alone opens the palette; a click into the input that kept focus after Esc does too.
+              onClick={() => setStep(palette.snapshot() ?? { kind: 'root' })}
+              onKeyDown={onKeyDown}
+            />
+          </div>
         </div>
-      ) : null}
-    </div>
+
+        {scope || escalate ? (
+          <div className="rgp-bar-row">
+            {scope ? <span className="rgp-bar-scope">{scope}</span> : null}
+            {escalate ? (
+              <Button
+                variant="invisible"
+                size="small"
+                onClick={() => selection.setMany(escalate, true)}
+              >
+                Select all {escalate.length} in this project
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Palette already renders its own BusyFlash while a step is open —
+          this one covers Apply firing with the palette already closed. */}
+        {busy && !step ? <BusyFlash /> : null}
+        {nothing?.chips === chips && nothing.selected === selected ? (
+          <Flash variant="warning">Nothing to change on the selected items.</Flash>
+        ) : null}
+
+        {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
+
+        {skipped > 0 ? (
+          <Flash>{plural(skipped, 'pull request')} in the selection will be skipped: issue-only edits apply to issues.</Flash>
+        ) : null}
+
+        {chips.length > 0 ? (
+          <div className="rgp-bar-row">
+            <span className="rgp-bar-diff">{diffLine(chips, selected.size)}</span>
+            <Button
+              size="small"
+              variant="invisible"
+              onClick={() => {
+                setChips([])
+                setQuery('')
+              }}
+            >
+              Clear
+            </Button>
+            <Button size="small" variant="primary" disabled={!projectId} onClick={apply}>
+              Apply ⏎
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </>
   )
 }

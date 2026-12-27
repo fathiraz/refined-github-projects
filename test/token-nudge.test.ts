@@ -114,12 +114,12 @@ describe('the token nudge', () => {
     selection.setMany([itemKey(project.items[0] as never)], true)
     await mount()
     expect(host.textContent).not.toContain(MISSING_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
 
     await act(async () => resolve(CONNECTED))
     await settle()
     expect(host.textContent).not.toContain(MISSING_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
   })
 
   it('goes away when the token is saved elsewhere and the tab regains focus', async () => {
@@ -135,7 +135,25 @@ describe('the token nudge', () => {
     })
     await settle()
     expect(host.textContent).not.toContain(MISSING_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
+  })
+
+  it('mounts the status element beside the nudge, so the bar a token brings keeps the same node', async () => {
+    let status: unknown = null
+    answer(() => status)
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(host.textContent).toContain(MISSING_TEXT)
+    const live = host.firstElementChild!
+    expect(live.getAttribute('role')).toBe('status')
+    expect(live.hasAttribute('data-visually-hidden')).toBe(true)
+
+    status = CONNECTED
+    await act(async () => window.dispatchEvent(new Event('visibilitychange')))
+    await settle()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
+    expect(host.firstElementChild).toBe(live)
+    expect(live.textContent).toBe('1 selected')
   })
 
   it('keeps the bar when a refetch fails three times after a good read', async () => {
@@ -146,7 +164,7 @@ describe('the token nudge', () => {
     })
     selection.setMany([itemKey(project.items[0] as never)], true)
     await mount()
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
 
     vi.useFakeTimers()
     fail = true
@@ -157,7 +175,7 @@ describe('the token nudge', () => {
     })
     expect(send).toHaveBeenCalledTimes(3)
     expect(host.textContent).not.toContain(UNREADABLE_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
   })
 
   it('drops a step opened from outside while the nudge shows, and it never reappears once a token is there', async () => {
@@ -175,7 +193,7 @@ describe('the token nudge', () => {
       window.dispatchEvent(new Event('visibilitychange'))
     })
     await settle()
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
     expect(palette.snapshot()).toBeNull()
   })
 
@@ -205,7 +223,7 @@ describe('the token nudge', () => {
     await act(async () => vi.advanceTimersByTimeAsync(1))
     expect(send).toHaveBeenCalledTimes(2)
     expect(host.textContent).not.toContain(UNREADABLE_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
 
     await act(async () => vi.advanceTimersByTimeAsync(800))
     expect(send).toHaveBeenCalledTimes(3)
