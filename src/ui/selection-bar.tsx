@@ -271,15 +271,21 @@ export function SelectionBar() {
     }
   }, [showing])
 
-  if (gate !== 'ok') return <TokenNudge gate={gate} />
-
-  // Mounted before its text changes, and kept in the same place when the bar goes, so a screen
-  // reader hears the count and the clearing.
+  // Mounted before its text changes, and kept in the same place when the bar or the token nudge
+  // goes, so a screen reader hears the count and the clearing.
   const live = (
     <VisuallyHidden role="status">
       {selected.size > 0 ? `${selected.size} selected` : cleared ? 'Selection cleared' : ''}
     </VisuallyHidden>
   )
+
+  if (gate !== 'ok')
+    return (
+      <>
+        {live}
+        <TokenNudge gate={gate} />
+      </>
+    )
 
   // Zero selection still renders once the palette is open — `step` already
   // tracks that, so there is no need for a second "is it open" boolean.
