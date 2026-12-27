@@ -234,16 +234,19 @@ export function SelectionBar() {
   }
 
   // The active descendant names the highlighted option on screen, read after commit so it never
-  // names a row of the step just left, and scrolls it into the list's view. Only steps whose rows
+  // names a row of the step just left, and scrolls a newly highlighted row into the list's view
+  // (a re-render that keeps the row leaves a list scrolled by wheel alone). Only steps whose rows
   // the bar's keys drive have one. `aria-controls` names the listbox only while it exists.
+  const lastScrolled = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
     const input = inputRef.current
     if (!input) return
     const row = step && BAR_ROWS.includes(step.kind) ? ownRowEls()[active] : undefined
     if (row?.id) {
       input.setAttribute('aria-activedescendant', row.id)
-      row.scrollIntoView?.({ block: 'nearest' })
+      if (row !== lastScrolled.current) row.scrollIntoView?.({ block: 'nearest' })
     } else input.removeAttribute('aria-activedescendant')
+    lastScrolled.current = row ?? null
     if (document.getElementById(PALETTE_ID)) input.setAttribute('aria-controls', PALETTE_ID)
     else input.removeAttribute('aria-controls')
   })
