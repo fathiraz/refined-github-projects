@@ -18,13 +18,7 @@ import {
   TypographyIcon,
 } from '@primer/octicons-react'
 import { useId, type ReactNode, type Ref } from 'react'
-import {
-  type Chip,
-  type Step,
-  PALETTE_ID,
-  filterFields,
-  optionDomId,
-} from '@/lib/command-bar'
+import { type Chip, type Step, PALETTE_ID, filterFields, optionDomId } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
@@ -389,7 +383,7 @@ export function PaletteRow(p: RowProps) {
     >
       {p.icon ? <ActionList.LeadingVisual>{p.icon}</ActionList.LeadingVisual> : null}
       {p.label}
-      {p.hint ? <ActionList.Description>{p.hint}</ActionList.Description> : null}
+      {p.hint ? <ActionList.Description variant="block">{p.hint}</ActionList.Description> : null}
       {p.kbd || p.chevron ? (
         <ActionList.TrailingVisual>
           {p.kbd ? <kbd className="rgp-kbd">{p.kbd}</kbd> : null}
@@ -419,7 +413,9 @@ function rootBody(props: PaletteProps): ReactNode {
     <>
       {/* Mockup 2d: "the hint explains it rather than hiding it". */}
       {recent.length === 0 && !query.trim() ? (
-        <div className="rgp-palette-note">Fields you edit appear under Recent for quick access.</div>
+        <div className="rgp-palette-note">
+          Fields you edit appear under Recent for quick access.
+        </div>
       ) : null}
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
         <div className="rgp-palette-note">No fields match the query, try a different search.</div>
