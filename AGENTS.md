@@ -335,7 +335,7 @@ Overall average: **60-90% token reduction** on common development operations.
 - Failed scenarios are documented in `regressions/bugs/features/{feature-file-stem}.feature.md`; session summaries go in `regressions/report/{YYYY-mm-dd HH:mm}/report.md`.
 - `CONTEXT.md` is the canonical domain glossary for RGP selection, bulk-actions, queue tracker, and related UX terminology; grill-locked decisions live there.
 - Learned agent memory is authored in `.ruler/03_learned.md` (Ruler source for AGENTS.md learned sections); continual-learning index at `.cursor/hooks/state/continual-learning-index.json`.
-- Tests run with `bun run test` (vitest, never plain `bun test`); CI (`.github/workflows/ci.yml`) runs `bun install --frozen-lockfile`, `bun run test`, `typecheck`, and `build`.
+- Tests run with `bun run test` (vitest, never plain `bun test`); CI (`.github/workflows/ci.yml`) runs `bun install --frozen-lockfile`, `bun run test`, `bun run typecheck`, `bun run build:chrome`, `bun run build:firefox` and `bun run build:edge`.
 - Workspace MCP servers (`.cursor/mcp.json`): `sequential_thinking`, `context7`, `octocode`, `serena`, `figma_bridge`.
 - Effect-TS remains removed; branded schema modules (`schemas-branded.ts` / `schemas-decode.ts`) are not present on `rebuild/v2`.
 

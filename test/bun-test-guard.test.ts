@@ -9,7 +9,7 @@ const isProbe = process.env.RGP_BUN_GUARD_PROBE === '1'
 
 describe('bun test guard', () => {
   it.skipIf(!hasBun || isProbe)('stops `bun test` and points at `bun run test`', () => {
-    const run = spawnSync('bun', ['test'], {
+    const run = spawnSync('bun', ['test', 'test/bun-test-guard.test.ts'], {
       cwd: process.cwd(),
       encoding: 'utf8',
       env: { ...process.env, RGP_BUN_GUARD_PROBE: '1' },
