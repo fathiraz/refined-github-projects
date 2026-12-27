@@ -263,6 +263,7 @@
    (rather than `position: absolute`) is what grows it upward as steps drill
    in, with no overlap math to keep in sync. */
 .rgp-palette {
+  box-sizing: border-box;
   width: 100%;
   max-width: calc(100vw - 16px);
   margin-bottom: 8px;

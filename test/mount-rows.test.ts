@@ -22,7 +22,7 @@ const item = (title: string) =>
   `<div role="row"><div role="gridcell"><div draggable="true">1</div></div>
      <div role="rowheader">${title}</div></div>`
 const issue = (repo: string, n: number) =>
-  item(`<a href="/example-org/${repo}/issues/${n}">issue ${n}</a>`)
+  item(`<a href="/example-org/${repo}/issues/${n}">${repo} issue ${n}</a>`)
 const pullRequest = item('<a href="/example-org/repo-a/pull/5">a pull request</a>')
 const draft = item('<span>A draft item</span>')
 const addItem = '<div role="row"><div role="cell"><input role="combobox" /></div></div>'
@@ -246,8 +246,8 @@ describe('leaving the project', () => {
 describe('accessible names', () => {
   it("names each row box by its item, and a group box by the group's own name", () => {
     mount()
-    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe('Select issue 11')
-    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe('Select issue 11')
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe('Select repo-a issue 11')
+    expect(boxIn(rows()[ROW_B11]).getAttribute('aria-label')).toBe('Select repo-b issue 11')
     expect(groupBox(0).getAttribute('aria-label')).toBe('Select Sprint 40')
   })
 

@@ -109,6 +109,7 @@ describe('foundations css', () => {
   it('gives the palette and every step the bar width, with no per-step override', () => {
     expect(css).not.toContain('--rgp-palette-w')
     expect(rulesFor('.rgp-palette')).toMatch(/width:\s*100%/)
+    expect(rulesFor('.rgp-palette')).toContain('box-sizing: border-box')
     expect(rulesFor('.rgp-palette')).toContain('max-width: calc(100vw - 16px)')
   })
 
