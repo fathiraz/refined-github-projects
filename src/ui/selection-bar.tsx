@@ -236,7 +236,8 @@ export function SelectionBar() {
   // The active descendant names the highlighted option on screen, read after commit so it never
   // names a row of the step just left, and scrolls a newly highlighted row into the list's view
   // (a re-render that keeps the row leaves a list scrolled by wheel alone). Only steps whose rows
-  // the bar's keys drive have one. `aria-controls` names the listbox only while it exists.
+  // the bar's keys drive have one. `aria-controls` names the listbox, and `aria-expanded` is true,
+  // only while it exists.
   const lastScrolled = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
     const input = inputRef.current
@@ -247,7 +248,9 @@ export function SelectionBar() {
       if (row !== lastScrolled.current) row.scrollIntoView?.({ block: 'nearest' })
     } else input.removeAttribute('aria-activedescendant')
     lastScrolled.current = row ?? null
-    if (document.getElementById(PALETTE_ID)) input.setAttribute('aria-controls', PALETTE_ID)
+    const listed = document.getElementById(PALETTE_ID) !== null
+    input.setAttribute('aria-expanded', String(listed))
+    if (listed) input.setAttribute('aria-controls', PALETTE_ID)
     else input.removeAttribute('aria-controls')
   })
 
@@ -477,7 +480,6 @@ export function SelectionBar() {
               value={query}
               role="combobox"
               aria-label={search}
-              aria-expanded={step !== null}
               placeholder={searchingItems ? 'Search items…' : search}
               onChange={(e) => {
                 setQuery(e.target.value)
