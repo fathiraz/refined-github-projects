@@ -98,6 +98,9 @@ export function SelectionBar() {
   // hand focus back to it, or to the input once it is gone; a press outside moves nothing.
   const opener = useRef<HTMLElement | null>(null)
   const quietClose = useRef(false)
+  // The list a bar button narrowed root to (Edit fields, More). A step picked from it goes back to
+  // it; a button, a chord or a close drops it, so a step opened any other way goes back to all.
+  const narrowed = useRef<'fields' | 'actions' | undefined>(undefined)
   // Set while this bar puts focus back in its own input, whose onFocus would reopen the palette.
   const quietFocus = useRef(false)
   const noteOpener = () => {
@@ -156,6 +159,7 @@ export function SelectionBar() {
       e.preventDefault()
       e.stopImmediatePropagation()
       noteOpener()
+      narrowed.current = undefined
       goTo(next)
     }
     document.addEventListener('keydown', onKey, true)
@@ -176,6 +180,8 @@ export function SelectionBar() {
   useEffect(() => {
     if (step === ownStep.current) return
     if (step) noteOpener()
+    // The Sprint button opens afresh; Esc on the page (keyboard.ts) sets root, and goes back as Back does.
+    if (step?.kind !== 'root') narrowed.current = undefined
     goTo(step)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
@@ -204,6 +210,10 @@ export function SelectionBar() {
   // transition instead of a `useEffect` reacting to `step` changing.
   function goTo(next: Step | null) {
     const was = ownStep.current
+    if (!next) narrowed.current = undefined
+    else if (next.kind === 'root' && next.only) narrowed.current = next.only
+    else if (next.kind === 'root' && was && was.kind !== 'root' && narrowed.current)
+      next = { kind: 'root', only: narrowed.current }
     focusPending.current = false
     setQuery('')
     setActive(0)
@@ -242,6 +252,7 @@ export function SelectionBar() {
   // A bar button opens its step and is where focus comes back to.
   function openFrom(e: MouseEvent<HTMLElement>, next: Step) {
     opener.current = e.currentTarget
+    narrowed.current = undefined
     goTo(next)
   }
 

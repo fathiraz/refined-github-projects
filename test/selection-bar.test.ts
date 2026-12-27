@@ -803,6 +803,72 @@ describe("the bar's buttons", () => {
     expect(palette.snapshot()).toMatchObject({ kind: 'field', field: { name: first } })
   })
 
+  it('goes back to the list Edit fields opened after Back, Escape, Cancel or a staged chip', async () => {
+    const off = installShortcuts({ selectAll() {}, clear: () => selection.clear() })
+    // Status is a picker, with no Cancel; Title is a line editor, whose foot has one.
+    const openField = async (name: string) => {
+      await act(async () => palette.set(null))
+      await click(barButton('Edit fields'))
+      await click(optionRows().find((r) => rowLabel(r) === name)!)
+      expect(palette.snapshot()).toMatchObject({ kind: 'field', field: { name } })
+    }
+    const paletteButton = (text: string) =>
+      [...host.querySelectorAll<HTMLButtonElement>('.rgp-palette button')].find(
+        (b) => b.textContent?.trim() === text,
+      )!
+    const exits: [string, string, () => Promise<void> | void][] = [
+      ['Back', 'Status', () => click(host.querySelector<HTMLElement>('.rgp-palette-back')!)],
+      ['Escape in the input', 'Status', () => press('Escape')],
+      ['Escape on the page', 'Status', () => press('Escape', document.body)],
+      ['Cancel', 'Title', () => click(paletteButton('Cancel'))],
+      ['a staged chip', 'Status', () => press('Enter')],
+    ]
+    try {
+      for (const [name, field, leave] of exits) {
+        await openField(field)
+        await leave()
+        expect(palette.snapshot(), name).toEqual({ kind: 'root', only: 'fields' })
+        expect(barButton('Edit fields').getAttribute('aria-expanded'), name).toBe('true')
+        expect(labels().filter((l) => actionLabels.includes(l!)), name).toEqual([])
+      }
+      expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+    } finally {
+      off()
+    }
+  })
+
+  it('goes back to the More list from a step it opened, and to the whole list from a chord or a direct button', async () => {
+    await click(barButton('More'))
+    await click(optionRows().find((r) => rowLabel(r) === 'Rename titles')!)
+    expect(palette.snapshot()).toEqual({ kind: 'rename' })
+    await click(host.querySelector<HTMLElement>('.rgp-palette-back')!)
+    expect(palette.snapshot()).toEqual({ kind: 'root', only: 'actions' })
+    expect(barButton('More').getAttribute('aria-expanded')).toBe('true')
+
+    // The e chord opens the whole list even over a narrowed one, and a field goes back to it.
+    await click(barButton('Edit fields'))
+    press('e', document.body)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    await click(optionRows().find((r) => rowLabel(r) === 'Status')!)
+    await click(host.querySelector<HTMLElement>('.rgp-palette-back')!)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+
+    // Mark as opened straight from its button goes back to the whole list (U9).
+    await click(barButton('Edit fields'))
+    await click(barButton('Mark as'))
+    await click(host.querySelector<HTMLElement>('.rgp-palette-back')!)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+
+    // Closed and reopened from the input, no stale narrowing comes back.
+    await click(barButton('Edit fields'))
+    while (palette.snapshot()) press('Escape')
+    await click(input())
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    await click(optionRows().find((r) => rowLabel(r) === 'Status')!)
+    await click(host.querySelector<HTMLElement>('.rgp-palette-back')!)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
   it('filters by only in one shared place, and only while the query is empty', () => {
     const fields = project.fields as never
     expect(paletteRows(fields, '', [], 1, [], 'fields').every((r) => r.kind === 'field')).toBe(true)
