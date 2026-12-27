@@ -878,8 +878,8 @@ label.rgp-palette-field {
   font-size: 12px;
 }
 
-body:has(.rgp-bar) .rgp-queue { /* above the centred bar, which it overlaps below 1452px */
-  bottom: 84px;
+body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap and its live height */
+  bottom: calc(var(--rgp-bar-h, 64px) + 26px);
 }
 
 .rgp-queue-head {

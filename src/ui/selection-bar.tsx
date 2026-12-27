@@ -248,6 +248,23 @@ export function SelectionBar() {
     else input.removeAttribute('aria-controls')
   })
 
+  // The queue card stacks above the bar by its height, which grows with each row it shows.
+  const barRef = useRef<HTMLDivElement | null>(null)
+  const showing = gate === 'ok' && (selected.size > 0 || step !== null)
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!showing || !bar || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement.style
+    const observer = new ResizeObserver(([e]) =>
+      root.setProperty('--rgp-bar-h', `${e.borderBoxSize[0].blockSize}px`),
+    )
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      root.removeProperty('--rgp-bar-h')
+    }
+  }, [showing])
+
   if (gate !== 'ok') return <TokenNudge gate={gate} />
 
   // Mounted before its text changes, and kept in the same place when the bar goes, so a screen
@@ -385,7 +402,7 @@ export function SelectionBar() {
   return (
     <>
       {live}
-      <div className="rgp-bar" role="region" aria-label="Bulk edit">
+      <div ref={barRef} className="rgp-bar" role="region" aria-label="Bulk edit">
         {step && step.kind !== 'duplicate' ? (
           <Palette
             step={step}
