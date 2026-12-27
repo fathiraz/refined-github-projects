@@ -27,7 +27,6 @@ const APPROVED_CUTS: Readonly<Record<string, string>> = {
   'markdown-preview': '2026-12-23',
   'relationship-clear-all': '2026-12-23',
   'reorder-recents': '2026-12-23',
-  'clear-selection-button': '2026-12-23',
   'link-click-clears-selection': '2026-12-23',
   'help-overlay': '2026-12-23',
   'bar-focus-chords': '2026-12-23',
