@@ -140,7 +140,7 @@
   align-items: center;
   gap: 6px;
   min-height: var(--control-small-size);
-  padding: 2px 8px;
+  padding: 0 8px;
   border: 1px solid var(--control-borderColor-rest);
   border-radius: var(--borderRadius-medium);
   background: var(--bgColor-default);
@@ -155,6 +155,7 @@
 
 .rgp-bar-input {
   flex: 1 1 120px;
+  align-self: stretch; /* the whole field's height is the press target, not the text line */
   min-width: 120px;
   border: 0;
   outline: none;
