@@ -287,10 +287,12 @@ describe('the bar input names what it filters', () => {
   })
 
   it('every other step says "Search fields and actions", in the name and the placeholder', async () => {
+    // Rename draws a text field of its own above the bar's, so this names the bar's input.
+    const barInput = () => host.querySelector<HTMLInputElement>('input.rgp-bar-input')!
     for (const step of [{ kind: 'root' }, { kind: 'mark' }, { kind: 'rename' }] as const) {
       await act(async () => palette.set(step))
-      expect(input().getAttribute('aria-label')).toBe('Search fields and actions')
-      expect(input().placeholder).toBe('Search fields and actions')
+      expect(barInput().getAttribute('aria-label')).toBe('Search fields and actions')
+      expect(barInput().placeholder).toBe('Search fields and actions')
     }
     await act(async () => palette.set(null))
     expect(input().getAttribute('aria-label')).toBe('Search fields and actions')
@@ -770,6 +772,21 @@ describe("the bar's buttons", () => {
     expect(labels()).toContain('Title')
   })
 
+  it('drives the narrowed list with the arrow keys and Enter, row for row as drawn', async () => {
+    await click(barButton('More'))
+    press('ArrowDown')
+    const drawn = optionRows()
+    expect(rowLabel(drawn[1])).toBe('Sprint')
+    expect(input().getAttribute('aria-activedescendant')).toBe(drawn[1].id)
+    press('Enter')
+    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
+
+    await click(barButton('Edit fields'))
+    const first = rowLabel(optionRows()[0])
+    press('Enter')
+    expect(palette.snapshot()).toMatchObject({ kind: 'field', field: { name: first } })
+  })
+
   it('filters by only in one shared place, and only while the query is empty', () => {
     const fields = project.fields as never
     expect(paletteRows(fields, '', [], 1, [], 'fields').every((r) => r.kind === 'field')).toBe(true)
@@ -883,12 +900,16 @@ describe("the bar's buttons", () => {
     }
   })
 
-  it('returns focus to the button after the step it opened starts its writes', async () => {
-    await click(barButton('Mark as'))
+  it('returns focus to the button after Apply queues the edit it opened', async () => {
+    await click(barButton('Edit fields'))
+    type('Status')
     press('Enter')
+    press('Enter')
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+    await click(barButton('Apply ⏎'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     expect(palette.snapshot()).toBeNull()
-    expect(document.activeElement).toBe(barButton('Mark as'))
+    expect(document.activeElement).toBe(barButton('Edit fields'))
   })
 
   it('leaves focus where it is when a press outside the bar closes the step', async () => {

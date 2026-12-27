@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * No layout engine here, so these guard the invariants a screenshot would
- * otherwise have to catch: the bar is anchored bottom-left per mockup 1a, and
+ * otherwise have to catch: the bar is centred at the bottom without a transform, and
  * every animation the file declares is switched off under reduced motion
  * (AGENTS.md §4 — the guard must cover the whole element, not one property).
  */
