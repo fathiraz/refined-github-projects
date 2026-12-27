@@ -45,10 +45,13 @@ describe('content overlay css', () => {
   })
 
   it('stacks the queue card above the bar while both show, still at the right edge', () => {
-    // Clamped: the bar's height includes an open step, and a tall one must not push the card off the top.
-    expect(rulesFor('body:has(.rgp-bar) .rgp-queue')).toContain(
-      'bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), 45vh)',
+    // Clamped: the bar's height includes an open step, and a tall one must not push the card off
+    // the top. The cap is the window less the card's tallest (300px) and its 16px edge, no lower.
+    const stacked = rulesFor('body:has(.rgp-bar) .rgp-queue')
+    expect(stacked).toContain(
+      'bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), calc(100vh - 300px - 16px))',
     )
+    expect(stacked).not.toContain('45vh')
     expect(css).not.toMatch(/bottom:\s*84px/)
     expect(rulesFor('.rgp-queue')).toContain('right: 16px')
   })

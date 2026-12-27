@@ -880,8 +880,8 @@ label.rgp-palette-field {
   font-size: 12px;
 }
 
-body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap and its live height (an open step included, so capped to stay on screen) */
-  bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), 45vh);
+body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap and its live height (an open step included), capped so the card at its tallest (about 300px: failures open) keeps 16px off the top */
+  bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), calc(100vh - 300px - 16px));
 }
 
 .rgp-queue-head {
