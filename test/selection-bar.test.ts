@@ -277,6 +277,20 @@ describe('the palette store', () => {
   })
 })
 
+describe('the bar input names what it filters', () => {
+  it('Custom position: the input searches items', async () => {
+    await act(async () => palette.set({ kind: 'target', action: 'before' }))
+    expect(input().getAttribute('aria-label')).toBe('Search items')
+    expect(input().placeholder).toBe('Search items…')
+  })
+
+  it('the root step still says "Add a field"', async () => {
+    await act(async () => palette.set({ kind: 'root' }))
+    expect(input().getAttribute('aria-label')).toBe('Add a field')
+    expect(input().placeholder).toBe('Type a field or value, or press ⌘K')
+  })
+})
+
 describe('the Sprint button', () => {
   let nav: HTMLElement
   const sprintButton = () => nav.querySelector<HTMLButtonElement>('.rgp-slot-sprint button')!

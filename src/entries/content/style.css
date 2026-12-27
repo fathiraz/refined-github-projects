@@ -547,6 +547,11 @@ label.rgp-palette-field {
   padding: 6px 6px 0;
 }
 
+/* ...and the list right after them must not add its own 6px on top. */
+.rgp-mark-note + .rgp-palette-list {
+  padding-top: 0;
+}
+
 .rgp-step-list {
   margin: 0;
   padding: 6px 6px 6px 24px;

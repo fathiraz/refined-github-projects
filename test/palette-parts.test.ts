@@ -157,6 +157,9 @@ describe('every palette list is a listbox the bar input controls', () => {
     const rule = css.match(/\.rgp-mark-note\s*\{([^}]*)\}/)
     expect(rule).not.toBeNull()
     expect(rule![1]).toMatch(/padding:\s*6px 6px 0\b/)
+    const next = css.match(/\.rgp-mark-note\s*\+\s*\.rgp-palette-list\s*\{([^}]*)\}/)
+    expect(next).not.toBeNull()
+    expect(next![1]).toMatch(/padding-top:\s*0\b/)
   })
 
   it('Mark notes carry that class', async () => {
@@ -266,6 +269,7 @@ describe('step titles and search boxes are not repeated', () => {
     await open({ kind: 'lock' })
     expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Lock conversations')
     expect(host.querySelector('.rgp-palette-lock-heading')).toBeNull()
+    expect(host.querySelector('.rgp-step-title')).toBeNull()
     expect(host.textContent).not.toMatch(/Lock \d+ conversations/)
   })
 })

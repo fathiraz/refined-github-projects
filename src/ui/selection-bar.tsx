@@ -296,6 +296,7 @@ export function SelectionBar() {
     .filter((id): id is string => id !== null)
   const projectIds = items.map(itemKey)
   const { scope, escalate } = scopeSummary({ selected, groups, loadedIds, projectIds })
+  const searchingItems = step?.kind === 'target'
 
   return (
     <div className="rgp-bar" role="toolbar" aria-label="Bulk actions">
@@ -347,11 +348,15 @@ export function SelectionBar() {
             className="rgp-bar-input"
             value={query}
             role="combobox"
-            aria-label="Add a field"
+            aria-label={searchingItems ? 'Search items' : 'Add a field'}
             aria-expanded={step !== null}
             aria-controls={PALETTE_ID}
             placeholder={
-              chips.length === 0 ? 'Type a field or value, or press ⌘K' : 'Add another field'
+              searchingItems
+                ? 'Search items…'
+                : chips.length === 0
+                  ? 'Type a field or value, or press ⌘K'
+                  : 'Add another field'
             }
             onChange={(e) => {
               setQuery(e.target.value)
