@@ -15,6 +15,8 @@ describe('bun test guard', () => {
       env: { ...process.env, RGP_BUN_GUARD_PROBE: '1' },
     })
     expect(run.status).not.toBe(0)
+    // The guard's own sentence: `bun run test` alone would also match this file's test title in Bun's output.
+    expect(run.stdout + run.stderr).toContain("This project's tests run on vitest")
     expect(run.stdout + run.stderr).toContain('bun run test')
   })
 })
