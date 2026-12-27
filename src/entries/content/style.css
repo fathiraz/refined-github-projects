@@ -1,0 +1,1323 @@
+.rgp-cb {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  border: 1px solid var(--borderColor-default);
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.rgp-cb[aria-checked='true'],
+.rgp-cb[aria-checked='mixed'] {
+  background: var(--control-checked-bgColor-rest);
+  border-color: var(--control-checked-bgColor-rest);
+  color: var(--fgColor-onEmphasis);
+}
+
+.rgp-cb:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 1px;
+}
+
+.rgp-slot {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.rgp-slot-group {
+  margin-left: 4px;
+}
+
+/* The Sprint button sits in GitHub's header actions row, which spaces its own children. */
+.rgp-slot-sprint {
+  margin-left: 0;
+}
+
+/* One checkbox column. The gutter cell is a fixed width on the header row and on
+   every data row, so anchoring to its right edge is the only placement that
+   survives a row number growing from 1 to 143. The 9px inset is the slack
+   `opt_4a.html` gets from centring a 14px box in a 32px column. */
+.rgp-gutter {
+  position: relative;
+}
+
+.rgp-slot-gutter {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0;
+}
+
+[role='row']:has(.rgp-cb[aria-checked='true']) {
+  background: var(--bgColor-accent-muted);
+  box-shadow: inset 2px 0 0 var(--bgColor-accent-emphasis);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rgp-cb {
+    transition: none;
+  }
+}
+
+/* 1a — the selection bar is the palette. Bottom-left at 660px so it never
+   covers the row it's acting on, and never runs under GitHub's own footer. */
+.rgp-bar {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 100;
+  box-sizing: border-box;
+  width: 660px;
+  max-width: calc(100vw - 36px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--overlay-bgColor, var(--bgColor-default));
+}
+
+/* Our own Primer portal root (see content/index.tsx) — a body-level sibling
+   of `.rgp-bar`, one step above it so ActionMenu/Overlay content from our own
+   tree always paints in front of it, never behind. */
+.rgp-portal-root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 101;
+}
+
+.rgp-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.rgp-bar-row + .rgp-bar-row {
+  border-top: 1px solid var(--borderColor-default);
+  background: var(--bgColor-default);
+}
+
+.rgp-bar-count {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font: 600 11.5px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-onEmphasis);
+  background: var(--bgColor-accent-emphasis);
+}
+
+/* `.rgp-bar-scope` moves here from its old block — same two declarations, so
+   one rule serves both. */
+.rgp-bar-selected,
+.rgp-bar-scope {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-bar-divider {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 1px;
+  background: var(--borderColor-default);
+}
+
+/* The strip is the text field: the input flexes into whatever the chips leave,
+   so "type or click" is one control rather than two. */
+.rgp-bar-field {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  cursor: text;
+}
+
+.rgp-bar-input {
+  flex: 1 1 120px;
+  min-width: 120px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--fgColor-default);
+}
+
+/* `FieldChipRow` wraps the chips (and, once one is open, its unfold panel) in
+   two divs of its own — `display: contents` on both means those wrappers add
+   no box, so the individual `.rgp-chip`s stay direct flex items of
+   `.rgp-bar-field` and the wrap-with-input behaviour above is unchanged.
+   `.rgp-chip-unfold`, when present, is the one child that keeps its box: its
+   own `flex: 1 1 100%` is what forces it onto a new line below everything
+   else in the bar. */
+.rgp-chiprow,
+.rgp-chips {
+  display: contents;
+}
+
+.rgp-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 4px 0 0;
+  border: 1px solid var(--borderColor-accent-muted);
+  border-radius: 11px;
+  background: var(--bgColor-accent-muted);
+  color: var(--fgColor-accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rgp-chip[data-open] {
+  border-color: var(--borderColor-accent-emphasis);
+  box-shadow: 0 0 0 1px var(--borderColor-accent-emphasis);
+}
+
+/* Wraps the dot, field name and value — reset to plain text so the chip
+   still reads as one pill, not a button inside a pill. */
+.rgp-chip-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 0 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rgp-chip-field {
+  color: var(--fgColor-muted);
+}
+
+.rgp-chip-unfold {
+  flex: 1 1 100%;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-default);
+  padding: 8px;
+}
+
+.rgp-chip-x {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-muted);
+  line-height: 1;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.rgp-chip-x:hover {
+  color: var(--fgColor-default);
+}
+
+.rgp-kbd {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 4px;
+  font: 500 10px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-muted);
+}
+
+.rgp-bar-diff {
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The palette sits in normal flow as `.rgp-bar`'s first child — that box is
+   pinned to the viewport bottom, so stacking the panel above the input row
+   (rather than `position: absolute`) is what grows it upward as steps drill
+   in, with no overlap math to keep in sync. */
+.rgp-palette {
+  width: var(--rgp-palette-w, 660px);
+  max-width: calc(100vw - 36px);
+  margin-bottom: 8px;
+  background: var(--overlay-bgColor, var(--bgColor-default));
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium, 6px);
+  overflow: hidden;
+  transform-origin: bottom left;
+  animation: rgp-palette-in 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.rgp-palette-field { --rgp-palette-w: 400px; }
+.rgp-palette-rename { --rgp-palette-w: 420px; }
+.rgp-palette-reorder,
+.rgp-palette-target { --rgp-palette-w: 380px; }
+.rgp-palette-mark,
+.rgp-palette-lock { --rgp-palette-w: 280px; }
+
+@keyframes rgp-palette-in {
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.rgp-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borderColor-default);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rgp-palette-back {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fgColor-muted);
+  cursor: pointer;
+}
+
+.rgp-palette-back:hover {
+  color: var(--fgColor-default);
+}
+
+.rgp-palette-list {
+  max-height: 236px;
+  overflow: auto;
+  padding: 6px;
+}
+
+.rgp-palette-group {
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fgColor-muted);
+}
+
+/* Mockup 2d's empty-Recent hint — sits above the sections, not inside the
+   scrolling list, so it never scrolls away from the filter it explains. */
+.rgp-palette-note {
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fgColor-muted);
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+/* Every row now carries a hint under its label (Task 3), so the row aligns
+   to the icon's top edge, not its center — the same top-alignment reorder's
+   rows always needed. One row shape, one class: `.rgp-reorder-row` folded in
+   here instead of staying a separate modifier. */
+.rgp-palette-row {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%;
+  padding: 6px 12px; border: 0; background: transparent; cursor: pointer;
+  color: var(--fgColor-default); font: inherit; text-align: left;
+  transition: background-color 120ms ease-out;
+}
+.rgp-palette-row[aria-selected='true'],
+.rgp-palette-row:hover { background: var(--bgColor-neutral-muted); }
+.rgp-palette-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+.rgp-palette-chevron { margin-left: auto; color: var(--fgColor-muted); }
+
+.rgp-palette-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--fgColor-muted);
+}
+
+.rgp-palette-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rgp-palette-text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.rgp-palette-hint {
+  overflow: hidden;
+  color: var(--fgColor-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 1e — Deep duplicate. Whole rows are clickable, not just the checkmark
+   (mockup 2i), so `.rgp-dup-check` is a presentational span, not an <input>. */
+.rgp-dup-summary {
+  padding: 0 12px 8px;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-dup-grid {
+  max-height: 220px;
+  overflow: auto;
+  padding: 0 6px 6px;
+}
+
+.rgp-dup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.rgp-dup-row:hover {
+  background: var(--bgColor-neutral-muted);
+}
+
+.rgp-dup-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  border: 1px solid var(--borderColor-default);
+  color: var(--fgColor-onEmphasis);
+}
+
+.rgp-dup-row[aria-pressed='true'] .rgp-dup-check {
+  background: var(--control-checked-bgColor-rest);
+  border-color: var(--control-checked-bgColor-rest);
+}
+
+.rgp-dup-edit-body {
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-accent);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rgp-dup-edit-body:hover {
+  text-decoration: underline;
+}
+
+.rgp-dup-loading {
+  display: flex;
+  justify-content: center;
+  padding: 24px 12px;
+}
+
+/* The Dialog supplies the frame, the title and the scroll region; this is
+   only the column rhythm its children sit in. No transition here, so there is
+   nothing for a prefers-reduced-motion guard to cover. */
+.rgp-dup-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.rgp-palette-dot,
+.rgp-chip-dot,
+.rgp-hover-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--rgp-dot, var(--bgColor-neutral-emphasis));
+}
+
+/* The label wrapping the value input on the typed-field step. Note this is
+   tag-qualified: the outer panel also carries the `.rgp-palette-field`
+   *modifier* class above (it sets `--rgp-palette-w`), and `label.` keeps this
+   layout rule from also landing on that `div`. */
+label.rgp-palette-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-palette-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--borderColor-default);
+}
+
+/* 2g — mark's Lock step. The shell's own head bar already reads "Lock
+   conversations" (HEADINGS.lock); this heading restates it with the count. */
+.rgp-palette-lock-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rgp-palette-lock-warning {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-palette-lock-reasons {
+  padding: 4px 12px 8px;
+}
+
+/* Delete's confirm step, Export CSV's read step, Random assign and Sprint, which share their
+   shell. Danger and subtle tokens only; nothing transitions (Primer's Spinner is the only
+   motion). */
+.rgp-palette-delete,
+.rgp-palette-export,
+.rgp-palette-assign,
+.rgp-palette-sprint { --rgp-palette-w: 380px; }
+
+.rgp-delete,
+.rgp-export,
+.rgp-assign,
+.rgp-sprint {
+  display: grid;
+  /* minmax, not the implicit auto track: a long name must not widen the panel. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+/* Shared by the step panels. */
+.rgp-step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rgp-step-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-step-list {
+  margin: 0;
+  padding: 6px 6px 6px 24px;
+  font-size: 12px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-muted);
+}
+
+.rgp-step-list li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Titles wrap here, unlike the one-line list: the reason is the part that matters.
+   Every item is listed; a long list scrolls instead of pushing the picker away. */
+.rgp-step-list-wrap {
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.rgp-step-list-wrap li {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.rgp-delete-warn {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fgColor-danger);
+}
+
+/* The shell's own foot bar spans the panel edge to edge, so it cancels the
+   body's side padding. */
+.rgp-delete .rgp-palette-foot,
+.rgp-export .rgp-palette-foot,
+.rgp-assign .rgp-palette-foot,
+.rgp-sprint .rgp-palette-foot { margin: 0 -12px; }
+
+/* Random assign's people list scrolls inside the step; no motion, so nothing
+   here needs a reduced-motion guard. */
+.rgp-assign-list {
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+.rgp-assign-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rgp-assign-row:hover { background: var(--bgColor-neutral-muted); }
+
+.rgp-assign-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-assign-count {
+  color: var(--fgColor-muted);
+  white-space: nowrap;
+}
+
+.rgp-assign-strategy summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-export-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+/* Sprint: progress header, metric bars and the settings form. Static; the bar's own fill is
+   Primer's. The step is tall in its settings view, so it scrolls inside itself on a short window. */
+.rgp-palette-sprint {
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+}
+
+.rgp-sprint-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rgp-sprint-head .rgp-step-note { margin: 2px 0 0; }
+
+.rgp-sprint-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rgp-sprint-days {
+  flex-shrink: 0;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 2em;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-sprint-days[data-tone='attention'] {
+  border-color: var(--borderColor-attention-muted);
+  background: var(--bgColor-attention-muted);
+  color: var(--fgColor-attention);
+}
+
+.rgp-sprint-days[data-tone='danger'] {
+  border-color: var(--borderColor-danger-muted);
+  background: var(--bgColor-danger-muted);
+  color: var(--fgColor-danger);
+}
+
+.rgp-sprint-metric { display: grid; gap: 4px; }
+
+.rgp-sprint-metric-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rgp-sprint-metric-label { font-weight: 600; }
+.rgp-sprint-metric-count { color: var(--fgColor-muted); }
+
+.rgp-sprint-advanced {
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+.rgp-sprint-advanced summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rgp-sprint-hint {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 2em;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--fgColor-muted);
+}
+
+.rgp-sprint-advanced-body {
+  display: grid;
+  gap: 12px;
+  padding: 8px;
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.rgp-sprint-rules { display: grid; gap: 8px; }
+
+.rgp-sprint-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Primer wraps each Select and TextInput in a span. */
+.rgp-sprint-rule > span { flex: 1 1 140px; min-width: 0; }
+
+/* Transfer's destination picker and confirm step. Subtle tokens only; the row
+   transition is the palette row's own, guarded below. */
+.rgp-palette-transfer {
+  --rgp-palette-w: 420px;
+  /* The step is tall (list, warning, consequences, foot) and grows upward from a
+     bar pinned to the viewport bottom, so on a short window it scrolls inside
+     itself rather than running off the top. */
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+}
+
+.rgp-transfer {
+  display: grid;
+  /* minmax, not the implicit auto track: a long button label must not widen the
+     whole step past the panel. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+}
+
+/* Everything except the scrolling list and the foot bar sits inside the panel's
+   side padding; the list and the foot bar already run edge to edge. */
+.rgp-transfer > :not(.rgp-palette-list):not(.rgp-palette-foot) { margin-inline: 12px; }
+
+/* Stays in view while the rest of the step scrolls, and lets a long destination wrap. */
+.rgp-transfer .rgp-palette-foot {
+  position: sticky;
+  bottom: 0;
+  flex-wrap: wrap;
+  background: var(--overlay-bgColor, var(--bgColor-default));
+}
+
+.rgp-transfer-panel {
+  padding: 8px 10px;
+  font-size: 12px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: 6px;
+  background: var(--bgColor-muted);
+}
+
+.rgp-transfer-panel-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.rgp-transfer-panel ul {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--fgColor-muted);
+}
+
+/* 2e — Rename's tab row. Plain buttons, not UnderlineNav — see AGENTS.md task
+   9 notes; a five-item control inside a small palette panel doesn't need that
+   component's page-level nav machinery. */
+.rgp-rename-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid var(--borderColor-default);
+}
+
+.rgp-rename-tab {
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--fgColor-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rgp-rename-tab[aria-selected='true'] {
+  color: var(--fgColor-default);
+  border-bottom-color: var(--borderColor-accent-emphasis);
+  font-weight: 600;
+}
+
+.rgp-rename-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.rgp-rename-checks {
+  display: flex;
+  gap: 16px;
+  padding: 4px 12px;
+}
+
+.rgp-rename-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+
+.rgp-rename-token {
+  padding: 3px 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fgColor-muted);
+  font: 500 11px var(--fontStack-monospace, ui-monospace);
+  cursor: pointer;
+}
+
+.rgp-rename-token:hover {
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-default);
+}
+
+.rgp-rename-preview {
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.rgp-rename-preview-head {
+  padding: 8px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fgColor-muted);
+}
+
+.rgp-rename-preview-list {
+  max-height: 160px;
+  overflow: auto;
+  padding: 0 12px 8px;
+}
+
+.rgp-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+/* Unchanged rows stay visible, just dimmed, rather than being hidden. */
+.rgp-rename-noop {
+  opacity: 0.55;
+}
+
+.rgp-rename-old,
+.rgp-rename-new {
+  flex: 1 1 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rgp-rename-arrow {
+  flex: 0 0 auto;
+  color: var(--fgColor-muted);
+}
+
+/* 2f — reorder's Custom position step: Before/After toggle, then the search
+   box, then the candidate list (`.rgp-palette-list`/`.rgp-palette-row`, same
+   as the other pickers). */
+.rgp-target-toggle {
+  padding: 10px 12px 4px;
+}
+.rgp-target-search {
+  padding: 4px 12px 8px;
+}
+.rgp-target-scale {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+/* 2h — live queue. Bottom-right, capped so it never overhangs a narrow window. */
+.rgp-queue {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  box-sizing: border-box;
+  width: min(380px, 100vw - 40px);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--overlay-bgColor, var(--bgColor-default));
+  color: var(--fgColor-default);
+  font-size: 12px;
+}
+
+.rgp-queue-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.rgp-queue-title {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.rgp-queue-count {
+  font: 400 11px var(--fontStack-monospace, ui-monospace);
+  color: var(--fgColor-muted);
+}
+
+.rgp-queue-x {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-muted);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rgp-queue-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+
+.rgp-queue-bar .rgp-rail {
+  flex: 1 1 auto;
+  height: 6px;
+  margin-top: 0;
+  border-radius: 3px;
+}
+
+.rgp-queue-bar .rgp-rail > i {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.rgp-queue-pct {
+  color: var(--fgColor-muted);
+}
+
+.rgp-queue-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border-top: 1px solid var(--borderColor-muted);
+  color: var(--fgColor-muted);
+}
+
+.rgp-queue-pulse {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 2px;
+  min-height: 14px;
+  border-radius: 1px;
+  background: var(--bgColor-accent-emphasis);
+  animation: rgp-pulse 1.8s ease-in-out infinite;
+}
+
+.rgp-queue-spinner {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--borderColor-default);
+  border-top-color: var(--bgColor-accent-emphasis);
+  border-radius: 50%;
+  animation: rgp-spin 0.7s linear infinite;
+}
+
+/* Amber everywhere while paused, so the meaning never rests on the bar alone. */
+.rgp-queue-paused .rgp-queue-title,
+.rgp-queue-paused .rgp-queue-count {
+  color: var(--fgColor-attention);
+}
+
+.rgp-queue-paused .rgp-queue-spinner {
+  border-top-color: var(--bgColor-attention-emphasis);
+}
+
+.rgp-queue-paused .rgp-rail > i {
+  background: var(--bgColor-attention-emphasis);
+}
+
+.rgp-queue-callout {
+  margin: 0 12px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--borderColor-attention-muted);
+  border-radius: 6px;
+  background: var(--bgColor-attention-muted);
+  color: var(--fgColor-attention);
+}
+
+/* A failed write still advances the counter, so the bar reads 100%. The icon
+   colour is what says the run wasn't clean. */
+.rgp-queue-partial .rgp-queue-title,
+.rgp-queue-partial .rgp-queue-head svg {
+  color: var(--fgColor-attention);
+}
+
+.rgp-queue-partial .rgp-rail > i {
+  background: var(--bgColor-attention-emphasis);
+}
+
+.rgp-queue-done .rgp-queue-head svg {
+  color: var(--fgColor-success);
+}
+
+.rgp-queue-done .rgp-rail > i {
+  background: var(--bgColor-success-emphasis);
+}
+
+.rgp-queue-expand {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fgColor-danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rgp-queue-failures {
+  width: 100%;
+  max-height: 132px;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: 6px;
+  list-style: none;
+}
+
+.rgp-queue-failures li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.rgp-queue-error {
+  color: var(--fgColor-danger);
+  white-space: nowrap;
+}
+
+.rgp-queue-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+@keyframes rgp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rgp-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.rgp-rail {
+  height: 2px;
+  margin-top: 8px;
+  background: var(--borderColor-muted);
+}
+
+.rgp-rail > i {
+  display: block;
+  height: 2px;
+  background: var(--bgColor-accent-emphasis);
+  transition: width 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rgp-rail > i {
+    transition: none;
+  }
+
+  .rgp-chip-x {
+    transition: none;
+  }
+
+  .rgp-queue-spinner {
+    animation: none;
+  }
+
+  .rgp-queue-pulse {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rgp-palette { animation: none; }
+  .rgp-palette-row { transition: none; }
+  .rgp-dup-row { transition: none; }
+}
+
+/* 1g row hovercard — anchored on RGP's own gutter cell, not GitHub's title
+   link, so it never races GitHub's own hovercard for the same anchor. */
+.rgp-hover {
+  position: absolute;
+  z-index: 100;
+  width: 320px;
+  max-width: calc(100vw - 36px);
+  border: 1px solid var(--borderColor-default);
+  border-radius: 8px;
+  background: var(--bgColor-default);
+  box-shadow: var(--shadow-floating-large);
+  padding: 12px;
+  font-size: 12px;
+  animation: rgp-hover-in 150ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes rgp-hover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.rgp-hover-loading {
+  color: var(--fgColor-muted);
+}
+
+.rgp-hover-crumb {
+  overflow: hidden;
+  margin-bottom: 4px;
+  color: var(--fgColor-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-hover-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.rgp-hover-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+}
+
+.rgp-hover-row {
+  display: contents;
+}
+
+.rgp-hover-label {
+  color: var(--fgColor-muted);
+}
+
+.rgp-hover-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-hover-labels {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.rgp-hover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rgp-hover-entry {
+  display: flex;
+  gap: 4px;
+}
+
+.rgp-hover-mark {
+  flex: none;
+}
+
+.rgp-hover-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-hover-done {
+  color: var(--fgColor-muted);
+  text-decoration: line-through;
+}
+
+.rgp-hover-more {
+  color: var(--fgColor-muted);
+}
+
+.rgp-hover-pill {
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rgp-hover { animation: none; }
+}
+
+/* RGP's section inside GitHub's own create-issue dialog. It renders outside
+   <BaseStyles>, but GitHub's page is Primer too, so these custom properties
+   resolve against its theme — which is what makes the section match the
+   dialog around it in both colour modes. */
+.rgp-ci-section {
+  margin: 8px 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium, 6px);
+  background: var(--bgColor-muted);
+}
+
+.rgp-ci-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fgColor-muted);
+  cursor: pointer;
+}
+
+.rgp-ci-note {
+  padding: 0 12px 8px;
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}
+
+/* Mockup 9b: four fields or forty, the section is the same height, so the
+   dialog's own Create button never moves. */
+.rgp-ci-list {
+  max-height: 168px;
+  overflow-y: auto;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.rgp-ci-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--fgColor-default);
+  cursor: pointer;
+}
+
+.rgp-ci-row:hover {
+  background: var(--bgColor-neutral-muted);
+}
+
+.rgp-ci-value {
+  color: var(--fgColor-muted);
+}
+
+.rgp-bar-nudge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}

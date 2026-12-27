@@ -1,19 +1,28 @@
-export const patStorage = storage.defineItem<string>('local:pat', {
-  defaultValue: '',
+import { storage } from 'wxt/utils/storage'
+
+/** Read only inside the background worker. Never crosses into page context. */
+export const patStorage = storage.defineItem<string | null>('local:pat', {
+  fallback: null,
 })
 
-export const usernameStorage = storage.defineItem<string>('local:username', {
-  defaultValue: '',
-})
+export const tokenMetaStorage = storage.defineItem<{
+  login: string
+  scopes: string[] | null
+  checkedAt: number
+} | null>('local:tokenMeta', { fallback: null })
 
+/** Leave an open item with this value in the ended sprint. Names ride along so
+ *  the form can show a rule whose option was since renamed. */
 export interface ExcludeCondition {
   fieldId: string
   fieldName: string
   fieldType: 'SINGLE_SELECT' | 'TEXT'
-  optionId: string // SINGLE_SELECT: option node ID; TEXT: empty string
-  optionName: string // SINGLE_SELECT: display label; TEXT: exact text value to match
+  optionId: string
+  /** Single select: the option's label. Text: the exact value to match. */
+  optionName: string
 }
 
+/** One project's sprint setup. The field names are v1's, so its saved settings read as they are. */
 export interface SprintSettings {
   sprintFieldId: string
   sprintFieldName: string
@@ -21,9 +30,8 @@ export interface SprintSettings {
   doneFieldName: string
   doneFieldType: 'SINGLE_SELECT' | 'TEXT'
   doneOptionId: string
+  /** Single select: the option's label. Text: the exact done value. */
   doneOptionName: string
-  acknowledgedSprintId?: string
-  sprintSnapshotAt?: string
   excludeConditions?: ExcludeCondition[]
   pointsFieldId?: string
   pointsFieldName?: string
@@ -31,14 +39,15 @@ export interface SprintSettings {
   notStartedOptionName?: string
 }
 
-export const allSprintSettingsStorage = storage.defineItem<Record<string, SprintSettings>>(
+/** Keyed by the project's node id. */
+export const sprintSettingsStorage = storage.defineItem<Record<string, SprintSettings>>(
+  'local:rgp:sprintSettings',
+  { fallback: {} },
+)
+
+/** v1's table, keyed `user-project-<n>` or `org-project-<n>`. Read once to carry its settings over;
+ *  never written, so a downgrade finds it as it was. */
+export const v1SprintSettingsStorage = storage.defineItem<Record<string, SprintSettings>>(
   'local:allSprintSettings',
-  { defaultValue: {} },
+  { fallback: {} },
 )
-
-export const onboardingDismissedStorage = storage.defineItem<boolean>(
-  'local:rgp:onboarding:dismissed',
-  { defaultValue: false },
-)
-
-export const debugStorage = storage.defineItem<boolean>('local:rgp:debug', { defaultValue: false })

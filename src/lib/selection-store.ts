@@ -1,77 +1,55 @@
-import { logger } from '@/lib/debug-logger'
+import { useSyncExternalStore } from 'react'
 
-type Listener = () => void
+let current: ReadonlySet<string> = new Set()
+let project: string | null = null
+const listeners = new Set<() => void>()
 
-// synchronous state mirror; all mutations go through setState
-let current: ReadonlySet<string> = new Set<string>()
-
-const listeners = new Set<Listener>()
-const focusListeners = new Set<() => void>()
-
-function setState(next: ReadonlySet<string>): void {
+function emit(next: ReadonlySet<string>): void {
   current = next
-  listeners.forEach((fn) => fn())
+  for (const fn of listeners) fn()
 }
 
-export const selectionStore = {
-  toggle(id: string, on: boolean) {
-    const next = new Set(current)
-    if (on) next.add(id)
-    else next.delete(id)
-    logger.log(
-      '[rgp:store] toggle',
-      id,
-      on ? '→ selected' : '→ deselected',
-      `| total: ${next.size}`,
-    )
-    setState(next)
-  },
-
-  selectBatch(ids: string[]) {
-    const next = new Set(current)
-    ids.forEach((id) => next.add(id))
-    setState(next)
-  },
-
-  deselectBatch(ids: string[]) {
-    const next = new Set(current)
-    ids.forEach((id) => next.delete(id))
-    setState(next)
-  },
-
-  clear() {
-    logger.log('[rgp:store] clear — was', current.size, 'items')
-    setState(new Set<string>())
-  },
-
-  getAll(): string[] {
-    return [...current]
-  },
-
-  isSelected(id: string): boolean {
-    return current.has(id)
-  },
-
-  count(): number {
-    return current.size
-  },
-
-  subscribe(fn: Listener): () => void {
+export const selection = {
+  snapshot: (): ReadonlySet<string> => current,
+  subscribe(fn: () => void): () => void {
     listeners.add(fn)
     return () => listeners.delete(fn)
   },
-
-  requestFocus() {
-    focusListeners.forEach((fn) => fn())
+  setMany(ids: readonly string[], on: boolean): void {
+    const next = new Set(current)
+    for (const id of ids) if (on) next.add(id); else next.delete(id)
+    if (next.size !== current.size) emit(next)
   },
-
-  onFocusRequest(fn: () => void): () => void {
-    focusListeners.add(fn)
-    return () => focusListeners.delete(fn)
+  /** A click on a row, group or header box. The direction is decided here, from
+   *  the ids as they are now — a group may have loaded more rows since the box
+   *  last drew. */
+  toggleMany(ids: readonly string[]): void {
+    selection.setMany(ids, triState(ids, current) !== 'all')
+  },
+  clear(): void {
+    if (current.size > 0) emit(new Set())
+  },
+  /** A selection belongs to one project: moving to another drops it, and tells
+   *  subscribers even when nothing was selected, so the bar can drop its own state. */
+  scope(key: string | null): void {
+    if (key === project) return
+    project = key
+    emit(new Set())
   },
 }
 
-/**
- * Synchronous snapshot accessor matching `useSyncExternalStore` semantics.
- */
-export const getSelectionSnapshot = (): ReadonlySet<string> => current
+export function useSelection(): ReadonlySet<string> {
+  return useSyncExternalStore(selection.subscribe, selection.snapshot, selection.snapshot)
+}
+
+export type TriState = 'none' | 'some' | 'all'
+
+/** An empty set of ids is always `none`. A group with nothing loaded must not
+ *  render a tick — that would claim a selection the user never made. */
+export function triState(ids: readonly string[], selected: ReadonlySet<string>): TriState {
+  if (ids.length === 0) return 'none'
+  let hits = 0
+  for (const id of ids) if (selected.has(id)) hits++
+  if (hits === 0) return 'none'
+  return hits === ids.length ? 'all' : 'some'
+}

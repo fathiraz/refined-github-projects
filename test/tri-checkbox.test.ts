@@ -1,0 +1,78 @@
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { beforeEach, expect, it } from 'vitest'
+import { selection } from '@/lib/selection-store'
+import { TriCheckbox } from '@/ui/tri-checkbox'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let host: HTMLElement
+
+beforeEach(() => {
+  selection.scope(null)
+  selection.clear()
+  document.body.innerHTML = ''
+  host = document.createElement('div')
+  document.body.append(host)
+})
+
+function mount(ids: () => string[]): void {
+  act(() => createRoot(host).render(createElement(TriCheckbox, { ids, label: 'item' })))
+}
+
+const click = () =>
+  act(() => {
+    host.querySelector<HTMLElement>('[role="checkbox"]')!.click()
+  })
+
+// The DOM a box reads its ids from keeps changing under it: GitHub reuses a row
+// element for another issue, and a group gains rows as the list scrolls.
+it('acts on the issue its row shows now, not the one it showed when drawn', () => {
+  let ids = ['example-org/repo-a#12']
+  mount(() => ids)
+  ids = ['example-org/repo-b#12'] // the row was reused for another repository's #12
+  click()
+  expect([...selection.snapshot()]).toEqual(['example-org/repo-b#12'])
+})
+
+it('selects nothing once its row has become a draft or a pull request', () => {
+  let ids = ['example-org/repo-a#12']
+  mount(() => ids)
+  ids = []
+  click()
+  expect(selection.snapshot().size).toBe(0)
+})
+
+it('a group box that has gained rows selects the new ones too', () => {
+  selection.setMany(['a', 'b'], true)
+  let ids = ['a', 'b']
+  mount(() => ids)
+  ids = ['a', 'b', 'c'] // a third row loaded since the box last drew "all"
+  click()
+  expect([...selection.snapshot()].sort()).toEqual(['a', 'b', 'c'])
+})
+
+it('deselects when every current id is already selected', () => {
+  selection.setMany(['a', 'b'], true)
+  mount(() => ['a', 'b'])
+  click()
+  expect(selection.snapshot().size).toBe(0)
+})
+
+it('takes focus on a mouse press, which still starts no drag and reaches nothing behind it', () => {
+  mount(() => ['a'])
+  const behind: Event[] = []
+  const record = (e: Event) => behind.push(e)
+  document.body.addEventListener('mousedown', record)
+  const box = host.querySelector<HTMLElement>('[role="checkbox"]')!
+  const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+
+  act(() => {
+    box.dispatchEvent(press)
+  })
+
+  expect(document.activeElement).toBe(box)
+  expect(press.defaultPrevented).toBe(true)
+  document.body.removeEventListener('mousedown', record)
+  expect(behind).toEqual([])
+})

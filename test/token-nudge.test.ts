@@ -1,0 +1,222 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
+const send = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/messages', async (original) => ({
+  ...(await original<typeof import('@/lib/messages')>()),
+  sendMessage: send,
+}))
+const project = vi.hoisted(() => ({
+  projectId: 'PVT_1',
+  fieldsTruncated: false,
+  fields: [],
+  items: [
+    {
+      itemId: 'PVTI_1',
+      contentId: 'CONTENT_1',
+      number: 1,
+      title: 'Example task 1',
+      typename: 'Issue',
+      repo: 'example-org/example-repo',
+      repoId: 'R_1',
+    },
+  ],
+}))
+vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
+
+import { palette } from '@/lib/palette-store'
+import { itemKey } from '@/lib/project-table-dom'
+import { queryClient } from '@/lib/query-client'
+import { selection } from '@/lib/selection-store'
+import { SelectionBar } from '@/ui/selection-bar'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const CONNECTED = { login: 'example-user', scopes: ['repo'], checkedAt: 1 }
+const MISSING_TEXT = 'Add a GitHub token to use Refined GitHub Projects.'
+const UNREADABLE_TEXT =
+  'Could not verify GitHub access right now. Reload the page or reopen the extension.'
+
+let host: HTMLElement
+let root: Root
+
+/** Lets a pending status read land: the query client reports results on a 0 ms timer. */
+const settle = () => act(async () => new Promise((r) => setTimeout(r, 0)))
+
+const mount = async () => {
+  await act(async () =>
+    root.render(
+      createElement(QueryClientProvider, { client: queryClient }, createElement(SelectionBar)),
+    ),
+  )
+  if (!vi.isFakeTimers()) await settle()
+}
+
+/** What the background answers for a message name; `getTokenStatus` is what each test sets. */
+const answer = (status: () => unknown) =>
+  send.mockImplementation(async (name: string) => (name === 'getTokenStatus' ? status() : undefined))
+
+beforeEach(() => {
+  palette.set(null)
+  send.mockReset()
+  selection.scope(null)
+  selection.clear()
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  queryClient.clear()
+  vi.useRealTimers()
+})
+
+const chord = () =>
+  act(() => {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'B', metaKey: true, shiftKey: true, bubbles: true }),
+    )
+  })
+
+describe('the token nudge', () => {
+  it('replaces the bar with a message and a button that opens the setup page when no token is saved, selected rows or not, and no chord opens a flow', async () => {
+    answer(() => null)
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+
+    expect(host.textContent).toContain(MISSING_TEXT)
+    expect(host.querySelector('[data-variant]')?.textContent).toContain(MISSING_TEXT)
+    expect(host.querySelector('input')).toBeNull()
+    expect(host.querySelector('.rgp-bar-count')).toBeNull()
+    expect(host.querySelector('[data-variant="warning"]')?.getAttribute('role')).toBe('status')
+    const buttons = [...host.querySelectorAll('button')]
+    expect(buttons.map((b) => b.textContent)).toEqual(['Set up GitHub token'])
+
+    chord()
+    expect(palette.snapshot()).toBeNull()
+    expect(host.querySelector('input')).toBeNull()
+
+    await act(async () => selection.clear())
+    expect(host.textContent).toContain(MISSING_TEXT)
+
+    await act(async () => buttons[0].click())
+    expect(send).toHaveBeenCalledWith('openOptions', undefined)
+  })
+
+  it('does not flash while the status is still loading, and draws the bar as usual once a token is there', async () => {
+    let resolve!: (v: unknown) => void
+    send.mockImplementation(() => new Promise((r) => (resolve = r)))
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(host.textContent).not.toContain(MISSING_TEXT)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+
+    await act(async () => resolve(CONNECTED))
+    await settle()
+    expect(host.textContent).not.toContain(MISSING_TEXT)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+  })
+
+  it('goes away when the token is saved elsewhere and the tab regains focus', async () => {
+    let status: unknown = null
+    answer(() => status)
+    await mount()
+    expect(host.textContent).toContain(MISSING_TEXT)
+
+    status = CONNECTED
+    await act(async () => {
+      selection.setMany([itemKey(project.items[0] as never)], true)
+      window.dispatchEvent(new Event('visibilitychange'))
+    })
+    await settle()
+    expect(host.textContent).not.toContain(MISSING_TEXT)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+  })
+
+  it('keeps the bar when a refetch fails three times after a good read', async () => {
+    let fail = false
+    send.mockImplementation(async () => {
+      if (fail) throw new Error('worker gone')
+      return CONNECTED
+    })
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+
+    vi.useFakeTimers()
+    fail = true
+    send.mockClear()
+    await act(async () => {
+      window.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+  })
+
+  it('drops a step opened from outside while the nudge shows, and it never reappears once a token is there', async () => {
+    let status: unknown = null
+    answer(() => status)
+    await mount()
+    expect(host.textContent).toContain(MISSING_TEXT)
+
+    await act(async () => palette.set({ kind: 'sprint' }))
+    expect(palette.snapshot()).toBeNull()
+
+    status = CONNECTED
+    await act(async () => {
+      selection.setMany([itemKey(project.items[0] as never)], true)
+      window.dispatchEvent(new Event('visibilitychange'))
+    })
+    await settle()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('drops a step set before the status resolved when the status turns out to be no token', async () => {
+    let resolve!: (v: unknown) => void
+    send.mockImplementation(() => new Promise((r) => (resolve = r)))
+    await mount()
+    await act(async () => palette.set({ kind: 'sprint' }))
+    expect(palette.snapshot()).not.toBeNull()
+
+    await act(async () => resolve(null))
+    await settle()
+    expect(host.textContent).toContain(MISSING_TEXT)
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('says it could not verify access after three failed reads 800 ms apart, in a danger flash with no button and never the add-a-token text', async () => {
+    vi.useFakeTimers()
+    send.mockRejectedValue(new Error('worker gone'))
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
+
+    await act(async () => vi.advanceTimersByTimeAsync(799))
+    expect(send).toHaveBeenCalledTimes(1)
+    await act(async () => vi.advanceTimersByTimeAsync(1))
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+
+    await act(async () => vi.advanceTimersByTimeAsync(800))
+    expect(send).toHaveBeenCalledTimes(3)
+    await act(async () => vi.advanceTimersByTimeAsync(5000))
+    expect(send).toHaveBeenCalledTimes(3)
+
+    const flash = host.querySelector('[data-variant="danger"]')
+    expect(flash?.textContent).toBe(UNREADABLE_TEXT)
+    expect(flash?.getAttribute('role')).toBe('alert')
+    expect(host.querySelector('button')).toBeNull()
+    expect(host.textContent).not.toContain('Add a GitHub token')
+    expect(host.querySelector('input')).toBeNull()
+  })
+})

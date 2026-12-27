@@ -14,30 +14,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 11.5.0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          bun-version: latest
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Type check
-        run: pnpm typecheck
+        run: bun run typecheck
 
       - name: Build & ZIP Chrome
-        run: pnpm zip:chrome
+        run: bun run zip:chrome
 
       - name: Build & ZIP Firefox
-        run: pnpm zip:firefox
+        run: bun run zip:firefox
 
       - name: Build & ZIP Edge
-        run: pnpm zip:edge
+        run: bun run zip:edge
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
@@ -83,18 +77,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 11.5.0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          bun-version: latest
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Download store submission artifacts
         uses: actions/download-artifact@v8
@@ -104,7 +92,7 @@ jobs:
 
       - name: Submit to Chrome Web Store
         run: |
-          pnpm wxt submit \
+          bunx wxt submit \
             --chrome-zip dist/*-chrome.zip
         env:
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
@@ -122,18 +110,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 11.5.0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          bun-version: latest
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Download store submission artifacts
         uses: actions/download-artifact@v8
@@ -143,7 +125,7 @@ jobs:
 
       - name: Submit to Firefox Add-ons
         run: |
-          pnpm wxt submit \
+          bunx wxt submit \
             --firefox-zip dist/*-firefox.zip \
             --firefox-sources-zip dist/*-sources.zip
         env:

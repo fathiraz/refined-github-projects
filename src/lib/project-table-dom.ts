@@ -1,210 +1,201 @@
 /**
- * Shared DOM utilities for extracting data from GitHub Projects table rows.
- * Used by both the content script and React components (e.g. SelectAllCheckbox).
+ * The one key a selected item goes by: `owner/repo#number`, lowercased. Two
+ * repositories can both hold #12, so the bare number never names an item. An API
+ * item (`ProjectItem`) and a table row (its link, via `itemIdOf`) reduce to it.
  */
-import type { ProjectItemDomId } from '@/lib/schemas-branded'
-import { decodeProjectItemDomId } from '@/lib/schemas-decode'
+export function itemKey(i: { repo: string; number: number }): string {
+  return `${i.repo}#${i.number}`.toLowerCase()
+}
 
-/** Attribute set on rows that have been injected with a checkbox.
- *  The VALUE is the item ID stored at injection time, guaranteeing
- *  consistency between what RowCheckbox uses and what group/selectAll read.
- */
-export const INJECTED_ATTR = 'data-rgp-cb'
+export interface IssueRef {
+  owner: string
+  name: string
+  number: number
+}
+
+/** The whole `/owner/repo/issues/121` href. `ISSUE_PROJECT_ITEM` needs all three
+ *  parts, and the row's own link is the only place on the page that carries the
+ *  repo. A pull request (`/pull/`) or a draft has no such link. */
+export function issueRefOf(row: HTMLElement): IssueRef | null {
+  const href = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')?.getAttribute('href')
+  const m = href?.match(/\/([^/]+)\/([^/]+)\/issues\/(\d+)/)
+  return m ? { owner: m[1], name: m[2], number: Number(m[3]) } : null
+}
+
+export const refKey = (r: IssueRef): string =>
+  itemKey({ repo: `${r.owner}/${r.name}`, number: r.number })
 
 /**
- * Extract a unique item identifier from a GitHub Projects table row.
+ * A row's `itemKey`, read off its issue link — the DOM has no ProjectV2Item id.
+ * `fetchProject` pairs the same key with the real ids. Null for anything that is
+ * not an issue row: a pull request, a draft, a group header.
+ */
+export function itemIdOf(row: HTMLElement): string | null {
+  const ref = issueRefOf(row)
+  return ref ? refKey(ref) : null
+}
+
+export function projectRows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="row"]')).filter(
+    (r) => r.querySelector('[role="gridcell"]') !== null,
+  )
+}
+
+export function contextFromUrl(
+  url: string,
+): { login: string; number: number; isOrg: boolean } | null {
+  const m = url.match(/github\.com\/(users|orgs)\/([^/]+)\/projects\/(\d+)/)
+  if (!m) return null
+  return { login: m[2], number: Number(m[3]), isOrg: m[1] === 'orgs' }
+}
+
+/** Which project a URL is on, whatever its view: `/projects/1` and
+ *  `/projects/1/views/3` are one. The selection is scoped by it. */
+export function projectKey(url: string): string | null {
+  const ctx = contextFromUrl(url)
+  return ctx ? `${ctx.isOrg ? 'orgs' : 'users'}/${ctx.login}/${ctx.number}`.toLowerCase() : null
+}
+
+/**
+ * GitHub sizes the leading gutter from an inline custom property on the table
+ * root, and the header's first cell reads the same one — so widening it keeps
+ * header and body aligned without inserting a column. Verified live: 60 → 88
+ * moves both, no column drifts. GitHub's React rewrites the inline style on
+ * re-render, so this is re-applied from the same pass that mounts the rows.
  *
- * Strategies (in order):
- *  1. `data-hovercard-subject-tag` attribute on the row itself (board view).
- *  2. Scrape the issue number from an `<a href="…/issues/NNN">` link inside the row.
+ * 98 is the width that leaves the 18px gap `opt_4a.html:36-40` puts between the
+ * row number and the checkbox: GitHub's own handle and number end near 57px,
+ * then 18px clear, then a 14px box, then the design's 9px trailing slack.
  */
-export function extractItemId(row: Element | null): ProjectItemDomId | null {
-  if (!row) return null
-  const tag = row.getAttribute('data-hovercard-subject-tag')
-  if (tag) return decodeProjectItemDomId(tag)
-  const issueLink = row.querySelector<HTMLAnchorElement>('a[href*="/issues/"]')
-  if (issueLink) {
-    const m = issueLink.href.match(/\/issues\/(\d+)/)
-    if (m) return decodeProjectItemDomId(`issue-${m[1]}`)
+const GUTTER_VAR = '--column-row-drag-handle-width'
+const GUTTER_PX = '98'
+
+export function tableRoot(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[style*="${GUTTER_VAR}"]`)
+}
+
+export function widenGutter(): void {
+  const root = tableRoot()
+  if (root && root.style.getPropertyValue(GUTTER_VAR) !== GUTTER_PX) {
+    root.style.setProperty(GUTTER_VAR, GUTTER_PX)
   }
-  return null
 }
 
-/**
- * Read the item ID that was stored on the row at injection time.
- * This is always consistent with what RowCheckbox has in selectionStore.
- */
-export function getStoredItemId(row: Element): ProjectItemDomId | null {
-  const val = row.getAttribute(INJECTED_ATTR)
-  return val && val !== '1' ? decodeProjectItemDomId(val) : null
+/** The leading gutter cell — the fixed-width column GitHub reserves for the drag
+ *  handle and row number, sized from `--column-row-drag-handle-width`. We anchor
+ *  the checkbox to this cell rather than to the row number inside it: the cell's
+ *  width is fixed, the number's is not, so only the cell holds every checkbox in
+ *  one column as rows run from 1 to 143. */
+export function rowGutterCell(row: HTMLElement): HTMLElement | null {
+  return row.querySelector<HTMLElement>(':scope > [role="gridcell"]:first-child')
 }
 
-/**
- * Collect all item IDs from rows that have been checkbox-injected.
- * Reads the stored ID (not re-extracted) so it always matches selectionStore.
- */
-export function getAllInjectedItemIds(): ProjectItemDomId[] {
-  const rows = document.querySelectorAll<HTMLElement>(`[role="row"][${INJECTED_ATTR}]`)
-  const ids: ProjectItemDomId[] = []
-  for (const row of rows) {
-    const id = getStoredItemId(row)
-    if (id) ids.push(id)
-  }
-  return ids
-}
-
-/**
- * Read the displayed title for a given row. Falls back to the row's primary
- * link text. Returns `null` if neither can be located.
- */
-function extractItemTitle(row: Element): string | null {
-  const link = row.querySelector<HTMLAnchorElement>(
-    'a[href*="/issues/"], a[href*="/pull/"], a[data-testid="issue-title-link"]',
+/** A group header is a row that carries a cell but no gridcell, no column
+ *  header, and isn't the inline "add item" combobox row. Every item row — issue,
+ *  pull request or draft — has a gridcell, so none of them is taken for a header.
+ *  (Keying on "no issue link" made pull-request and draft rows look like headers.) */
+export function isGroupHeaderRow(el: Element): boolean {
+  return (
+    el.matches('[role="row"]') &&
+    el.querySelector('[role="gridcell"]') === null &&
+    el.querySelector('[role="cell"], [role="rowheader"]') !== null &&
+    el.querySelector('[role="columnheader"]') === null &&
+    el.querySelector('input[role="combobox"]') === null
   )
-  const text = link?.textContent?.trim()
-  return text && text.length > 0 ? text : null
 }
 
-/**
- * Resolve `{ id, title }` pairs for a set of selected item IDs by scanning
- * injected rows currently in the DOM. Missing rows are skipped (they may be
- * off-screen or virtualized).
- */
-export function getTitlesForItemIds(
-  itemIds: readonly string[],
-): Array<{ id: string; title: string }> {
-  if (itemIds.length === 0) return []
-  const wanted = new Set(itemIds)
-  const rows = document.querySelectorAll<HTMLElement>(`[role="row"][${INJECTED_ATTR}]`)
-  const out: Array<{ id: string; title: string }> = []
-  for (const row of rows) {
-    const id = getStoredItemId(row)
-    if (!id || !wanted.has(id)) continue
-    const title = extractItemTitle(row)
-    if (title) out.push({ id, title })
-  }
-  return out
+export function groupHeaderRows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="row"]')).filter(isGroupHeaderRow)
 }
 
-/**
- * Per-item state read from the DOM at menu-open time. Best-effort: GitHub
- * Projects rows do not consistently expose pin/lock state, so anything we
- * cannot prove is reported as `unknown`. The `Mark ▾` flyout falls back to
- * showing both paired verbs (no count) when `unknownCount > 0` per design D6.
- */
-export interface ItemStateSnapshot {
-  openCount: number
-  closedCount: number
-  pinnedCount: number
-  unpinnedCount: number
-  lockedCount: number
-  unlockedCount: number
-  unknownCount: number
-  /**
-   * Lock/pin state is never reliably surfaced in row markup. Tracked
-   * separately so it does not pollute `unknownCount` (which drives the
-   * status-section fallback). The mark-flyout uses this to decide whether
-   * the lock/pin sections need both paired verbs.
-   */
-  lockOrPinUnknownCount: number
-  /** Total number of IDs we attempted to resolve — sum of category counts is `<= total`. */
-  total: number
-}
+/** "Collapse group Sprint 14" (or "Expand group …") names the group and nothing else. */
+const groupNameOf = (text: string | null | undefined): string | undefined =>
+  text?.trim().match(/^(?:Collapse|Expand) group (.+)/i)?.[1].trim()
 
-/**
- * Scrape per-item state from injected rows. State icons emitted by GitHub
- * use `octicon-issue-{opened,closed,closed-completed}` / `octicon-git-pull-request*`
- * classes inside the status cell. Pin / lock state is not exposed reliably
- * in the row markup, so we report it as `unknown` (D6 fallback applies).
- */
-export function getItemStateSnapshot(itemIds: readonly string[]): ItemStateSnapshot {
-  const total = itemIds.length
-  const snapshot: ItemStateSnapshot = {
-    openCount: 0,
-    closedCount: 0,
-    pinnedCount: 0,
-    unpinnedCount: 0,
-    lockedCount: 0,
-    unlockedCount: 0,
-    unknownCount: 0,
-    lockOrPinUnknownCount: 0,
-    total,
-  }
-  if (total === 0) return snapshot
-
-  const wanted = new Set(itemIds)
-  const rows = document.querySelectorAll<HTMLElement>(`[role="row"][${INJECTED_ATTR}]`)
-  const seen = new Set<string>()
-
-  for (const row of rows) {
-    const id = getStoredItemId(row)
-    if (!id || !wanted.has(id) || seen.has(id)) continue
-    seen.add(id)
-
-    const status = readStatusFromRow(row)
-    if (status === 'open') snapshot.openCount += 1
-    else if (status === 'closed') snapshot.closedCount += 1
-    else snapshot.unknownCount += 1
-
-    // pin/lock are not surfaced in the row DOM — every located row contributes
-    // to lock/pin uncertainty so the flyout can show both paired verbs.
-    snapshot.lockOrPinUnknownCount += 1
-  }
-
-  // any item id we could not locate in the current DOM is unknown for status
-  // AND for lock/pin (we know nothing about it).
-  const missing = total - seen.size
-  snapshot.unknownCount += missing
-  snapshot.lockOrPinUnknownCount += missing
-
-  return snapshot
-}
-
-function readStatusFromRow(row: Element): 'open' | 'closed' | 'unknown' {
-  const closedIcon = row.querySelector(
-    '.octicon-issue-closed, .octicon-issue-closed-completed, .octicon-skip, .octicon-git-merge, .octicon-issue-completed',
+/** The cell also holds the item count (twice, once visually hidden), an estimate badge, an
+ *  iteration's dates and the group's actions button, so the cell's text is the last resort. */
+export function groupLabel(header: HTMLElement): string | null {
+  const cell = header.querySelector<HTMLElement>('[role="cell"], [role="rowheader"]')
+  if (!cell) return null
+  const button = cell.querySelector('button')
+  // 1. ARIA first: the collapse button is named by a tooltip span through aria-labelledby.
+  const labelledBy = button?.getAttribute('aria-labelledby')
+  const byTooltip = labelledBy ? groupNameOf(document.getElementById(labelledBy)?.textContent) : undefined
+  // 2. The span GitHub sanitizes the user's group name in, current class and the older one.
+  const name = cell.querySelector<HTMLElement>(
+    '[class*="SanitizedHtml"], [class*="sanitized-group-header-text"]',
   )
-  if (closedIcon) return 'closed'
-  const openIcon = row.querySelector(
-    '.octicon-issue-opened, .octicon-git-pull-request, .octicon-git-pull-request-draft',
+  // 3. A button named directly, 4. the whole cell.
+  return (
+    byTooltip ||
+    name?.textContent?.trim() ||
+    groupNameOf(button?.getAttribute('aria-label') ?? button?.textContent) ||
+    cell.textContent?.trim() ||
+    null
   )
-  if (openIcon) return 'open'
-  return 'unknown'
 }
 
-/**
- * Returns true if the event target is a focusable text-input element.
- * Used to suppress keyboard shortcuts while the user is typing.
- * Checks e.target (not document.activeElement) to handle Shadow DOM.
- */
-export function isEditableTarget(el: EventTarget | null): boolean {
-  if (!el || !(el instanceof Element)) return false
-  const tag = (el as Element).tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
-  if ((el as HTMLElement).isContentEditable) return true
-  if ((el as Element).closest?.('[role="textbox"], [role="combobox"], [role="searchbox"]'))
-    return true
-  return false
+/** The group header immediately above `row`, or null in an ungrouped view.
+ *  `groupItemIds` walks the same relationship from the header down; this walks
+ *  it up, which is what a row picked out of the table needs. */
+export function groupLabelAbove(row: HTMLElement): string | null {
+  const above = groupHeaderRows().filter(
+    (h) => (h.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  )
+  return above.length > 0 ? groupLabel(above[above.length - 1]) : null
 }
 
-/**
- * First element matching any of `selectors`, tried in order.
- *
- * Selectors are tried one at a time rather than joined with commas so that a
- * single GitHub-specific selector the browser rejects — `:has()` on an older
- * engine, say — cannot take the whole list down with it.
- */
-export function queryFirst<E extends Element = Element>(
-  root: ParentNode,
-  selectors: readonly string[],
-): E | null {
-  for (const sel of selectors) {
-    try {
-      const el = root.querySelector<E>(sel)
-      if (el) return el
-    } catch {
-      // invalid selector in this browser — skip it
-    }
+/** Rows are virtualised, so this only ever reports what is currently loaded —
+ *  which is exactly what the group checkbox is allowed to claim. */
+export function groupItemIds(header: HTMLElement): string[] {
+  const headers = groupHeaderRows()
+  const next = headers[headers.indexOf(header) + 1] ?? null
+  return projectRows()
+    .filter((row) => {
+      const after = header.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING
+      if (!after) return false
+      return next === null || !!(next.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING)
+    })
+    .map(itemIdOf)
+    .filter((id): id is string => id !== null)
+}
+
+export function headerRow(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="row"]:has([role="columnheader"])')
+}
+
+/** The header's own gutter cell: an empty `role="cell"` carrying the same width
+ *  variable. It is NOT a `columnheader` — the first of those is the Title cell,
+ *  which is where the checkbox used to land. */
+export function headerGutterCell(): HTMLElement | null {
+  return headerRow()?.querySelector<HTMLElement>(':scope > [role="cell"]:first-child') ?? null
+}
+
+/** GitHub renders the item's state as an octicon inside the title cell. Pin and
+ *  lock state are nowhere in the row markup, so the Mark step pairs those verbs
+ *  instead of counting them. A selected id with no row on screen — virtualised
+ *  away — is unknown, not open. */
+const CLOSED_ICONS =
+  '.octicon-issue-closed, .octicon-issue-closed-completed, .octicon-skip, .octicon-git-merge'
+const OPEN_ICONS = '.octicon-issue-opened, .octicon-git-pull-request, .octicon-issue-draft'
+
+export function issueStates(ids: ReadonlySet<string>): {
+  open: number
+  closed: number
+  unknown: number
+} {
+  let open = 0
+  let closed = 0
+  const counted = new Set<string>()
+
+  for (const row of projectRows()) {
+    const id = itemIdOf(row)
+    if (id === null || !ids.has(id) || counted.has(id)) continue
+    if (row.querySelector(CLOSED_ICONS)) closed++
+    else if (row.querySelector(OPEN_ICONS)) open++
+    else continue
+    counted.add(id)
   }
-  return null
+
+  return { open, closed, unknown: ids.size - open - closed }
 }

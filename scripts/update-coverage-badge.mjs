@@ -50,7 +50,7 @@ function coverageFromJsonSummary() {
   if (!existsSync(SUMMARY_JSON)) {
     console.error(
       `coverage-summary.json not found at ${SUMMARY_JSON}. ` +
-        "Run `pnpm test:coverage` first (vitest must include the 'json-summary' reporter).",
+        "Run `bun run test:coverage` first (vitest must include the 'json-summary' reporter).",
     );
     process.exit(1);
   }

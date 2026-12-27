@@ -1,0 +1,670 @@
+import { act, createElement } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
+const enqueue = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/write-queue', async (original) => ({
+  ...(await original<typeof import('@/lib/write-queue')>()),
+  enqueueWrites: enqueue,
+}))
+vi.mock('@/lib/github', async (original) => ({
+  ...(await original<typeof import('@/lib/github')>()),
+  fetchItemValues: () => new Promise(() => {}),
+}))
+// The bar reads the token status; these tests are about the bar, so a token is saved.
+vi.mock('@/lib/messages', async (original) => {
+  const real = await original<typeof import('@/lib/messages')>()
+  return {
+    ...real,
+    sendMessage: (name: string, ...rest: unknown[]) =>
+      name === 'getTokenStatus'
+        ? Promise.resolve({ login: 'example-user', scopes: null, checkedAt: 1 })
+        : (real.sendMessage as (...a: unknown[]) => unknown)(name, ...rest),
+  }
+})
+const project = vi.hoisted(() => ({
+  projectId: 'PVT_1',
+  fieldsTruncated: false,
+  fields: [
+    {
+      id: 'F_status',
+      name: 'Status',
+      dataType: 'SINGLE_SELECT',
+      options: [{ id: 'O_todo', name: 'Todo' }],
+    },
+  ],
+  items: [
+    {
+      itemId: 'PVTI_1',
+      contentId: 'CONTENT_1',
+      number: 1,
+      title: 'Example task 1',
+      typename: 'Issue',
+      repo: 'example-org/example-repo',
+      repoId: 'R_1',
+    },
+  ],
+}))
+vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
+
+import { installShortcuts } from '@/lib/keyboard'
+import { palette } from '@/lib/palette-store'
+import { itemKey } from '@/lib/project-table-dom'
+import { queryClient } from '@/lib/query-client'
+import { selection } from '@/lib/selection-store'
+import { sweepSlots } from '@/lib/slots'
+import { SelectionBar } from '@/ui/selection-bar'
+import { syncSprintButton } from '@/ui/sprint-step'
+import { realGroupHeader } from './group-header-fixture'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let host: HTMLElement
+let root: Root
+
+beforeEach(async () => {
+  palette.set(null)
+  enqueue.mockReset()
+  enqueue.mockReturnValue(true)
+  selection.scope(null)
+  selection.clear()
+  selection.setMany([itemKey(project.items[0] as never)], true)
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  await act(async () =>
+    root.render(
+      createElement(QueryClientProvider, { client: queryClient }, createElement(SelectionBar)),
+    ),
+  )
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  queryClient.clear()
+})
+
+const input = () => host.querySelector('input')!
+const press = (key: string, target: EventTarget = input(), init: KeyboardEventInit = {}) =>
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...init }))
+  })
+const type = (text: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input(), text)
+    input().dispatchEvent(new Event('input', { bubbles: true }))
+  })
+
+/** Stages Status = Todo: the field row, then its first option. */
+function stageStatus() {
+  type('Status')
+  press('Enter')
+  press('Enter')
+}
+
+describe('Enter in the selection bar', () => {
+  it('applies the staged edit once the palette is closed', () => {
+    stageStatus()
+    press('Escape')
+    expect(enqueue).not.toHaveBeenCalled()
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the selection once the staged edit is queued', () => {
+    stageStatus()
+    press('Escape')
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+
+  it('does nothing in the export step, which has no rows: no writes, selection kept', () => {
+    stageStatus()
+    press('v', document.body, { metaKey: true, shiftKey: true })
+    expect(host.querySelector('.rgp-palette-export')).not.toBeNull()
+    press('Enter')
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+
+  it('does nothing in the random assign step: Apply is the only way to queue its writes', () => {
+    stageStatus()
+    press('a', document.body, { metaKey: true, shiftKey: true })
+    expect(host.querySelector('.rgp-palette-assign')).not.toBeNull()
+    press('Enter')
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+})
+
+describe('the chord handler', () => {
+  const chord = (key: string, target: EventTarget, init: KeyboardEventInit) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+    act(() => {
+      target.dispatchEvent(e)
+    })
+    return e
+  }
+
+  /** Whether a listener on the page (GitHub's, bubbling) still saw the key after ours ran. */
+  const pageSees = (key: string, target: EventTarget, init: KeyboardEventInit) => {
+    let seen = false
+    const spy = () => (seen = true)
+    document.addEventListener('keydown', spy)
+    const e = chord(key, target, init)
+    document.removeEventListener('keydown', spy)
+    return { e, seen }
+  }
+
+  it('leaves every chord, cmd-K and cmd-shift ones included, to a text field of the page', () => {
+    const field = document.createElement('textarea')
+    document.body.append(field)
+    try {
+      for (const init of [{ metaKey: true }, { metaKey: true, shiftKey: true }]) {
+        const { e, seen } = pageSees(init.shiftKey ? 'B' : 'k', field, init)
+        expect(e.defaultPrevented).toBe(false)
+        expect(seen).toBe(true)
+      }
+      expect(palette.snapshot()).toBeNull()
+    } finally {
+      field.remove()
+    }
+  })
+
+  it('opens the palette on cmd-K outside a text field and keeps the key from GitHub', () => {
+    const { e, seen } = pageSees('k', document.body, { metaKey: true })
+    expect(e.defaultPrevented).toBe(true)
+    expect(seen).toBe(false)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it("still fires a combo from the bar's own input, and stops it there", () => {
+    const { e, seen } = pageSees('B', input(), { metaKey: true, shiftKey: true })
+    expect(e.defaultPrevented).toBe(true)
+    expect(seen).toBe(false)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+  })
+
+  it('takes a matched chord in the capture phase, before any listener on its target, and leaves an unmatched key alone', () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const seen = vi.fn()
+    target.addEventListener('keydown', seen)
+    try {
+      chord('k', target, { metaKey: true })
+      expect(seen).not.toHaveBeenCalled()
+      chord('q', target, {})
+      expect(seen).toHaveBeenCalledTimes(1)
+    } finally {
+      target.remove()
+    }
+  })
+
+  it('never stops a key that is no chord', () => {
+    for (const target of [document.body, input()]) {
+      const { seen } = pageSees('q', target, {})
+      expect(seen).toBe(true)
+    }
+  })
+
+  it('leaves a key that is no chord to the page', () => {
+    const e = chord('b', document.body, { metaKey: true })
+    expect(e.defaultPrevented).toBe(false)
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('treats a select and an ARIA combobox as text fields, so a bare R opens nothing there', () => {
+    const fixture = document.createElement('div')
+    fixture.id = 'chord-fixture'
+    fixture.innerHTML =
+      '<select id="sel"></select><div role="combobox"><span id="inner"></span></div>'
+    document.body.append(fixture)
+    try {
+      for (const id of ['sel', 'inner']) {
+        const e = chord('r', document.getElementById(id)!, {})
+        expect(e.defaultPrevented).toBe(false)
+      }
+      expect(palette.snapshot()).toBeNull()
+    } finally {
+      fixture.remove()
+    }
+    expect(document.getElementById('chord-fixture')).toBeNull()
+    expect(input()).not.toBeNull()
+  })
+
+  it('does not reopen the palette on a bare E typed into the bar input', () => {
+    const e = chord('e', input(), {})
+    expect(e.defaultPrevented).toBe(false)
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('does nothing on cmd-shift-B at zero selection', async () => {
+    await act(async () => selection.clear())
+    const e = chord('B', document.body, { metaKey: true, shiftKey: true })
+    expect(e.defaultPrevented).toBe(false)
+    expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('the palette store', () => {
+  it('holds the open step, tells subscribers, and toggles a step open and shut', () => {
+    const seen = vi.fn()
+    const off = palette.subscribe(seen)
+    palette.toggle({ kind: 'sprint' })
+    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
+    palette.toggle({ kind: 'sprint' })
+    expect(palette.snapshot()).toBeNull()
+    expect(seen).toHaveBeenCalledTimes(2)
+    off()
+    palette.set({ kind: 'root' })
+    expect(seen).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens another step instead of closing when a different one is toggled', () => {
+    palette.set({ kind: 'root' })
+    palette.toggle({ kind: 'sprint' })
+    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
+  })
+
+  it('is what the bar draws: a step set from outside opens the palette', async () => {
+    await act(async () => palette.set({ kind: 'export' }))
+    expect(host.querySelector('.rgp-palette-export')).not.toBeNull()
+  })
+})
+
+describe('the Sprint button', () => {
+  let nav: HTMLElement
+  const sprintButton = () => nav.querySelector<HTMLButtonElement>('.rgp-slot-sprint button')!
+
+  beforeEach(async () => {
+    nav = document.createElement('div')
+    nav.innerHTML =
+      '<div class="actions"><div class="wrap"><button data-telemetry-action="projects.header.view_status_updates">Add status update</button></div></div>'
+    document.body.append(nav)
+    await act(async () => syncSprintButton())
+  })
+
+  afterEach(() => {
+    nav.remove()
+    act(() => sweepSlots())
+  })
+
+  it('is a Sprint button with a Sprint panel tooltip that toggles the sprint step and shows it pressed', async () => {
+    expect(sprintButton().textContent).toContain('Sprint')
+    expect(nav.querySelector('[data-tooltip]')?.getAttribute('data-tooltip')).toBe('Sprint panel')
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+
+    await act(async () => sprintButton().click())
+    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
+    expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
+    expect(sprintButton().getAttribute('data-variant')).toBe('default')
+
+    await act(async () => sprintButton().click())
+    expect(palette.snapshot()).toBeNull()
+    expect(host.querySelector('.rgp-palette-sprint')).toBeNull()
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('follows the palette: picking its own Sprint row presses the button, and leaving clears it', async () => {
+    expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+
+    await act(async () => input().focus())
+    const row = [...host.querySelectorAll<HTMLElement>('.rgp-palette-row')].find(
+      (r) => r.querySelector('.rgp-palette-label')?.textContent === 'Sprint',
+    )!
+    await act(async () => row.click())
+    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
+    expect(sprintButton().getAttribute('data-variant')).toBe('default')
+
+    await press('Escape')
+    await press('Escape')
+    expect(palette.snapshot()).toBeNull()
+    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+    expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
+  })
+
+  it('opens the step with the input empty, no stale busy notice and focus in the bar input', async () => {
+    stageStatus()
+    press('Escape')
+    enqueue.mockReturnValue(false)
+    press('Enter')
+    expect(host.querySelector('.rgp-busy')).not.toBeNull()
+    type('sta')
+    expect(input().value).toBe('sta')
+
+    await act(async () => sprintButton().click())
+    expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
+    expect(input().value).toBe('')
+    expect(host.querySelector('.rgp-busy')).toBeNull()
+    expect(document.activeElement).toBe(input())
+
+    // Focus in the input is what lets Escape work: sprint goes to root, root closes.
+    press('Escape')
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    press('Escape')
+    expect(palette.snapshot()).toBeNull()
+  })
+
+  it('opens at zero selection too, and puts focus in the bar input once it exists', async () => {
+    selection.clear()
+    await act(async () => sprintButton().click())
+    expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
+    expect(document.activeElement).toBe(input())
+  })
+})
+
+describe('the bar', () => {
+  const key = (n: number) => `example-org/example-repo#${n}`
+  const bar = () => host.querySelector('.rgp-bar')
+  const barButton = (text: string) =>
+    [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
+  const labels = () => [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+  const pressDown = (target: EventTarget) =>
+    act(async () => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    })
+
+  it('shows while a row is selected and goes away at zero', async () => {
+    expect(bar()).not.toBeNull()
+    await act(async () => selection.clear())
+    expect(bar()).toBeNull()
+    await act(async () => selection.setMany([key(1)], true))
+    expect(bar()).not.toBeNull()
+  })
+
+  it('shows how many items are selected', async () => {
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    await act(async () => selection.setMany([key(2), key(3)], true))
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('3')
+    expect(host.querySelector('.rgp-bar-selected')?.textContent).toBe('selected')
+  })
+
+  it('is a labelled toolbar whose chips declare their shortcut, popup and open state', async () => {
+    const toolbar = host.querySelector('[role="toolbar"]')!
+    expect(toolbar.getAttribute('aria-label')).toBe('Bulk actions')
+    expect(toolbar.contains(barButton('Mark ▾'))).toBe(true)
+    const attrs = (b: HTMLElement) =>
+      ['aria-keyshortcuts', 'aria-haspopup', 'aria-expanded'].map((a) => b.getAttribute(a))
+    expect(attrs(barButton('Mark ▾'))).toEqual(['M', 'dialog', 'false'])
+
+    await act(async () => barButton('Mark ▾').click())
+    expect(attrs(barButton('Mark ▾'))).toEqual(['M', 'dialog', 'true'])
+  })
+
+  it('opens the Mark menu from the Mark chip, for the selected issues', async () => {
+    await act(async () => barButton('Mark ▾').click())
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Mark')
+    expect(labels()).toEqual(expect.arrayContaining(['Pin issues', 'Lock conversations']))
+  })
+
+  it('offers Deep duplicate in the actions menu only while exactly one item is selected', async () => {
+    await act(async () => barButton('…').click())
+    expect(labels()).toContain('Deep duplicate')
+
+    await act(async () => selection.setMany([key(2)], true))
+    expect(labels()).not.toContain('Deep duplicate')
+    expect(labels()).toContain('Rename titles')
+  })
+
+  it('closes an open palette on a press outside it, and keeps the selection', async () => {
+    await act(async () => barButton('…').click())
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+
+    await pressDown(document.body)
+
+    expect(host.querySelector('.rgp-palette')).toBeNull()
+    expect(palette.snapshot()).toBeNull()
+    expect(selection.snapshot().has(itemKey(project.items[0] as never))).toBe(true)
+  })
+
+  it('stays open for a press inside a Primer overlay, which renders in the portal root', async () => {
+    const portal = document.createElement('div')
+    portal.className = 'rgp-portal-root'
+    portal.innerHTML = '<button>Overlay option</button>'
+    document.body.append(portal)
+    await act(async () => barButton('…').click())
+
+    await pressDown(portal.querySelector('button')!)
+    portal.remove()
+
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
+
+  it('stays open for a press inside the bar or on the Sprint button, whose own click toggles it', async () => {
+    const sprint = document.createElement('div')
+    sprint.className = 'rgp-slot-sprint'
+    document.body.append(sprint)
+    await act(async () => barButton('…').click())
+
+    await pressDown(host.querySelector('.rgp-palette-heading')!)
+    await pressDown(sprint)
+    sprint.remove()
+
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
+})
+
+describe('arrow keys and Enter in steps that draw their own rows', () => {
+  const rowsOn = () => [...host.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+  const selectedRow = () => rowsOn().findIndex((r) => r.getAttribute('aria-selected') === 'true')
+  const open = (step: Parameters<typeof palette.set>[0]) => act(async () => palette.set(step))
+
+  it('Mark: ArrowDown and ArrowUp move the highlight and the active descendant, Enter fires that row', async () => {
+    await open({ kind: 'mark' })
+    expect(selectedRow()).toBe(0)
+    press('ArrowDown')
+    expect(selectedRow()).toBe(1)
+    expect(input().getAttribute('aria-activedescendant')).toBe(rowsOn()[1].id)
+    press('ArrowDown')
+    press('ArrowUp')
+    expect(selectedRow()).toBe(1)
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(enqueue.mock.calls[0][1]).toMatchObject({ title: 'Close as not planned' })
+  })
+
+  it('never points the active descendant at a row the last step left behind', async () => {
+    await open({ kind: 'reorder' })
+    press('ArrowDown')
+    press('ArrowDown')
+    press('Enter') // Custom position, whose list holds no row: the only item is selected
+    expect(palette.snapshot()).toEqual({ kind: 'target', action: 'before' })
+    const id = input().getAttribute('aria-activedescendant')
+    if (id !== null) expect(document.getElementById(id)).not.toBeNull()
+  })
+
+  it('Reorder: ArrowDown reaches Custom position and Enter drills into it', async () => {
+    await open({ kind: 'reorder' })
+    press('ArrowDown')
+    press('ArrowDown')
+    press('ArrowDown') // stops on the last row
+    expect(selectedRow()).toBe(2)
+    expect(input().getAttribute('aria-activedescendant')).toBe(rowsOn()[2].id)
+    press('Enter')
+    expect(palette.snapshot()).toEqual({ kind: 'target', action: 'before' })
+  })
+
+  it('a step with no rows never moves the highlight below zero', async () => {
+    await open({ kind: 'export' })
+    press('ArrowDown')
+    press('ArrowUp')
+    press('Enter')
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
+describe('Escape in a step', () => {
+  it('goes back one level from a text field inside the step, then closes, then clears the selection', async () => {
+    await act(async () => palette.set({ kind: 'rename' }))
+    const field = host.querySelector<HTMLInputElement>(
+      '.rgp-palette input[type="text"], .rgp-palette input:not([type])',
+    )!
+    expect(field).not.toBeNull()
+    press('Escape', field)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(selection.snapshot().size).toBe(1)
+    press('Escape', document.activeElement ?? input())
+    expect(palette.snapshot()).toBeNull()
+    expect(selection.snapshot().size).toBe(1)
+    press('Escape', document.activeElement ?? input())
+    expect(selection.snapshot().size).toBe(0)
+  })
+
+  it('goes back from a button that took focus inside the step', async () => {
+    await act(async () => palette.set({ kind: 'delete' }))
+    const button = host.querySelector<HTMLButtonElement>('.rgp-palette-foot button')!
+    press('Escape', button)
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(selection.snapshot().size).toBe(1)
+  })
+})
+
+describe('Escape with real-browser listener order', () => {
+  // A real keypress runs microtasks between listeners, so React re-renders after the palette's
+  // own handler and before the document's: the focused button is gone by the time keyboard.ts
+  // reads the event. Dispatching outside act and flushing from a body listener reproduces that.
+  let uninstall: () => void
+  const flush = () => flushSync(() => {})
+  beforeEach(() => {
+    uninstall = installShortcuts({ selectAll: () => {}, clear: () => selection.clear() })
+    document.body.addEventListener('keydown', flush)
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+  })
+  afterEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    document.body.removeEventListener('keydown', flush)
+    uninstall()
+  })
+  // The microtasks after the press, as the browser runs them once the event is done.
+  const escFrom = (target: Element) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    flush()
+  }
+
+  // Export, still reading, has no button of its own: its header's Back button stands in.
+  it.each([
+    ['mark', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['reorder', '.rgp-palette button:not(.rgp-palette-back)'],
+    ['export', '.rgp-palette-back'],
+  ] as const)(
+    'one press from a button in %s goes back to the field list, then closes, then clears',
+    (kind, selector) => {
+      flushSync(() => palette.set({ kind } as never))
+      const button = host.querySelector<HTMLButtonElement>(selector)!
+      button.focus()
+      escFrom(button)
+      expect(palette.snapshot()).toEqual({ kind: 'root' })
+      escFrom(document.activeElement ?? document.body)
+      expect(palette.snapshot()).toBeNull()
+      expect(selection.snapshot().size).toBe(1)
+      escFrom(document.activeElement ?? document.body)
+      expect(selection.snapshot().size).toBe(0)
+    },
+  )
+})
+
+describe('an IME composition in a step', () => {
+  it('Escape that cancels the composition does not leave the step', async () => {
+    await act(async () => palette.set({ kind: 'rename' }))
+    const field = host.querySelector<HTMLInputElement>(
+      '.rgp-palette input:not([type]), .rgp-palette input[type="text"]',
+    )!
+    act(() => {
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'rename' })
+  })
+})
+
+describe('an IME composition in the bar input', () => {
+  it('Enter that confirms a candidate neither commits a row nor applies', () => {
+    stageStatus()
+    press('Escape')
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }),
+      )
+    })
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
+describe('switching to another project without a reload', () => {
+  const setUrl = (url: string) =>
+    (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(url)
+  const start = location.href
+  afterEach(() => {
+    setUrl(start)
+    selection.scope(null)
+  })
+
+  it('drops the staged chips and closes the palette', async () => {
+    setUrl('https://github.com/users/example/projects/1/views/1')
+    await act(async () => selection.scope('users/example/1'))
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    stageStatus()
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
+    expect(palette.snapshot()).not.toBeNull()
+
+    setUrl('https://github.com/users/example/projects/2/views/1')
+    await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    expect(host.querySelectorAll('.rgp-chip')).toHaveLength(0)
+  })
+
+  it('closes a palette opened with nothing selected too', async () => {
+    setUrl('https://github.com/users/example/projects/1/views/1')
+    await act(async () => selection.scope('users/example/1'))
+    await act(async () => palette.set({ kind: 'root' }))
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+
+    setUrl('https://github.com/users/example/projects/2/views/1')
+    await act(async () => selection.scope('users/example/2'))
+    expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('cmd-K with nothing selected', () => {
+  it('opens the palette with focus in the bar input, so typing and Escape work', async () => {
+    await act(async () => selection.clear())
+    expect(host.querySelector('.rgp-bar')).toBeNull()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }),
+      )
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(document.activeElement).toBe(input())
+    press('Escape', document.activeElement!)
+    expect(palette.snapshot()).toBeNull()
+  })
+})
+
+describe('the scope line on a grouped table', () => {
+  it('names the group by its bare name, read off the real header', async () => {
+    const table = document.createElement('div')
+    table.innerHTML = `${realGroupHeader('Sprint 14')}
+      <div role="row"><div role="gridcell"><div draggable="true">1</div></div>
+        <div role="rowheader"><a href="/example-org/example-repo/issues/1">Example task 1</a></div></div>`
+    document.body.append(table)
+    try {
+      await act(async () => selection.clear())
+      await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+      expect(host.querySelector('.rgp-bar-scope')?.textContent).toBe('in Sprint 14')
+    } finally {
+      table.remove()
+    }
+  })
+})
