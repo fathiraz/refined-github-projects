@@ -77,7 +77,9 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   if (started && (verb === 'close' || verb === 'notPlanned' || verb === 'lock')) selection.clear()
 }
 
-const NotLoaded = () => <p className="rgp-step-note">The project has not loaded yet.</p>
+const NotLoaded = () => (
+  <p className="rgp-step-note rgp-mark-note">The project has not loaded yet.</p>
+)
 
 function VerbIcon({ verb }: { verb: MarkVerb }) {
   switch (verb) {
@@ -110,7 +112,7 @@ export function markBody(props: PaletteProps): ReactNode {
     <>
       {loaded.length === 0 ? <NotLoaded /> : null}
       {pullRequests > 0 ? (
-        <p className="rgp-step-note">
+        <p className="rgp-step-note rgp-mark-note">
           {plural(pullRequests, 'pull request')} in the selection will be skipped: only Lock and
           Unlock apply to pull requests.
         </p>

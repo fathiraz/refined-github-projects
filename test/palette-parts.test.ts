@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, createElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot, type Root } from 'react-dom/client'
@@ -58,7 +60,7 @@ const project = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 
-import type { Step } from '@/lib/command-bar'
+import { PALETTE_ID, type Step } from '@/lib/command-bar'
 import { palette } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
@@ -109,10 +111,22 @@ const type = (text: string) =>
 const options = () => [...host.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
 
 describe('every palette list is a listbox the bar input controls', () => {
-  for (const step of [{ kind: 'root' }, { kind: 'mark' }, { kind: 'reorder' }] as Step[]) {
+  for (const step of [
+    { kind: 'root' },
+    { kind: 'mark' },
+    { kind: 'reorder' },
+    { kind: 'target', action: 'before' },
+    { kind: 'field', field: project.fields[0] },
+  ] as Step[]) {
     it(`${step.kind}: each option sits in a role="listbox", and aria-controls resolves to it`, async () => {
+      // Custom position never offers the selection itself, so free one item to be a target.
+      if (step.kind === 'target') selection.setMany([itemKey(project.items[1] as never)], false)
       await open(step)
       expect(options().length).toBeGreaterThan(0)
+      const lists = host.querySelectorAll('[role="listbox"]')
+      expect(lists).toHaveLength(1)
+      expect(lists[0].id).toBe(PALETTE_ID)
+      expect(input().getAttribute('aria-controls')).toBe(PALETTE_ID)
       for (const option of options()) expect(option.closest('[role="listbox"]')).not.toBeNull()
       const target = document.getElementById(input().getAttribute('aria-controls')!)
       expect(target).not.toBeNull()
@@ -131,9 +145,23 @@ describe('every palette list is a listbox the bar input controls', () => {
           const heading = document.getElementById(child.getAttribute('aria-labelledby')!)
           expect(heading).not.toBeNull()
           expect(child.contains(heading)).toBe(true)
+          expect(heading!.textContent).toBeTruthy()
+          expect(heading!.id).not.toMatch(/^rgp-group-/)
         }
       }
     }
+  })
+
+  it('Mark notes keep the 6px inset they had inside the list', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/entries/content/style.css'), 'utf8')
+    const rule = css.match(/\.rgp-mark-note\s*\{([^}]*)\}/)
+    expect(rule).not.toBeNull()
+    expect(rule![1]).toMatch(/padding:\s*6px 6px 0\b/)
+  })
+
+  it('Mark notes carry that class', async () => {
+    await open({ kind: 'mark' })
+    expect(host.querySelector('.rgp-step-note')!.classList.contains('rgp-mark-note')).toBe(true)
   })
 
   it('Mark keeps its notes outside the listbox', async () => {

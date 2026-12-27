@@ -17,7 +17,7 @@ import {
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import type { ReactNode, Ref } from 'react'
+import { useId, type ReactNode, type Ref } from 'react'
 import {
   type Chip,
   type Step,
@@ -251,7 +251,7 @@ export function OptionList({
 
 /** A heading and its options, named to a screen reader as one group. */
 export function Group({ label, children }: { label: string; children: ReactNode }) {
-  const id = `rgp-group-${label.toLowerCase().replace(/\W+/g, '-')}`
+  const id = useId()
   return (
     <div role="group" aria-labelledby={id}>
       <div id={id} className="rgp-palette-group">

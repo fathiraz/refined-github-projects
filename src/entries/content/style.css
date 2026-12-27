@@ -541,6 +541,12 @@ label.rgp-palette-field {
   color: var(--fgColor-muted);
 }
 
+/* Mark's notes sit above the list, not in it: keep the inset the list's own
+   padding (6px) used to give them. */
+.rgp-mark-note {
+  padding: 6px 6px 0;
+}
+
 .rgp-step-list {
   margin: 0;
   padding: 6px 6px 6px 24px;
