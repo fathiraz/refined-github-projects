@@ -45,8 +45,9 @@ describe('content overlay css', () => {
   })
 
   it('stacks the queue card above the bar while both show, still at the right edge', () => {
+    // Clamped: the bar's height includes an open step, and a tall one must not push the card off the top.
     expect(rulesFor('body:has(.rgp-bar) .rgp-queue')).toContain(
-      'bottom: calc(var(--rgp-bar-h, 64px) + 26px)',
+      'bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), 45vh)',
     )
     expect(css).not.toMatch(/bottom:\s*84px/)
     expect(rulesFor('.rgp-queue')).toContain('right: 16px')
@@ -106,7 +107,13 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-bar-input')).toContain('align-self: stretch')
     const field = rulesFor('.rgp-bar-field')
     expect(field).toContain('min-height: var(--control-small-size)')
-    expect(field).toContain('padding: 0 8px')
+    expect(field).toContain('padding: 1px 8px')
+  })
+
+  it("keeps a 1px gap around wrapped chips and the bar's search input at 24px or more on its own line", () => {
+    expect(rulesFor('.rgp-bar-field')).toContain('padding: 1px 8px')
+    expect(rulesFor('.rgp-bar-field')).not.toContain('padding: 0 8px')
+    expect(rulesFor('.rgp-bar-input')).toContain('min-height: 24px')
   })
 
   it('grows the checkbox press target to 24px without growing the box', () => {
