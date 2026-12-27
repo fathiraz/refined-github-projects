@@ -1202,12 +1202,17 @@ describe("the bar's buttons", () => {
   })
 
   it('puts focus on the box of the row ticked last when a Mark write drops the selection', async () => {
+    const ticked = [key(9), itemKey(project.items[0] as never)]
     const boxes = document.createElement('div')
-    boxes.innerHTML = [key(9), itemKey(project.items[0] as never)]
+    boxes.innerHTML = ticked
       .map((k) => `<span class="rgp-cb" tabindex="0" data-rgp-key="${k}"></span>`)
       .join('')
     document.body.append(boxes)
     try {
+      // Two rows, ticked in this order: the second one is the row ticked last.
+      await act(async () => selection.clear())
+      for (const k of ticked) await act(async () => selection.setMany([k], true))
+      expect([...selection.snapshot()]).toEqual(ticked)
       await click(barButton('Mark as'))
       await click(optionRows().find((r) => rowLabel(r)?.startsWith('Close'))!)
       expect(enqueue).toHaveBeenCalledTimes(1)
