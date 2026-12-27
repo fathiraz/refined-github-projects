@@ -81,8 +81,14 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-cb::before')).toContain('inset: -6px')
   })
 
-  it('gives every keyboard-reachable control a visible focus ring', () => {
-    for (const cls of ['.rgp-palette-row', '.rgp-chip-open', '.rgp-ci-row', '.rgp-rename-tab']) {
+  it('rings the palette row, chip-open, create-issue row, rename tab and duplicate row on keyboard focus', () => {
+    for (const cls of [
+      '.rgp-palette-row',
+      '.rgp-chip-open',
+      '.rgp-ci-row',
+      '.rgp-rename-tab',
+      '.rgp-dup-row',
+    ]) {
       expect(rulesFor(`${cls}:focus-visible`), cls).toContain('var(--focus-outlineColor)')
     }
   })
@@ -106,7 +112,7 @@ describe('foundations css', () => {
     expect(sizes.filter((px) => px < 12)).toEqual([])
   })
 
-  it('gives the palette and every step the bar width, with no per-step override', () => {
+  it("sizes the palette to the bar's width and leaves no per-step width variable", () => {
     expect(css).not.toContain('--rgp-palette-w')
     expect(rulesFor('.rgp-palette')).toMatch(/width:\s*100%/)
     expect(rulesFor('.rgp-palette')).toContain('box-sizing: border-box')

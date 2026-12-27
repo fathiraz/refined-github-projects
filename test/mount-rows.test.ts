@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act } from 'react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { createRoot } from 'react-dom/client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountRows } from '@/entries/content/mount-rows'
 import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
@@ -255,6 +256,29 @@ describe('accessible names', () => {
     rows()[ROW_A11].querySelector('a')!.textContent = '  '
     mount()
     expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe(`Select ${A11}`)
+  })
+
+  it('renames a row box when GitHub changes the title in place', () => {
+    mount()
+    rows()[ROW_A11].querySelector('a')!.textContent = 'Renamed in place'
+    mount()
+    expect(boxIn(rows()[ROW_A11]).getAttribute('aria-label')).toBe('Select Renamed in place')
+  })
+
+  it('re-renders no row box on a pass where no title changed', () => {
+    mount()
+    const proto = Object.getPrototypeOf(createRoot(document.createElement('div')))
+    const render = vi.spyOn(proto, 'render')
+    // Group and select-all boxes repaint every pass, so compare the call counts of two passes:
+    // a pass that changes one row's title may cost exactly one more render than one that changes none.
+    mount()
+    const unchangedPass = render.mock.calls.length
+    render.mockClear()
+    rows()[ROW_A11].querySelector('a')!.textContent = 'Renamed in place'
+    mount()
+    const changedPass = render.mock.calls.length
+    render.mockRestore()
+    expect(changedPass).toBe(unchangedPass + 1)
   })
 
   it('stamps each row box with its item key, so tools never depend on its name', () => {

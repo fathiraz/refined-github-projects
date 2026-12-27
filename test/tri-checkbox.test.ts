@@ -1,12 +1,13 @@
 import { act, createElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { beforeEach, expect, it } from 'vitest'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 import { selection } from '@/lib/selection-store'
 import { TriCheckbox } from '@/ui/tri-checkbox'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let host: HTMLElement
+let root: Root
 
 beforeEach(() => {
   selection.scope(null)
@@ -14,10 +15,15 @@ beforeEach(() => {
   document.body.innerHTML = ''
   host = document.createElement('div')
   document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
 })
 
 function mount(ids: () => string[], props: { label?: string; itemKey?: string } = {}): void {
-  act(() => createRoot(host).render(createElement(TriCheckbox, { ids, label: 'item', ...props })))
+  act(() => root.render(createElement(TriCheckbox, { ids, label: 'item', ...props })))
 }
 
 const box = () => host.querySelector<HTMLElement>('[role="checkbox"]')!
@@ -91,6 +97,13 @@ it('keeps one name whatever its state, and leaves the state to aria-checked', ()
 it('carries the item key as data-rgp-key when given one, and none otherwise', () => {
   mount(() => ['example-org/example-repo#12'], { itemKey: 'example-org/example-repo#12' })
   expect(box().dataset.rgpKey).toBe('example-org/example-repo#12')
-  act(() => createRoot(host).render(createElement(TriCheckbox, { ids: () => [], label: 'x' })))
+  act(() => root.render(createElement(TriCheckbox, { ids: () => [], label: 'x' })))
   expect(box().hasAttribute('data-rgp-key')).toBe(false)
+})
+
+it('shows a partly selected set as mixed, under the same name', () => {
+  selection.setMany(['a'], true)
+  mount(() => ['a', 'b'], { label: 'Sprint 40' })
+  expect(box().getAttribute('aria-checked')).toBe('mixed')
+  expect(box().getAttribute('aria-label')).toBe('Select Sprint 40')
 })
