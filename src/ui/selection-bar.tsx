@@ -260,13 +260,7 @@ export function SelectionBar() {
 
   // Zero selection still renders once the palette is open — `step` already
   // tracks that, so there is no need for a second "is it open" boolean.
-  if (selected.size === 0 && step === null)
-    return (
-      <>
-        {live}
-        {null}
-      </>
-    )
+  if (selected.size === 0 && step === null) return live
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).

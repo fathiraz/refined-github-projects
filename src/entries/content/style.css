@@ -74,9 +74,8 @@
   box-shadow: inset 2px 0 0 var(--bgColor-accent-emphasis);
 }
 
-/* 1a — the selection bar is the palette. Bottom-centre at 660px, as in v1:
-   bottom-left sat on the row checkboxes and the start of every title. Auto
-   margins centre it; no transform, so it never contains a fixed descendant. */
+/* 1a — the selection bar is the palette. Bottom-centre (auto margins, no transform) at 660px,
+   as in v1: bottom-left sat on the row checkboxes and the start of every title. */
 .rgp-bar {
   position: fixed;
   left: 0;
@@ -123,7 +122,6 @@
   flex: 0 0 auto;
   font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .rgp-bar-scope {
@@ -132,13 +130,11 @@
   color: var(--fgColor-muted);
 }
 
-/* The strip is the text field, drawn as Primer's small TextInput: the input
-   flexes into whatever the chips leave, so "type or click" is one control.
-   Below 180px left on the row it takes a line of its own. */
+/* The strip is the text field, drawn as Primer's small TextInput: the input flexes into what
+   the chips leave, so "type or click" is one control. Short of 180px it takes its own line. */
 .rgp-bar-field {
   flex: 1 1 180px;
   min-width: 0;
-  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -882,8 +878,7 @@ label.rgp-palette-field {
   font-size: 12px;
 }
 
-/* Stacked above the centred bar, which it would overlap below 1452px. */
-body:has(.rgp-bar) .rgp-queue {
+body:has(.rgp-bar) .rgp-queue { /* above the centred bar, which it overlaps below 1452px */
   bottom: 84px;
 }
 
