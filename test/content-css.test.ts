@@ -37,8 +37,30 @@ function reducedMotionBodies(source: string): string {
 }
 
 describe('content overlay css', () => {
-  it('anchors the command bar to the left edge, not the centre', () => {
+  it('centres the command bar with auto margins, never a transform', () => {
     expect(css).not.toMatch(/translateX\(-50%\)/)
+    const bar = rulesFor('.rgp-bar')
+    for (const decl of ['left: 0', 'right: 0', 'margin-inline: auto', 'width: 660px']) expect(bar).toContain(decl)
+    expect(bar).not.toContain('transform')
+  })
+
+  it('stacks the queue card above the bar while both show, still at the right edge', () => {
+    expect(rulesFor('body:has(.rgp-bar) .rgp-queue')).toContain('bottom: 84px')
+    expect(rulesFor('.rgp-queue')).toContain('right: 16px')
+  })
+
+  it('wraps the bar rows and lets the search field take its own line when narrow', () => {
+    expect(rulesFor('.rgp-bar-row')).toContain('flex-wrap: wrap')
+    const field = rulesFor('.rgp-bar-field')
+    for (const decl of [
+      'flex: 1 1 180px',
+      'min-width: 0',
+      'border: 1px solid var(--control-borderColor-rest)',
+      'border-radius: var(--borderRadius-medium)',
+      'min-height: var(--control-small-size)',
+    ])
+      expect(field).toContain(decl)
+    expect(css).not.toMatch(/\.rgp-bar-(selected|divider)\b/)
   })
 
   it('caps the bar so it never overhangs a narrow window', () => {

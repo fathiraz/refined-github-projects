@@ -26,13 +26,15 @@ const host =
   (tag: string, extra: Record<string, unknown> = {}) =>
   ({ children, ...rest }: Props) => {
     const props = { ...rest, ...extra }
-    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual', 'labelWrap', 'validationStatus'])
+    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual', 'trailingVisual', 'labelWrap', 'validationStatus'])
       delete props[style]
     return createElement(tag, props, children)
   }
 
 const Button = (props: Props) =>
   host('button', { type: 'button', 'data-variant': props.variant })(props)
+// An icon button keeps its name (`aria-label`) and drops the icon component.
+const IconButton = ({ icon: _icon, ...props }: Props) => Button(props)
 const Input = host('input')
 // A field with a trailing action (the token reveal) wraps the input and the action together.
 const TextInput = Object.assign(
@@ -66,6 +68,7 @@ export const primerStub = {
   Avatar,
   Label,
   Button,
+  IconButton,
   TextInput,
   Textarea: host('textarea'),
   Select: Object.assign(host('select'), { Option: host('option') }),

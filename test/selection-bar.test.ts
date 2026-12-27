@@ -51,11 +51,13 @@ const project = vi.hoisted(() => ({
 vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 
 import { installShortcuts } from '@/lib/keyboard'
+import { PALETTE_ID } from '@/lib/command-bar'
 import { palette } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
 import { sweepSlots } from '@/lib/slots'
+import { ACTIONS, paletteRows } from '@/ui/palette'
 import { SelectionBar } from '@/ui/selection-bar'
 import { syncSprintButton } from '@/ui/sprint-step'
 import { realGroupHeader } from './group-header-fixture'
@@ -284,10 +286,15 @@ describe('the bar input names what it filters', () => {
     expect(input().placeholder).toBe('Search items…')
   })
 
-  it('the root step still says "Add a field"', async () => {
-    await act(async () => palette.set({ kind: 'root' }))
-    expect(input().getAttribute('aria-label')).toBe('Add a field')
-    expect(input().placeholder).toBe('Type a field or value, or press ⌘K')
+  it('every other step says "Search fields and actions", in the name and the placeholder', async () => {
+    for (const step of [{ kind: 'root' }, { kind: 'mark' }, { kind: 'rename' }] as const) {
+      await act(async () => palette.set(step))
+      expect(input().getAttribute('aria-label')).toBe('Search fields and actions')
+      expect(input().placeholder).toBe('Search fields and actions')
+    }
+    await act(async () => palette.set(null))
+    expect(input().getAttribute('aria-label')).toBe('Search fields and actions')
+    expect(input().placeholder).toBe('Search fields and actions')
   })
 })
 
@@ -396,32 +403,33 @@ describe('the bar', () => {
   })
 
   it('shows how many items are selected', async () => {
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
     await act(async () => selection.setMany([key(2), key(3)], true))
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('3')
-    expect(host.querySelector('.rgp-bar-selected')?.textContent).toBe('selected')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('3 selected')
   })
 
-  it('is a labelled toolbar whose chips declare their shortcut, popup and open state', async () => {
-    const toolbar = host.querySelector('[role="toolbar"]')!
-    expect(toolbar.getAttribute('aria-label')).toBe('Bulk actions')
-    expect(toolbar.contains(barButton('Mark ▾'))).toBe(true)
+  it('is a region named Bulk edit whose buttons declare their shortcut, popup and open state', async () => {
+    expect(host.querySelector('[role="toolbar"]')).toBeNull()
+    const region = host.querySelector('[role="region"]')!
+    expect(region).toBe(bar())
+    expect(region.getAttribute('aria-label')).toBe('Bulk edit')
+    expect(region.contains(barButton('Mark as'))).toBe(true)
     const attrs = (b: HTMLElement) =>
       ['aria-keyshortcuts', 'aria-haspopup', 'aria-expanded'].map((a) => b.getAttribute(a))
-    expect(attrs(barButton('Mark ▾'))).toEqual(['M', 'dialog', 'false'])
+    expect(attrs(barButton('Mark as'))).toEqual(['M', 'dialog', 'false'])
 
-    await act(async () => barButton('Mark ▾').click())
-    expect(attrs(barButton('Mark ▾'))).toEqual(['M', 'dialog', 'true'])
+    await act(async () => barButton('Mark as').click())
+    expect(attrs(barButton('Mark as'))).toEqual(['M', 'dialog', 'true'])
   })
 
   it('opens the Mark menu from the Mark chip, for the selected issues', async () => {
-    await act(async () => barButton('Mark ▾').click())
+    await act(async () => barButton('Mark as').click())
     expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Mark')
     expect(labels()).toEqual(expect.arrayContaining(['Pin issues', 'Lock conversations']))
   })
 
   it('offers Deep duplicate in the actions menu only while exactly one item is selected', async () => {
-    await act(async () => barButton('…').click())
+    await act(async () => barButton('More').click())
     expect(labels()).toContain('Deep duplicate')
 
     await act(async () => selection.setMany([key(2)], true))
@@ -430,7 +438,7 @@ describe('the bar', () => {
   })
 
   it('closes an open palette on a press outside it, and keeps the selection', async () => {
-    await act(async () => barButton('…').click())
+    await act(async () => barButton('More').click())
     expect(host.querySelector('.rgp-palette')).not.toBeNull()
 
     await pressDown(document.body)
@@ -445,7 +453,7 @@ describe('the bar', () => {
     portal.className = 'rgp-portal-root'
     portal.innerHTML = '<button>Overlay option</button>'
     document.body.append(portal)
-    await act(async () => barButton('…').click())
+    await act(async () => barButton('More').click())
 
     await pressDown(portal.querySelector('button')!)
     portal.remove()
@@ -457,7 +465,7 @@ describe('the bar', () => {
     const sprint = document.createElement('div')
     sprint.className = 'rgp-slot-sprint'
     document.body.append(sprint)
-    await act(async () => barButton('…').click())
+    await act(async () => barButton('More').click())
 
     await pressDown(host.querySelector('.rgp-palette-heading')!)
     await pressDown(sprint)
@@ -681,5 +689,246 @@ describe('the scope line on a grouped table', () => {
     } finally {
       table.remove()
     }
+  })
+})
+
+describe("the bar's buttons", () => {
+  const key = (n: number) => `example-org/example-repo#${n}`
+  const barButton = (text: string) =>
+    [...host.querySelectorAll<HTMLButtonElement>('.rgp-bar-row button')].find(
+      (b) => b.textContent?.trim() === text,
+    )!
+  const clearButton = () =>
+    host.querySelector<HTMLButtonElement>('button[aria-label="Clear selection"]')!
+  const status = () => host.querySelector('[role="status"][data-visually-hidden]')
+  const optionRows = () => [...host.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+  const rowLabel = (r: Element) =>
+    r.querySelector('[data-component="ActionList.Item.Label"]')?.textContent
+  const labels = () => optionRows().map(rowLabel)
+  const actionLabels = ACTIONS.map((a) => a.label)
+  const pressDown = (target: EventTarget) =>
+    act(async () => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    })
+  const click = (el: HTMLElement) => act(async () => el.click())
+
+  it('draws row one in order: the count as one text, Clear selection, the four buttons, then the search field', () => {
+    const row = host.querySelector('.rgp-bar-row')!
+    const order = [...row.querySelectorAll('.rgp-bar-count, button, input')].map((el) =>
+      el.tagName === 'INPUT'
+        ? 'input'
+        : el.classList.contains('rgp-bar-count')
+          ? el.textContent
+          : (el.getAttribute('aria-label') ?? el.textContent?.trim()),
+    )
+    expect(order).toEqual(['1 selected', 'Clear selection', 'Edit fields', 'Mark as', 'Rename', 'More', 'input'])
+    expect(host.querySelector('.rgp-bar kbd')).toBeNull()
+  })
+
+  it('each button opens its own step and only that button reports itself expanded', async () => {
+    const buttons = ['Edit fields', 'Mark as', 'Rename', 'More']
+    const expanded = () => buttons.filter((b) => barButton(b).getAttribute('aria-expanded') === 'true')
+    expect(expanded()).toEqual([])
+    for (const b of buttons) expect(barButton(b).getAttribute('aria-haspopup')).toBe('dialog')
+
+    await click(barButton('Edit fields'))
+    expect(palette.snapshot()).toEqual({ kind: 'root', only: 'fields' })
+    expect(expanded()).toEqual(['Edit fields'])
+    await click(barButton('More'))
+    expect(palette.snapshot()).toEqual({ kind: 'root', only: 'actions' })
+    expect(expanded()).toEqual(['More'])
+    await click(barButton('Mark as'))
+    expect(palette.snapshot()).toEqual({ kind: 'mark' })
+    expect(expanded()).toEqual(['Mark as'])
+    await click(barButton('Rename'))
+    expect(palette.snapshot()).toEqual({ kind: 'rename' })
+    expect(expanded()).toEqual(['Rename'])
+  })
+
+  it('declares the chord each button shares with the chord table', () => {
+    const keys = (b: string) => barButton(b).getAttribute('aria-keyshortcuts')
+    expect([keys('Edit fields'), keys('Mark as'), keys('Rename'), keys('More')]).toEqual([
+      'E',
+      'M',
+      'R',
+      null,
+    ])
+  })
+
+  it('Edit fields lists no action row and More lists no field row, until the user types', async () => {
+    await click(barButton('Edit fields'))
+    expect(labels()).toContain('Status')
+    expect(labels().filter((l) => actionLabels.includes(l!))).toEqual([])
+
+    await click(barButton('More'))
+    expect(labels()).toEqual(expect.arrayContaining(['Rename titles', 'Delete', 'Export CSV']))
+    expect(labels()).not.toContain('Status')
+    expect(labels()).not.toContain('Title')
+
+    type('e')
+    expect(labels()).toContain('Delete')
+    expect(labels()).toContain('Title')
+  })
+
+  it('filters by only in one shared place, and only while the query is empty', () => {
+    const fields = project.fields as never
+    expect(paletteRows(fields, '', [], 1, [], 'fields').every((r) => r.kind === 'field')).toBe(true)
+    expect(paletteRows(fields, '', [], 1, [], 'actions').every((r) => r.kind === 'action')).toBe(true)
+    expect(paletteRows(fields, '', [], 1, [], 'actions')).toHaveLength(ACTIONS.length)
+    expect(paletteRows(fields, 'st', [], 1, [], 'actions')).toEqual(paletteRows(fields, 'st', [], 1, []))
+    expect(paletteRows(fields, ' ', [], 1, [], 'fields').every((r) => r.kind === 'field')).toBe(true)
+  })
+
+  it.each(ACTIONS.map((a) => [a.kind, a.label] as const))(
+    'reaches %s from the More list and from the typed search',
+    async (kind, label) => {
+      const expected = kind === 'create' ? null : { kind }
+      await click(barButton('More'))
+      const fromMore = optionRows().find((r) => rowLabel(r) === label)!
+      expect(fromMore).toBeDefined()
+      await click(fromMore)
+      expect(palette.snapshot()).toEqual(expected)
+
+      await act(async () => palette.set(null))
+      await act(async () => input().focus())
+      type(label)
+      const fromSearch = optionRows().find((r) => rowLabel(r) === label)!
+      expect(fromSearch).toBeDefined()
+      await click(fromSearch)
+      expect(palette.snapshot()).toEqual(expected)
+    },
+  )
+
+  it('Clear selection empties the selection and puts focus on the box of the row ticked last', async () => {
+    const boxes = document.createElement('div')
+    boxes.innerHTML = [1, 2, 3]
+      .map((n) => `<span class="rgp-cb" tabindex="0" data-rgp-key="${key(n)}"></span>`)
+      .join('')
+    document.body.append(boxes)
+    try {
+      await act(async () => selection.setMany([key(3), key(2)], true))
+      await click(clearButton())
+      expect(selection.snapshot().size).toBe(0)
+      expect(document.activeElement).toBe(boxes.querySelector(`[data-rgp-key="${key(2)}"]`))
+    } finally {
+      boxes.remove()
+    }
+  })
+
+  it('Clear selection falls back to the first row box when the last ticked row is not mounted', async () => {
+    const boxes = document.createElement('div')
+    boxes.innerHTML = `<span class="rgp-cb" tabindex="0" data-rgp-key="${key(1)}"></span>`
+    document.body.append(boxes)
+    try {
+      await act(async () => selection.setMany([key(9)], true))
+      await click(clearButton())
+      expect(selection.snapshot().size).toBe(0)
+      expect(document.activeElement).toBe(boxes.firstElementChild)
+    } finally {
+      boxes.remove()
+    }
+  })
+
+  it('announces the count in one status element that stays mounted, then says the selection was cleared', async () => {
+    const live = status()!
+    expect(live.textContent).toBe('1 selected')
+    await act(async () => selection.setMany([key(2)], true))
+    expect(live.textContent).toBe('2 selected')
+    await act(async () => selection.clear())
+    expect(host.querySelector('.rgp-bar')).toBeNull()
+    expect(status()).toBe(live)
+    expect(live.textContent).toBe('Selection cleared')
+    await act(async () => selection.setMany([key(4)], true))
+    expect(status()).toBe(live)
+    expect(live.textContent).toBe('1 selected')
+  })
+
+  it('points aria-controls at the listbox only while one is on screen', async () => {
+    expect(input().hasAttribute('aria-controls')).toBe(false)
+    await act(async () => palette.set({ kind: 'root' }))
+    expect(input().getAttribute('aria-controls')).toBe(PALETTE_ID)
+    expect(document.getElementById(input().getAttribute('aria-controls')!)).not.toBeNull()
+    for (const kind of ['rename', 'delete', 'export'] as const) {
+      await act(async () => palette.set({ kind }))
+      expect(input().hasAttribute('aria-controls'), kind).toBe(false)
+    }
+  })
+
+  it('scrolls the highlighted option into view as the arrow keys move it', async () => {
+    const proto = HTMLElement.prototype as { scrollIntoView?: unknown }
+    const had = Object.prototype.hasOwnProperty.call(proto, 'scrollIntoView')
+    const before = proto.scrollIntoView
+    const spy = vi.fn()
+    proto.scrollIntoView = spy
+    try {
+      await act(async () => palette.set({ kind: 'mark' }))
+      spy.mockClear()
+      press('ArrowDown')
+      const row = optionRows()[1]
+      expect(spy.mock.contexts).toContain(row)
+      expect(spy).toHaveBeenCalledWith({ block: 'nearest' })
+    } finally {
+      if (had) proto.scrollIntoView = before
+      else delete proto.scrollIntoView
+    }
+  })
+
+  it('returns focus to the button that opened the step when Escape closes it', async () => {
+    for (const name of ['Mark as', 'Edit fields', 'More', 'Rename']) {
+      await click(barButton(name))
+      expect(document.activeElement).not.toBe(barButton(name))
+      while (palette.snapshot()) press('Escape', document.activeElement ?? input())
+      expect(document.activeElement, name).toBe(barButton(name))
+      expect(selection.snapshot().size).toBe(1)
+    }
+  })
+
+  it('returns focus to the button after the step it opened starts its writes', async () => {
+    await click(barButton('Mark as'))
+    press('Enter')
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(palette.snapshot()).toBeNull()
+    expect(document.activeElement).toBe(barButton('Mark as'))
+  })
+
+  it('leaves focus where it is when a press outside the bar closes the step', async () => {
+    await click(barButton('Mark as'))
+    expect(document.activeElement).toBe(input())
+    await pressDown(document.body)
+    expect(palette.snapshot()).toBeNull()
+    expect(document.activeElement).toBe(input())
+  })
+
+  it('returns focus to a header button that opened the step, or to the input once that button is gone', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    try {
+      opener.focus()
+      await act(async () => palette.set({ kind: 'sprint' }))
+      expect(document.activeElement).toBe(input())
+      while (palette.snapshot()) press('Escape', document.activeElement ?? input())
+      expect(document.activeElement).toBe(opener)
+
+      opener.focus()
+      await act(async () => palette.set({ kind: 'sprint' }))
+      opener.remove()
+      while (palette.snapshot()) press('Escape', document.activeElement ?? input())
+      expect(document.activeElement).toBe(input())
+      // Focus handed back to the input must not open the palette again.
+      expect(palette.snapshot()).toBeNull()
+      expect(host.querySelector('.rgp-palette')).toBeNull()
+    } finally {
+      opener.remove()
+    }
+  })
+
+  it('opens the palette on a click into the input that already has focus', async () => {
+    await act(async () => input().focus())
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    press('Escape')
+    expect(palette.snapshot()).toBeNull()
+    expect(document.activeElement).toBe(input())
+    await click(input())
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
   })
 })
