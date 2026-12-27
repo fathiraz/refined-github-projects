@@ -397,6 +397,8 @@ export function SelectionBar() {
   const search = searchingItems ? 'Search items' : 'Search fields and actions'
   const isOpen = (s: Step) =>
     step?.kind === s.kind && (s.kind !== 'root' || (step.kind === 'root' && step.only === s.only))
+  // At zero selection (⌘K) only More has rows: New issue. The others need a selection.
+  const none = selected.size === 0
   const opens = (s: Step) => ({
     'aria-haspopup': 'dialog' as const,
     'aria-expanded': isOpen(s),
@@ -459,18 +461,24 @@ export function SelectionBar() {
             variant="invisible"
             onClick={clearSelection}
           />
-          <Button size="small" aria-keyshortcuts="E" {...opens({ kind: 'root', only: 'fields' })}>
+          <Button
+            size="small"
+            aria-keyshortcuts="E"
+            disabled={none}
+            {...opens({ kind: 'root', only: 'fields' })}
+          >
             Edit fields
           </Button>
           <Button
             size="small"
             trailingVisual={TriangleDownIcon}
             aria-keyshortcuts="M"
+            disabled={none}
             {...opens({ kind: 'mark' })}
           >
             Mark as
           </Button>
-          <Button size="small" aria-keyshortcuts="R" {...opens({ kind: 'rename' })}>
+          <Button size="small" aria-keyshortcuts="R" disabled={none} {...opens({ kind: 'rename' })}>
             Rename
           </Button>
           <Button size="small" {...opens({ kind: 'root', only: 'actions' })}>
