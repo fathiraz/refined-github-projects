@@ -943,6 +943,20 @@ describe("the bar's buttons", () => {
     }
   })
 
+  it('hands focus to the input after a step with no opener writes, without opening the palette again', async () => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await act(async () => palette.set({ kind: 'mark' }))
+    const pin = optionRows().find((r) => rowLabel(r) === 'Pin issues')!
+    pin.focus()
+    expect(document.activeElement).toBe(pin)
+    await click(pin)
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(selection.snapshot().size).toBe(1)
+    expect(document.activeElement).toBe(input())
+    expect(palette.snapshot()).toBeNull()
+    expect(host.querySelector('.rgp-palette')).toBeNull()
+  })
+
   it('opens the palette on a click into the input that already has focus', async () => {
     await act(async () => input().focus())
     expect(palette.snapshot()).toEqual({ kind: 'root' })
