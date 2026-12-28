@@ -138,7 +138,7 @@ export async function fetchRepoOptions(
 export function RepoScopeWarning({ name, repos }: { name: string; repos: number }): ReactNode {
   return (
     <Flash variant="warning">
-      {name} is per repository. This selection spans {repos} repositories — narrow it to one.
+      To change {name}, select items from one repository. These come from {repos} repositories.
     </Flash>
   )
 }
@@ -195,8 +195,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   if (editor === 'issue' && owners.length > 1) {
     return (
       <Flash variant="warning">
-        {field.name} searches one owner's issues. This selection spans {owners.length} owners —
-        narrow it to one.
+        To change {field.name}, select items from one owner. These come from {owners.length} owners.
       </Flash>
     )
   }
@@ -259,7 +258,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             disabled={!ok}
             onClick={() => onCommit(chipOfValue(field, draft.trim()))}
           >
-            Apply
+            Add
           </Button>
         </StepFoot>
       </>
@@ -313,7 +312,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             disabled={draft.trim() === ''}
             onClick={() => onCommit(chipOfValue(field, draft))}
           >
-            Apply
+            Add
           </Button>
         </StepFoot>
       </>
@@ -322,7 +321,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
 
   function renderRepoSearch(): ReactNode {
     if (repos.length === 0) {
-      return <Flash variant="warning">No repository in this selection.</Flash>
+      return <Flash variant="warning">Draft items have no repository. Select issues instead.</Flash>
     }
     // The field picker names a person by login, as main's did; Random assign keeps the display name.
     const options = (
@@ -455,16 +454,14 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
       {showMode ? (
         <div className="rgp-target-toggle">
           <SegmentedControl
-            aria-label="Direction"
+            aria-label="Add or remove"
             size="small"
             onChange={(i) => setMode(i === 0 ? 'add' : 'remove')}
           >
             <SegmentedControl.Button selected={mode === 'add'}>
               {isParent ? 'Set' : 'Add'}
             </SegmentedControl.Button>
-            <SegmentedControl.Button selected={mode === 'remove'}>
-              {isParent ? 'Detach' : 'Remove'}
-            </SegmentedControl.Button>
+            <SegmentedControl.Button selected={mode === 'remove'}>Remove</SegmentedControl.Button>
           </SegmentedControl>
         </div>
       ) : null}

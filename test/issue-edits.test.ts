@@ -464,7 +464,7 @@ describe('labels, assignees and issue types', () => {
     await apply()
     expect(enqueue).not.toHaveBeenCalled()
     expect(host.textContent).toContain(
-      'Labels is per repository. This selection spans 2 repositories',
+      'To change Labels, select items from one repository. These come from 2 repositories.',
     )
   })
 })
@@ -474,7 +474,7 @@ describe('body and comment', () => {
     select(ISSUE_1, PR_3)
     await openField('Description')
     await setValue(host.querySelector('textarea')!, 'Example body text')
-    await click(buttons('Apply')[0])
+    await click(buttons('Add')[0])
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [UPDATE_ISSUE_BODY, { id: 'C_R_1_1', body: 'Example body text' }],
@@ -486,7 +486,7 @@ describe('body and comment', () => {
     select(ISSUE_1, PR_3)
     await openField('Comment')
     await setValue(host.querySelector('textarea')!, 'Example comment')
-    await click(buttons('Apply')[0])
+    await click(buttons('Add')[0])
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [ADD_COMMENT, { id: 'C_R_1_1', body: 'Example comment' }],
@@ -538,7 +538,7 @@ describe('the field list', () => {
       if (el.classList.contains('rgp-palette-group')) sections[(at = el.textContent!)] = []
       else sections[at].push(el.textContent!)
     }
-    expect(sections['Issue properties']).toEqual([
+    expect(sections['Issue fields']).toEqual([
       'Assignees',
       'Comment',
       'Description',
@@ -557,7 +557,7 @@ describe('the field list', () => {
       rows.flatMap((r) => (r.kind === 'field' && r.section === name ? [r.field.name] : []))
     expect(bySection('Recent')).toEqual(['Zeta', 'Assignees', 'Due'])
     expect(bySection('Project fields')).toEqual(['Estimate', 'Sprint', 'Status'])
-    expect(bySection('Issue properties')).toEqual([
+    expect(bySection('Issue fields')).toEqual([
       'Comment',
       'Description',
       'Issue type',
@@ -722,7 +722,7 @@ describe('relationships', () => {
     select(ISSUE_1, OTHER)
     await openField('Blocked by')
     expect(host.querySelector('.rgp-target-search')).toBeNull()
-    expect(host.textContent).toContain('This selection spans 2 owners')
+    expect(host.textContent).toContain('These come from 2 owners.')
     expect(request).not.toHaveBeenCalled()
   })
 

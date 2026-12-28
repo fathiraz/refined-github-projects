@@ -95,11 +95,11 @@ export const REPO_SCOPED: readonly Editor[] = ['user', 'label', 'issueType']
 const RECENT_LIMIT = 3
 
 /** Mockup 2d's four fixed sections, in render order. */
-export type Section = 'Recent' | 'Issue properties' | 'Project fields' | 'Relationships'
+export type Section = 'Recent' | 'Issue fields' | 'Project fields' | 'Relationships'
 
 export const SECTIONS: Section[] = [
   'Recent',
-  'Issue properties',
+  'Issue fields',
   'Project fields',
   'Relationships',
 ]
@@ -112,7 +112,7 @@ const RELATIONSHIP = new Set(['RGP_PARENT', 'RGP_BLOCKED_BY', 'RGP_BLOCKING'])
 export function sectionOf(f: ProjectField, recent: readonly string[] = []): Section {
   if (recent.includes(f.id)) return 'Recent'
   if (RELATIONSHIP.has(f.dataType)) return 'Relationships'
-  return f.dataType.startsWith('RGP_') ? 'Issue properties' : 'Project fields'
+  return f.dataType.startsWith('RGP_') ? 'Issue fields' : 'Project fields'
 }
 
 /** Newest first, deduped, capped at `RECENT_LIMIT`. */
@@ -123,12 +123,12 @@ export function pushRecent(recent: readonly string[], fieldIds: readonly string[
 /** Mockup 1a's hint column — the second line of every root row. */
 const HINTS: Record<string, string> = {
   RGP_TITLE: 'Replace the title on every selected item',
-  RGP_BODY: 'Replace the description body',
+  RGP_BODY: 'Replace the description',
   RGP_COMMENT: 'Post the same comment on each item',
   RGP_ASSIGNEES: 'Add or remove assignees',
   RGP_LABELS: 'Add or remove labels',
   RGP_ISSUE_TYPE: 'Set the issue type',
-  RGP_PARENT: 'Set or detach the parent issue',
+  RGP_PARENT: 'Set or remove the parent issue',
   RGP_BLOCKED_BY: 'Link an issue that blocks these',
   RGP_BLOCKING: 'Link an issue these block',
   SINGLE_SELECT: 'Pick one option',

@@ -99,7 +99,7 @@ const button = (within: Element, label: string) =>
 async function stageTyped(name: string, text: string) {
   await click(row(name).querySelector('.rgp-ci-row')!)
   await type(row(name).querySelector('input')!, text)
-  await click(button(row(name), 'Apply'))
+  await click(button(row(name), 'Add'))
 }
 async function stageOption(name: string, option: string) {
   await click(row(name).querySelector('.rgp-ci-row')!)

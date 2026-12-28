@@ -202,7 +202,7 @@ describe('selectRow', () => {
   const field = project.fields[0] as never
   const action = (kind: string) => ACTIONS.find((a) => a.kind === kind)!
   const rows: Record<string, PaletteRowSpec> = {
-    field: { kind: 'field', section: 'Issue properties' as never, field },
+    field: { kind: 'field', section: 'Issue fields' as never, field },
     action: { kind: 'action', section: 'Actions', action: action('rename') },
     create: { kind: 'action', section: 'Actions', action: action('create') },
   }

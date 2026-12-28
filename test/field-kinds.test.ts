@@ -102,7 +102,7 @@ describe('field metadata', () => {
   })
 
   it('sorts fields into the mockup 2d sections', () => {
-    expect(sectionOf(NATIVE_FIELDS[3])).toBe('Issue properties')
+    expect(sectionOf(NATIVE_FIELDS[3])).toBe('Issue fields')
     expect(sectionOf(NATIVE_FIELDS[7])).toBe('Relationships')
     expect(sectionOf({ id: 'F_1', name: 'Status', dataType: 'SINGLE_SELECT', options: [] })).toBe('Project fields')
   })

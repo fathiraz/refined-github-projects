@@ -299,7 +299,7 @@ test('an edited description is the body the copy is created with', async () => {
   const body = dialog()!.querySelector('textarea') as HTMLTextAreaElement
   expect(body.value).toBe('Source body')
   await type(body, 'Rewritten body')
-  await click(button('Apply'))
+  await click(button('Add'))
   expect(button(/^Edit description before creating/)).toBeDefined()
 
   await click(button('Duplicate'))

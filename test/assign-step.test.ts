@@ -211,7 +211,7 @@ describe('AssignBody: picking people', () => {
     const all = [item(1), item(2, { repo: 'example-org/other-repo', repoId: 'R_2' })]
     await show(propsFor(all, keys(all)))
     expect(host.textContent).toContain(
-      'Assignees is per repository. This selection spans 2 repositories',
+      'To change Assignees, select items from one repository. These come from 2 repositories.',
     )
     expect(host.querySelector('.rgp-assign-row')).toBeNull()
     expect(fetchOptions).not.toHaveBeenCalled()
