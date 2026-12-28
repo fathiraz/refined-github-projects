@@ -111,7 +111,7 @@ const rowOf = (name: string) =>
 const checkboxOf = (name: string) => rowOf(name).querySelector('input[type=checkbox]')!
 const pick = (...names: string[]) =>
   names.reduce((p, n) => p.then(() => click(checkboxOf(n))), Promise.resolve())
-const applyButton = () => button(/^Assign \d+ (people|person)$/)
+const applyButton = () => button(/^Assign \d+ items?$/)
 const rowNames = () =>
   [...host.querySelectorAll('.rgp-assign-row')].map(
     (r) => r.querySelector('.rgp-assign-name')?.textContent,
@@ -189,15 +189,15 @@ describe('AssignBody: picking people', () => {
     expect(rowNames()).toEqual(['ada', 'bob'])
   })
 
-  it('labels Apply "Assign N people" and disables it until somebody is picked', async () => {
+  it('labels Apply "Assign N items" and disables it until somebody is picked', async () => {
     const all = items(3)
     await show(propsFor(all, keys(all)))
-    expect(applyButton().textContent).toBe('Assign 0 people')
+    expect(applyButton().textContent).toBe('Assign 3 items')
     expect(applyButton().disabled).toBe(true)
     await pick('ada')
-    expect(applyButton().textContent).toBe('Assign 1 person')
+    expect(applyButton().textContent).toBe('Assign 3 items')
     await pick('bob')
-    expect(applyButton().textContent).toBe('Assign 2 people')
+    expect(applyButton().textContent).toBe('Assign 3 items')
     expect(applyButton().disabled).toBe(false)
   })
 
@@ -253,21 +253,21 @@ describe('AssignBody: the preview', () => {
     expect(countOf('bob')).toBe('2 items')
   })
 
-  it('offers Balanced, Random and Round-robin in a collapsed section, Balanced first, each with a help line', async () => {
+  it('offers Even, Random and Take turns in a collapsed section, Even first, each with a help line', async () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     const details = host.querySelector('details')!
     expect(details.hasAttribute('open')).toBe(false)
-    expect(details.querySelector('summary')?.textContent).toBe('Distribution: Balanced')
+    expect(details.querySelector('summary')?.textContent).toBe('How to share: Even')
     const radios = [...details.querySelectorAll('input[type=radio]')] as HTMLInputElement[]
     expect(radios.map((r) => r.value)).toEqual(['balanced', 'random', 'round-robin'])
     expect(radios.map((r) => r.checked)).toEqual([true, false, false])
-    expect(details.textContent).toContain('Equal load across assignees.')
-    expect(details.textContent).toContain('Pure random pick per item.')
-    expect(details.textContent).toContain('Cycle through assignees in order.')
+    expect(details.textContent).toContain('Everyone gets the same number')
+    expect(details.textContent).toContain('Anyone, picked by chance')
+    expect(details.textContent).toContain('One after another, in order')
 
     await click(radios[1])
-    expect(host.querySelector('summary')?.textContent).toBe('Distribution: Random')
+    expect(host.querySelector('summary')?.textContent).toBe('How to share: Random')
   })
 })
 
@@ -313,12 +313,12 @@ describe('AssignBody: Apply', () => {
     })
   })
 
-  it('adds to the existing assignees when "Preserve existing assignees" is ticked, as "Assigning"', async () => {
+  it('adds to the existing assignees when "Keep current assignees" is ticked, as "Assigning"', async () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     await pick('ada')
     const keep = [...host.querySelectorAll('label')].find(
-      (l) => l.textContent === 'Preserve existing assignees',
+      (l) => l.textContent === 'Keep current assignees',
     )
     await click(keep!.parentElement!.querySelector('input[type=checkbox]')!)
     await click(applyButton())
@@ -386,7 +386,7 @@ describe('AssignBody: Apply', () => {
 describe('AssignBody: the states that are not a plain list', () => {
   it('says no repository instead of spinning when no selected item is loaded', async () => {
     await show(propsFor([], keys(items(2))))
-    expect(host.textContent).toContain('No repository in this selection.')
+    expect(host.textContent).toContain('Draft items have no repository. Select issues instead.')
     expect(host.textContent).toContain('2 selected items not loaded yet; they are skipped.')
     expect(host.textContent).not.toContain('Loading people')
     expect(host.querySelector('input[aria-label="Filter assignees"]')).toBeNull()
