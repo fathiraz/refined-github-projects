@@ -57,14 +57,15 @@ const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
   sprint: 'Sprint',
 }
 
-/** A root step's dialog heading and listbox name. The heading follows the step's `only`; the
- *  listbox follows the list actually drawn, and `only` narrows it only while nothing is typed. */
-const rootNames = (only: 'fields' | 'actions' | undefined, query = '') => {
-  const part = query.trim() ? undefined : only
-  return {
-    heading: only === 'actions' ? 'More' : HEADINGS.root,
-    list: part === 'fields' ? 'Fields' : part === 'actions' ? 'Actions' : 'Fields and actions',
-  }
+/** A root step's dialog heading, which follows the step's `only`. */
+const rootHeading = (only: 'fields' | 'actions' | undefined) =>
+  only === 'actions' ? 'More' : HEADINGS.root
+
+/** The root listbox's name, read off the rows actually drawn: all actions, all fields, or both. */
+const rootListName = (rows: readonly PaletteRowSpec[]) => {
+  const fields = rows.some((r) => r.kind === 'field')
+  const actions = rows.some((r) => r.kind === 'action')
+  return fields && !actions ? 'Fields' : actions && !fields ? 'Actions' : 'Fields and actions'
 }
 
 export interface PaletteAction {
@@ -467,7 +468,7 @@ function rootBody(props: PaletteProps, only: 'fields' | 'actions' | undefined): 
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
         <div className="rgp-palette-note">No fields match &quot;{query.trim()}&quot;.</div>
       ) : null}
-      <OptionList label={rootNames(only, query).list}>
+      <OptionList label={rootListName(rows)}>
         {sections.map(([section, group]) => (
           <Group key={section} label={section}>
             {group.map(({ row, i }) => (
@@ -510,7 +511,7 @@ export function Palette(props: PaletteProps) {
     step.kind === 'field'
       ? step.field.name
       : step.kind === 'root'
-        ? rootNames(step.only).heading
+        ? rootHeading(step.only)
         : HEADINGS[step.kind]
   const back = step.kind === 'root' ? null : () => props.goTo({ kind: 'root' })
 

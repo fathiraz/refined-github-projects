@@ -796,6 +796,28 @@ describe("the bar's buttons", () => {
     expect(names()).toEqual(['More', 'More', 'Fields and actions'])
   })
 
+  it('names the root listbox from the rows it draws: Actions at zero selection, Fields when only fields match', async () => {
+    const listName = () => document.getElementById(PALETTE_ID)?.getAttribute('aria-label')
+    // Field rows need a selection, so cmd-K with nothing ticked draws actions only.
+    await act(async () => selection.clear())
+    press('k', document.body, { metaKey: true })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(listName()).toBe('Actions')
+
+    // With a selection the same root draws both kinds of row.
+    await act(async () => palette.set(null))
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    press('k', document.body, { metaKey: true })
+    expect(listName()).toBe('Fields and actions')
+
+    // A typed query that only a field matches names the list for fields alone.
+    await act(async () => palette.set(null))
+    await click(barButton('More'))
+    type('status')
+    expect(labels()).not.toEqual(expect.arrayContaining(['Rename titles']))
+    expect(listName()).toBe('Fields')
+  })
+
   it('drives the narrowed list with the arrow keys and Enter, row for row as drawn', async () => {
     await click(barButton('More'))
     press('ArrowDown')
