@@ -1,19 +1,24 @@
 import { ActionList, Button, Flash } from '@primer/react'
 import {
   ArrowRightIcon,
+  BlockedIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CommentIcon,
   CopyIcon,
   DownloadIcon,
   type Icon,
+  IssueTracksIcon,
   IterationsIcon,
   NumberIcon,
   PeopleIcon,
   PencilIcon,
+  PersonIcon,
   PlusIcon,
   SingleSelectIcon,
   SortAscIcon,
+  TagIcon,
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
@@ -216,7 +221,7 @@ export function BusyFlash() {
 
 /** `dataType` maps to the closest existing octicon — the mockup's `◐ ↻ ⏱`
  *  glyphs are placeholders for exactly these. */
-function FieldIcon({ dataType }: { dataType: string }) {
+export function FieldIcon({ dataType }: { dataType: string }) {
   switch (dataType) {
     case 'SINGLE_SELECT':
       return <SingleSelectIcon size={14} />
@@ -226,6 +231,17 @@ function FieldIcon({ dataType }: { dataType: string }) {
       return <NumberIcon size={14} />
     case 'DATE':
       return <CalendarIcon size={14} />
+    case 'RGP_ASSIGNEES':
+      return <PersonIcon size={14} />
+    case 'RGP_LABELS':
+      return <TagIcon size={14} />
+    case 'RGP_COMMENT':
+      return <CommentIcon size={14} />
+    case 'RGP_PARENT':
+    case 'RGP_BLOCKING':
+      return <IssueTracksIcon size={14} />
+    case 'RGP_BLOCKED_BY':
+      return <BlockedIcon size={14} />
     default:
       return <TypographyIcon size={14} />
   }
