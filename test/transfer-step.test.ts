@@ -154,7 +154,7 @@ describe('the transfer step opens on a repository list', () => {
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('Transfer 3 selected items to another repository.')
     expect(buttons().some((b) => b.textContent === 'Cancel')).toBe(true)
-    expect(button('Transfer 3 items').getAttribute('data-variant')).toBe('primary')
+    expect(button('Transfer 3 issues').getAttribute('data-variant')).toBe('primary')
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -199,7 +199,7 @@ describe('the transfer step opens on a repository list', () => {
     expect(row('repo-triage').textContent).toContain('Needs moderate access')
     await click(row('repo-old'))
     expect(button(/^Transfer/).disabled).toBe(true)
-    expect(text()).not.toContain('What happens on transfer')
+    expect(text()).not.toContain('What moves with the issue')
   })
 
   it("a private repository's row names itself private", async () => {
@@ -314,15 +314,15 @@ describe('choosing a destination shows what will and will not move', () => {
   it('labels Confirm with the destination, adds E of N when some are skipped, and disables it when nothing is eligible', async () => {
     const all = items(3)
     await show(propsFor(all, keys(all)))
-    expect(button('Transfer 3 items').disabled).toBe(true)
+    expect(button('Transfer 3 issues').disabled).toBe(true)
     await click(row('repo-b'))
-    expect(button('Transfer 3 items to example-org/repo-b').disabled).toBe(false)
+    expect(button('Transfer 3 issues to example-org/repo-b').disabled).toBe(false)
     act(() => root.unmount())
     root = createRoot(host)
     const mixed = [item(1), item(2, { typename: 'PullRequest' }), item(3, { repoId: 'R_repo-b' })]
     await show(propsFor(mixed, keys(mixed)))
     await click(row('repo-b'))
-    expect(button('Transfer 1 item to example-org/repo-b (1 of 3)').disabled).toBe(false)
+    expect(button('Transfer 1 issue to example-org/repo-b').disabled).toBe(false)
     act(() => root.unmount())
     root = createRoot(host)
     const same = [item(1, { repoId: 'R_repo-b' })]
@@ -339,7 +339,7 @@ describe('choosing a destination shows what will and will not move', () => {
     await show(propsFor(all, new Set([...keys(all), 'example-org/repo-z#99'])))
     await click(row('repo-b'))
     expect(text()).toContain('3 items cannot be transferred to example-org/repo-b.')
-    expect(text()).toContain('Proceed to transfer the remaining 1 eligible item.')
+    expect(text()).toContain('The other 1 can still move.')
     expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
     const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)
@@ -357,7 +357,7 @@ describe('choosing a destination shows what will and will not move', () => {
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
     const panel = text()
-    expect(panel).toContain('What happens on transfer')
+    expect(panel).toContain('What moves with the issue')
     expect(panel).toContain('Comments and assignees are kept.')
     expect(panel).toContain(
       'Labels are kept when the destination has a label with the same name; milestones when it has one with the same name and due date.',
@@ -381,7 +381,7 @@ describe('choosing a destination shows what will and will not move', () => {
     ]
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
-    expect(button('Transfer 1 item to example-org/repo-b (1 of 3)').disabled).toBe(false)
+    expect(button('Transfer 1 issue to example-org/repo-b').disabled).toBe(false)
     await click(button('Show details'))
     expect(
       [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent),
@@ -405,7 +405,7 @@ describe('choosing a destination shows what will and will not move', () => {
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
     await click(row('repo-secret'))
-    expect(button(/^Transfer 2 items to/).textContent).toContain('example-org/repo-secret')
+    expect(button(/^Transfer 2 issues to/).textContent).toContain('example-org/repo-secret')
   })
 })
 
@@ -416,7 +416,7 @@ describe('Confirm', () => {
     const props = propsFor(all, keys(all))
     await show(props)
     await click(row('repo-b'))
-    await click(button('Transfer 2 items to example-org/repo-b'))
+    await click(button('Transfer 2 issues to example-org/repo-b'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     const [tasks, run] = enqueue.mock.calls[0]
     expect(run).toEqual(TRANSFER_RUN)
@@ -432,7 +432,7 @@ describe('Confirm', () => {
     const all = [item(1), item(2, { typename: 'PullRequest' })]
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
-    await click(button(/^Transfer 1 item/))
+    await click(button(/^Transfer 1 issue/))
     expect(enqueue.mock.calls[0][0].map((t: { label: string }) => t.label)).toEqual([
       'Example task 1',
     ])
@@ -445,7 +445,7 @@ describe('Confirm', () => {
     const props = propsFor(all, keys(all))
     await show(props)
     await click(row('repo-b'))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     expect(props.setBusy).toHaveBeenCalledWith(true)
     expect(props.close).not.toHaveBeenCalled()
     expect(clear).not.toHaveBeenCalled()
@@ -456,7 +456,7 @@ describe('Confirm', () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     await click(row('repo-secret'))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     act(() => root.unmount())
     root = createRoot(host)
     await show(propsFor(all, keys(all)))
@@ -470,11 +470,11 @@ describe('a stale snapshot never transfers', () => {
     const all = items(4)
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[1])])))
     await click(row('repo-b'))
-    expect(button(/^Transfer 2 items to/).disabled).toBe(false)
+    expect(button(/^Transfer 2 issues to/).disabled).toBe(false)
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
     expect(text()).toContain('The selection changed. Pick a destination again to review.')
-    expect(button(/^Transfer 2 items to/).disabled).toBe(true)
-    await click(button(/^Transfer 2 items to/))
+    expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
+    await click(button(/^Transfer 2 issues to/))
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -485,7 +485,7 @@ describe('a stale snapshot never transfers', () => {
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
     await click(row('repo-b'))
     expect(text()).not.toContain('The selection changed.')
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     expect(enqueue.mock.calls[0][0].map((t: { label: string }) => t.label)).toEqual([
       'Example task 1',
       'Example task 3',
@@ -497,7 +497,7 @@ describe('a stale snapshot never transfers', () => {
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
     await show(propsFor(all, keys(all), { projectId: 'PVT_2' }))
-    expect(button(/^Transfer 2 items to/).disabled).toBe(true)
+    expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
   })
 
   it('sends the list it showed even if more items load afterwards', async () => {
@@ -506,7 +506,7 @@ describe('a stale snapshot never transfers', () => {
     await show(propsFor(all.slice(0, 2), selected))
     await click(row('repo-b'))
     await show(propsFor(all, selected))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     expect(enqueue.mock.calls[0][0]).toHaveLength(2)
   })
 })
@@ -541,7 +541,7 @@ describe('the list works from the keyboard', () => {
     expect(highlighted()).toBe('example-org/repo-b')
     expect(input.getAttribute('aria-activedescendant')).toBe(row('repo-b').id)
     await press(input, 'Enter')
-    expect(button('Transfer 2 items to example-org/repo-b').disabled).toBe(false)
+    expect(button('Transfer 2 issues to example-org/repo-b').disabled).toBe(false)
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -565,7 +565,7 @@ describe('the list works from the keyboard', () => {
     expect(highlighted()).toBeUndefined()
     expect(input.getAttribute('aria-activedescendant')).toBeNull()
     await press(input, 'Enter')
-    expect(text()).not.toContain('What happens on transfer')
+    expect(text()).not.toContain('What moves with the issue')
   })
 })
 
@@ -574,7 +574,7 @@ describe('recent destinations', () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     await click(row('repo-secret'))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     act(() => root.unmount())
     root = createRoot(host)
     await show(propsFor(all, keys(all)))
