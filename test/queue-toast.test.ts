@@ -77,7 +77,8 @@ describe('the queue card for a transfer run', () => {
     expect(host.querySelector('.rgp-queue-status')?.textContent).toMatch(
       /^Transferring item 1 of 3…/,
     )
-    expect(host.querySelector('.rgp-queue-x')?.getAttribute('aria-label')).toBe('Cancel')
+    expect(button('Stop')).toBeDefined()
+    expect(host.querySelector('.rgp-queue-x')).toBeNull()
   })
 })
 
@@ -110,18 +111,64 @@ async function runWithFirstDone(count: number) {
   await wait(600)
 }
 
+const statuses = () => [...host.querySelectorAll('[role="status"]')]
+const sentence = () => statuses()[0]?.textContent
+const bar = () => host.querySelector('[role="progressbar"]')
+
 describe('the queue card while a run is live', () => {
   it('is announced politely, as a status region', async () => {
     await runWithFirstDone(2)
-    expect(card().getAttribute('role')).toBe('status')
-    expect(card().getAttribute('aria-live')).toBe('polite')
+    // The card itself is not a live region; one short sentence inside it is.
+    expect(card().getAttribute('role')).toBeNull()
+    expect(card().getAttribute('aria-live')).toBeNull()
+    expect(card().querySelectorAll('[aria-live]')).toHaveLength(0)
+    expect(statuses()).toHaveLength(1)
+    expect(card().contains(statuses()[0])).toBe(true)
+    expect(sentence()).toBe('Closing 2 items.')
   })
 
   it('shows the settled count and a percentage bar beside it', async () => {
     await runWithFirstDone(2)
     expect(text('.rgp-queue-count')).toBe('1/2')
     expect(text('.rgp-queue-pct')).toBe('50%')
-    expect(host.querySelector<HTMLElement>('.rgp-rail i')?.style.width).toBe('50%')
+    expect(bar()?.getAttribute('aria-valuenow')).toBe('50')
+    expect(bar()?.getAttribute('aria-label')).toBe('1 of 2 done')
+  })
+
+  it('draws a decorative spinner while live and none once settled', async () => {
+    await runWithFirstDone(2)
+    const spinner = card().querySelector('svg[aria-hidden="true"]')
+    expect(spinner).not.toBeNull()
+    expect(card().querySelector('.rgp-queue-spinner')).toBeNull()
+    expect(card().textContent).not.toContain('Loading')
+  })
+
+  it('names the Stop button while live, and Stop ends the run', async () => {
+    await runWithFirstDone(3)
+    expect(button('Stop')).toBeDefined()
+    expect(host.querySelector('[aria-label="Close"]')).toBeNull()
+    await click(button('Stop'))
+    expect(host.querySelector('.rgp-queue')).toBeNull()
+  })
+
+  it('keeps the status sentence on the phase: item progress and ticks leave it alone', async () => {
+    await runWithFirstDone(3)
+    const first = sentence()
+    expect(first).toBe('Closing 3 items.')
+    // The first write has landed (1/3) and the second is on the wire: the narration moved on.
+    expect(text('.rgp-queue-status')).toContain('item 2 of 3')
+    await wait(5000)
+    expect(sentence()).toBe(first)
+  })
+
+  it('keeps the same status element from idle through the run, so it is mounted before its text first changes', async () => {
+    await act(async () => root.render(createElement(QueueToast)))
+    const idle = statuses()
+    expect(idle).toHaveLength(1)
+    expect(idle[0].textContent).toBe('')
+    expect(host.querySelector('.rgp-queue')).toBeNull()
+    await runWithFirstDone(2)
+    expect(statuses()[0]).toBe(idle[0])
   })
 
   it('narrates the item it is on, by name: "Closing item 2 of 3"', async () => {
@@ -149,8 +196,11 @@ describe('the queue card while a run is live', () => {
 
     expect(card().className).toContain('rgp-queue-paused')
     expect(text('.rgp-queue-callout')).toBe('GitHub asked us to slow down. Trying again in 30 seconds.')
+    expect(sentence()).toBe('Paused. Trying again soon.')
+    expect(statuses()[0].contains(host.querySelector('.rgp-queue-callout'))).toBe(false)
     await wait(1000)
     expect(text('.rgp-queue-callout')).toBe('GitHub asked us to slow down. Trying again in 29 seconds.')
+    expect(sentence()).toBe('Paused. Trying again soon.')
   })
 })
 
@@ -168,6 +218,44 @@ describe('the queue card once a run has settled', () => {
     expect(card().className).toContain('rgp-queue-done')
     expect(text('.rgp-queue-status')).toContain('Done. Reload to see the changes.')
     expect(button('Reload')).toBeDefined()
+    expect(sentence()).toBe('Done. 1 of 1 updated.')
+    expect(statuses()).toHaveLength(1)
+    expect(bar()?.getAttribute('aria-valuenow')).toBe('100')
+    expect(bar()?.getAttribute('aria-label')).toBe('1 of 1 done')
+    expect(card().querySelector('svg[aria-hidden="true"].rgp-queue-spin, [class*="Spinner"]')).toBeNull()
+  })
+
+  it('names the X Close once the run is not live, and Close clears the card', async () => {
+    vi.mocked(executeGithubMutation).mockResolvedValue(undefined as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(button('Stop')).toBeUndefined()
+    const close = host.querySelector<HTMLElement>('button[aria-label="Close"]')
+    expect(close).not.toBeNull()
+    await click(close!)
+    expect(host.querySelector('.rgp-queue')).toBeNull()
+  })
+
+  it('says how many are done and how many failed when the run ends partly failed', async () => {
+    vi.useFakeTimers()
+    let call = 0
+    vi.mocked(executeGithubMutation).mockImplementation(((): unknown =>
+      ++call === 1 ? Promise.resolve() : Promise.reject(new Error('boom'))) as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1), task(2), task(3)], CLOSE)
+    })
+    await wait(1600)
+    expect(card().className).toContain('rgp-queue-partial')
+    expect(sentence()).toBe('1 of 3 done, 2 failed.')
+    expect(statuses()).toHaveLength(1)
+    expect(button('Stop')).toBeUndefined()
+    expect(host.querySelector('button[aria-label="Close"]')).not.toBeNull()
   })
 
   it('copies just the titles of the failed items, one per line', async () => {

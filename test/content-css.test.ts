@@ -123,7 +123,7 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-cb::before')).toContain('inset: -6px')
   })
 
-  it('rings the palette row, chip-open, create-issue row, rename tab and duplicate row on keyboard focus', () => {
+  it('rings the palette row, chip-open, create-issue row and duplicate row on keyboard focus', () => {
     // A palette row is Primer's ActionList item: the ring it draws on keyboard focus ships in
     // Primer's own stylesheet, which the content script bundles.
     // This reads Primer's stylesheet in node_modules (written against @primer/react 38.38.0), not
@@ -138,7 +138,7 @@ describe('foundations css', () => {
     expect(primer).toMatch(
       /\.prc-ActionList-ActionListItem-[\w-]+:not\([^)]*\):focus-visible\{[^}]*outline:2px solid var\(--focus-outline-color,var\(--focus-outlineColor\b/,
     )
-    for (const cls of ['.rgp-chip-open', '.rgp-ci-row', '.rgp-rename-tab', '.rgp-dup-row']) {
+    for (const cls of ['.rgp-chip-open', '.rgp-ci-row', '.rgp-dup-row']) {
       expect(rulesFor(`${cls}:focus-visible`), cls).toContain('var(--focus-outlineColor)')
     }
   })
@@ -186,5 +186,29 @@ describe('live queue css', () => {
     for (const phase of ['paused', 'partial', 'done']) {
       expect(css).toContain(`.rgp-queue-${phase}`)
     }
+  })
+})
+
+describe('queue card and chip css on Primer parts', () => {
+  it('wraps long failure titles and messages instead of overflowing the card', () => {
+    for (const sel of ['.rgp-queue-failures li', '.rgp-queue-failures li span']) {
+      expect(rulesFor(sel), sel).toContain('overflow-wrap: anywhere')
+    }
+    expect(rulesFor('.rgp-queue-error')).not.toContain('white-space: nowrap')
+  })
+
+  it('keeps the failures list capped so the card stays within 300px', () => {
+    expect(rulesFor('.rgp-queue-failures')).toContain('max-height: 132px')
+  })
+
+  it('draws no spinner, rail or pulse of its own, and no rename tab: Primer draws them', () => {
+    for (const gone of ['rgp-queue-spinner', 'rgp-queue-pulse', 'rgp-rail', 'rgp-spin', 'rgp-pulse', 'rgp-rename-tab', 'rgp-queue-x'])
+      expect(css, gone).not.toContain(gone)
+  })
+
+  it('gives the chip remove button a 24px target', () => {
+    const x = rulesFor('.rgp-chip-x')
+    expect(x).toContain('min-width: 24px')
+    expect(x).toContain('min-height: 24px')
   })
 })
