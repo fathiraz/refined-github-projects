@@ -230,8 +230,8 @@ export function BusyNote() {
  *  it is announced when it appears. */
 export function StepBanner(props: {
   variant: 'critical' | 'warning'
-  title: ReactNode
-  description?: ReactNode
+  title: string
+  description?: string
   alert?: boolean
 }): ReactNode {
   const banner = (
