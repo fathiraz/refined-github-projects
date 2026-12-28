@@ -154,7 +154,7 @@ describe('the transfer step opens on a repository list', () => {
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('Transfer 3 selected items to another repository.')
     expect(buttons().some((b) => b.textContent === 'Cancel')).toBe(true)
-    expect(button('Transfer 3 issues').getAttribute('data-variant')).toBe('primary')
+    expect(button('Transfer 3 items').getAttribute('data-variant')).toBe('primary')
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -314,7 +314,7 @@ describe('choosing a destination shows what will and will not move', () => {
   it('labels Confirm with the destination, adds E of N when some are skipped, and disables it when nothing is eligible', async () => {
     const all = items(3)
     await show(propsFor(all, keys(all)))
-    expect(button('Transfer 3 issues').disabled).toBe(true)
+    expect(button('Transfer 3 items').disabled).toBe(true)
     await click(row('repo-b'))
     expect(button('Transfer 3 issues to example-org/repo-b').disabled).toBe(false)
     act(() => root.unmount())
@@ -334,12 +334,26 @@ describe('choosing a destination shows what will and will not move', () => {
     expect(enqueue).not.toHaveBeenCalled()
   })
 
+  it('counts a mixed selection as items before a destination, since pull requests are not transferred', async () => {
+    const all = [item(1), item(2, { typename: 'PullRequest' }), item(3)]
+    await show(propsFor(all, keys(all)))
+    expect(button('Transfer 3 items')).toBeDefined()
+    expect(host.textContent).not.toContain('Transfer 3 issues')
+  })
+
+  it('names the issues that can still move, in the plural too', async () => {
+    const all = [item(1), item(2), item(3, { repoId: 'R_repo-b' })]
+    await show(propsFor(all, keys(all)))
+    await click(row('repo-b'))
+    expect(text()).toContain('The other 2 issues can still move.')
+  })
+
   it('warns how many items cannot be transferred and how many will, with a details list of titles and reasons', async () => {
     const all = [item(1), item(2, { typename: 'PullRequest' }), item(3, { repoId: 'R_repo-b' })]
     await show(propsFor(all, new Set([...keys(all), 'example-org/repo-z#99'])))
     await click(row('repo-b'))
     expect(text()).toContain('3 items cannot be transferred to example-org/repo-b.')
-    expect(text()).toContain('The other 1 can still move.')
+    expect(text()).toContain('The other 1 issue can still move.')
     expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
     const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)

@@ -209,7 +209,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
     ? `Transfer ${plural(eligible, 'issue')} to ${snapshot.target.nameWithOwner}${
         skipped.length > 0 ? ` (${eligible} of ${total})` : ''
       }`
-    : `Transfer ${plural(total, 'issue')}`
+    : `Transfer ${plural(total, 'item')}`
 
   return (
     <div className="rgp-transfer">
@@ -236,7 +236,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
               {plural(skipped.length, 'item')} cannot be transferred to{' '}
               {snapshot.target.nameWithOwner}.{' '}
               {eligible > 0
-                ? `The other ${eligible} can still move.`
+                ? `The other ${plural(eligible, 'issue')} can still move.`
                 : 'Nothing is left to transfer.'}
             </Flash>
           ) : null}
