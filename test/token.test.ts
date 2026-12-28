@@ -84,7 +84,7 @@ describe('the scope chips', () => {
     render(createElement(ScopeChips, { scopes: ['repo'] }))
     const warning = host.querySelector('.rgp-scope-chips-warning')!
     expect(warning.textContent).toBe(
-      "Organization projects won't load without project, read:org. Create a token with these permissions",
+      "Some features won't work without project, read:org. Create a token with these permissions",
     )
     expect(warning.querySelector('a')?.textContent).toBe('Create a token with these permissions')
     act(() => root!.unmount())

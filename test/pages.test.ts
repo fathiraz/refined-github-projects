@@ -198,7 +198,7 @@ describe('the setup page', () => {
     const root = await mount('options', { ...CONNECTED, scopes: ['repo'] })
     const panel = root.querySelector('.rgp-setup-scopes-panel')!
     const warning = panel.querySelector('.rgp-scope-chips-warning')!
-    expect(warning.textContent).toContain("Organization projects won't load without project, read:org.")
+    expect(warning.textContent).toContain("Some features won't work without project, read:org.")
     expect(warning.querySelector('code')?.textContent).toBe('project, read:org')
     const link = warning.querySelector('a')!
     expect(link.href).toBe(PAT_URL)
