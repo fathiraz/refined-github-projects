@@ -221,7 +221,7 @@ export interface PaletteProps {
 export const BUSY_MESSAGE = 'Another change is still running. Try again when it finishes.'
 
 export function BusyNote() {
-  return <p className="rgp-step-note rgp-busy">{BUSY_MESSAGE}</p>
+  return <p className="rgp-step-note rgp-busy" role="status">{BUSY_MESSAGE}</p>
 }
 
 /** The one Banner of a step or dialog: a landmark named by its title, so a surface shows at most
