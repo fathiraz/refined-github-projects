@@ -320,7 +320,7 @@ describe('AssignBody: Apply', () => {
     const keep = [...host.querySelectorAll('label')].find(
       (l) => l.textContent === 'Keep current assignees',
     )
-    await click(keep!.parentElement!.querySelector('input[type=checkbox]')!)
+    await click(host.querySelector(`#${keep!.htmlFor}`)!)
     await click(applyButton())
     expect(queued().map((t) => t.query)).toEqual([ADD_ASSIGNEES, ADD_ASSIGNEES])
     expect(enqueue.mock.calls[0][1]).toEqual({

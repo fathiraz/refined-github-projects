@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hexSwatch, optionSwatch } from '@/lib/field-colors'
+import { optionSwatch } from '@/lib/field-colors'
 
 describe('optionSwatch', () => {
   it('maps every ProjectV2 colour enum onto a Primer token', () => {
@@ -19,13 +19,8 @@ describe('optionSwatch', () => {
   })
 })
 
-describe('hexSwatch', () => {
-  it('picks dark text on a light label and light text on a dark one', () => {
-    expect(hexSwatch('ffffff')).toEqual({ background: '#ffffff', color: '#1f2328' })
-    expect(hexSwatch('0e1116')).toEqual({ background: '#0e1116', color: '#ffffff' })
-  })
-
-  it('tolerates a leading hash', () => {
-    expect(hexSwatch('#d73a4a').background).toBe('#d73a4a')
+describe('the label pill helper', () => {
+  it('is gone: Primer\'s label token computes its own text colour', async () => {
+    expect(await import('@/lib/field-colors')).not.toHaveProperty('hexSwatch')
   })
 })

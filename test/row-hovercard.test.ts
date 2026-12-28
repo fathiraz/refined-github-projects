@@ -141,15 +141,15 @@ describe('opening', () => {
     await hover()
     expect(cardText()).toContain(REPO)
     expect(card()!.querySelector('.rgp-hover-title')!.textContent).toContain('Plan the launch #1')
-    const badge = card()!.querySelector('[data-variant]')!
-    expect([badge.textContent, badge.getAttribute('data-variant')]).toEqual(['Open', 'success'])
+    const badge = card()!.querySelector('[data-component=StateLabel]')!
+    expect([badge.textContent, badge.getAttribute('data-status')]).toEqual(['Open', 'issueOpened'])
   })
 
-  it('badges a closed issue Closed in the secondary colour', async () => {
+  it('badges a closed issue Closed with its own state label', async () => {
     request.mockImplementation(async () => reply({ state: 'CLOSED' }))
     await hover()
-    const badge = card()!.querySelector('[data-variant]')!
-    expect([badge.textContent, badge.getAttribute('data-variant')]).toEqual(['Closed', 'secondary'])
+    const badge = card()!.querySelector('[data-component=StateLabel]')!
+    expect([badge.textContent, badge.getAttribute('data-status')]).toEqual(['Closed', 'issueClosed'])
   })
 
   it('lists the project fields with a colour dot on a single-select value', async () => {
@@ -209,9 +209,10 @@ describe('assignees and labels', () => {
     }))
     request.mockImplementation(async () => reply({ labels: { nodes } }))
     await hover()
-    const pills = [...rowOf('Labels').querySelectorAll('.rgp-hover-pill')]
+    const pills = [...rowOf('Labels').querySelectorAll('[class*="IssueLabel"]')]
     expect(pills.map((p) => p.textContent)).toEqual(nodes.slice(0, 6).map((l) => l.name))
     expect(pills[0].getAttribute('style')).toBeTruthy()
+    expect(rowOf('Labels').querySelector('.rgp-hover-pill')).toBeNull()
   })
 })
 

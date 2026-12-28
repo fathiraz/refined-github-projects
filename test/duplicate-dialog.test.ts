@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
@@ -151,19 +153,17 @@ const button = (text: string | RegExp) =>
   [...(dialog()?.querySelectorAll('button') ?? [])].find((b) =>
     typeof text === 'string' ? b.textContent === text : text.test(b.textContent ?? ''),
   )
-const rowOf = (text: string) =>
-  [...(dialog()?.querySelectorAll('.rgp-dup-row') ?? [])].find((r) =>
-    r.textContent?.startsWith(text),
-  )
-const rowsOn = () =>
-  Object.fromEntries(
-    [...(dialog()?.querySelectorAll('.rgp-dup-row') ?? [])].map((r) => [
-      r.textContent,
-      r.getAttribute('aria-pressed') === 'true',
-    ]),
-  )
+const labelOf = (box: Element) => dialog()?.querySelector(`label[for="${box.id}"]`)?.textContent
+const rowBoxes = () => [
+  ...(dialog()?.querySelectorAll<HTMLInputElement>('.rgp-dup-grid input[type=checkbox]') ?? []),
+]
+const rowOf = (text: string) => rowBoxes().find((b) => labelOf(b)?.startsWith(text))
+const rowsOn = () => Object.fromEntries(rowBoxes().map((b) => [labelOf(b), b.checked]))
 const summary = () => dialog()?.querySelector('.rgp-dup-summary')?.textContent
-const moreBox = () => dialog()?.querySelector<HTMLInputElement>('input[type=checkbox]')
+const moreBox = () =>
+  [...(dialog()?.querySelectorAll<HTMLInputElement>('input[type=checkbox]') ?? [])].find(
+    (b) => labelOf(b) === 'Create more',
+  )
 const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   act(() => {
     const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
@@ -414,4 +414,48 @@ test('a blank title disables Duplicate, so no untitled issue is queued', async (
   expect(button('Duplicate')?.hasAttribute('disabled')).toBe(true)
   await click(button('Duplicate'))
   expect(enqueue).not.toHaveBeenCalled()
+})
+
+test('each copy row is a checkbox named by its label, Parent is one of them, and none is a toggle button', async () => {
+  await openDialog()
+  expect(rowBoxes().map((b) => [labelOf(b), b.type, b.checked])).toEqual([
+    ['Description', 'checkbox', true],
+    ['Assignees (1)', 'checkbox', true],
+    ['Labels (1)', 'checkbox', true],
+    ['Issue type Bug', 'checkbox', true],
+    ['Fields (1)', 'checkbox', true],
+    ['Blocked by (1)', 'checkbox', false],
+    ['Blocking (1)', 'checkbox', false],
+    ['Parent #9 Parent', 'checkbox', false],
+  ])
+  expect(dialog()!.querySelector('[aria-pressed]')).toBeNull()
+  expect(dialog()!.querySelector('.rgp-dup-row')).toBeNull()
+
+  await click(rowOf('Parent'))
+  expect(rowOf('Parent')!.checked).toBe(true)
+})
+
+test('one Dialog shell holds the loading view, the error view and the form', async () => {
+  request.mockReturnValue(new Promise(() => {}))
+  act(() => palette.set({ kind: 'duplicate' }))
+  await tick()
+  expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1)
+  expect(dialog()!.querySelector('.rgp-dup-loading')).not.toBeNull()
+
+  act(() => palette.set(null))
+  client.clear()
+  request.mockRejectedValue(new Error('GitHub is down'))
+  await openDialog()
+  expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1)
+  expect(dialog()!.querySelector('section[data-variant=critical]')).not.toBeNull()
+
+  act(() => palette.set(null))
+  client.clear()
+  request.mockResolvedValue(reply())
+  await openDialog()
+  expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1)
+  expect(dialog()!.querySelector('.rgp-dup-dialog')).not.toBeNull()
+
+  const source = readFileSync(resolve(process.cwd(), 'src/ui/duplicate-dialog.tsx'), 'utf8')
+  expect(source.match(/<Dialog\b/g)).toHaveLength(1)
 })
