@@ -630,6 +630,7 @@ describe('Apply that cannot start', () => {
     enqueue.mockReturnValue(false)
     await apply()
     expect(host.querySelector('.rgp-busy')!.textContent).toBe(BUSY_MESSAGE)
+    expect(host.querySelector('.rgp-busy')!.closest('[role="status"]')).not.toBeNull()
     // A note, not a landmark: the surface's one Banner is kept for an error that blocks.
     expect(host.querySelector('section')).toBeNull()
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
