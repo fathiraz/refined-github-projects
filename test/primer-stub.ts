@@ -5,8 +5,7 @@ import { vi } from 'vitest'
 // Only its own module graph loads: the whole package is slow enough to time a test out.
 // Written against @primer/react 38.38.0. The path bypasses the package's `exports`, so a Primer
 // upgrade that moves its dist files fails every render test at load.
-const actual = <T>(path: string) =>
-  vi.importActual<T>(`../node_modules/@primer/react/dist/${path}`)
+const actual = <T>(path: string) => vi.importActual<T>(`../node_modules/@primer/react/dist/${path}`)
 type Primer = typeof import('@primer/react')
 const { ActionList } = await actual<Primer>('ActionList/index.js')
 // The queue card's bar and spinner and the rename control are Primer's own too, so a test reads
@@ -25,6 +24,12 @@ export const { default: realFormControl } = await actual<{ default: Primer['Form
 export const { default: realTextInput } = await actual<{ default: Primer['TextInput'] }>(
   'TextInput/TextInput.js',
 )
+// A form's checkbox and its multi-line field are Primer's own too, so a test
+// reads each one's real name and state (`role=checkbox`, `checked`, the label that names a
+// textarea). IconButton stays a stand-in: Primer's names it through a Tooltip, which no test
+// here needs to read.
+const { default: Checkbox } = await actual<{ default: Primer['Checkbox'] }>('Checkbox/Checkbox.js')
+const { default: Textarea } = await actual<{ default: Primer['Textarea'] }>('Textarea/Textarea.js')
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -43,7 +48,17 @@ const host =
   (tag: string, extra: Record<string, unknown> = {}) =>
   ({ children, ...rest }: Props) => {
     const props = { ...rest, ...extra }
-    for (const style of ['variant', 'size', 'block', 'sx', 'loading', 'leadingVisual', 'trailingVisual', 'labelWrap', 'validationStatus'])
+    for (const style of [
+      'variant',
+      'size',
+      'block',
+      'sx',
+      'loading',
+      'leadingVisual',
+      'trailingVisual',
+      'labelWrap',
+      'validationStatus',
+    ])
       delete props[style]
     return createElement(tag, props, children)
   }
@@ -71,7 +86,9 @@ const Dialog = ({ title, subtitle, children }: Props) =>
     'div',
     { role: 'dialog' },
     createElement('h2', { className: 'stub-dialog-title' }, title as ReactNode),
-    subtitle ? createElement('p', { className: 'stub-dialog-subtitle' }, subtitle as ReactNode) : null,
+    subtitle
+      ? createElement('p', { className: 'stub-dialog-subtitle' }, subtitle as ReactNode)
+      : null,
     children,
   )
 const FormControl = Object.assign(host('div'), {
@@ -87,9 +104,9 @@ export const primerStub = {
   Button,
   IconButton,
   TextInput,
-  Textarea: host('textarea'),
+  Textarea,
   Select: Object.assign(host('select'), { Option: host('option') }),
-  Checkbox: host('input', { type: 'checkbox' }),
+  Checkbox,
   Radio: host('input', { type: 'radio' }),
   RadioGroup: Object.assign(host('div'), { Label: host('span') }),
   SegmentedControl,
@@ -100,7 +117,7 @@ export const primerStub = {
   Dialog,
   Banner,
   Flash,
-  FormControl,
+  FormControl: realFormControl,
   BaseStyles: host('div'),
   // Marked so a test can read a label's visible text apart from what only a screen reader hears.
   VisuallyHidden: host('span', { 'data-visually-hidden': '' }),

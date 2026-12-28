@@ -287,15 +287,18 @@ export type PaletteRowSpec =
 export function OptionList({
   label,
   bare,
+  id,
   children,
 }: {
   label: string
   bare?: boolean
+  /** For a bare list whose own search box points at it with `aria-controls`. */
+  id?: string
   children: ReactNode
 }) {
   return (
     <ActionList
-      id={bare ? undefined : PALETTE_ID}
+      id={id ?? (bare ? undefined : PALETTE_ID)}
       className="rgp-palette-list"
       role="listbox"
       aria-label={label}

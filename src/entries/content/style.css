@@ -335,14 +335,13 @@
 /* Palette rows are Primer's ActionList items, which draw their own layout, hover, active,
    disabled and focus states; only the other controls need this ring. */
 .rgp-chip-open:focus-visible,
-.rgp-ci-row:focus-visible,
-.rgp-dup-row:focus-visible {
+.rgp-ci-row:focus-visible {
   outline: 2px solid var(--focus-outlineColor);
   outline-offset: -2px;
 }
 
-/* 1e — Deep duplicate. Whole rows are clickable, not just the checkmark
-   (mockup 2i), so `.rgp-dup-check` is a presentational span, not an <input>. */
+/* 1e — Deep duplicate. Each row is a Primer FormControl with a Checkbox, so a click on the
+   label toggles it. */
 .rgp-dup-summary {
   padding: 0 12px 8px;
   font-size: 12px;
@@ -350,46 +349,11 @@
 }
 
 .rgp-dup-grid {
+  display: grid;
+  gap: 8px;
   max-height: 220px;
   overflow: auto;
-  padding: 0 6px 6px;
-}
-
-.rgp-dup-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 6px;
-  border: 0;
-  border-radius: var(--borderRadius-medium);
-  background: transparent;
-  color: var(--fgColor-default);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 120ms ease-out;
-}
-
-.rgp-dup-row:hover {
-  background: var(--bgColor-neutral-muted);
-}
-
-.rgp-dup-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  flex: 0 0 auto;
-  border-radius: var(--borderRadius-small);
-  border: 1px solid var(--control-borderColor-emphasis);
-  color: var(--fgColor-onEmphasis);
-}
-
-.rgp-dup-row[aria-pressed='true'] .rgp-dup-check {
-  background: var(--control-checked-bgColor-rest);
-  border-color: var(--control-checked-bgColor-rest);
+  padding: 2px 6px 6px;
 }
 
 .rgp-dup-edit-body {
@@ -503,15 +467,24 @@ label.rgp-palette-field {
 
 /* Rename's Find field: Primer's FormControl, inset like the other fields on the step, its label
    set like theirs (label.rgp-palette-field) instead of Primer's 14px semibold. */
-.rgp-rename-find {
+.rgp-rename-find,
+.rgp-step-field {
   padding: 10px 12px;
 }
 
-.rgp-rename-find label {
+.rgp-rename-find label,
+.rgp-step-field label {
   font-size: 12px;
   font-weight: 600;
   margin-bottom: 2px;
   color: var(--fgColor-muted);
+}
+
+/* The Description and Comment editor's formatting buttons, above the field they act on. */
+.rgp-md-toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 6px 12px 0;
 }
 
 /* Mark's notes sit above the list, not in it: keep the inset the list's own
@@ -1176,8 +1149,7 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
    be added without seeing the list it belongs on. */
 @media (prefers-reduced-motion: reduce) {
   .rgp-cb,
-  .rgp-chip-x,
-  .rgp-dup-row {
+  .rgp-chip-x {
     transition: none;
   }
 

@@ -1,5 +1,4 @@
 import { Button, Checkbox, Dialog, FormControl, Spinner, TextInput } from '@primer/react'
-import { CheckIcon } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
 import { plural } from '@/lib/command-bar'
@@ -28,14 +27,15 @@ function rowsFor(d: ItemDetails): Row[] {
   if (d.fieldValues.length > 0) rows.push({ key: 'fields', label: `Fields (${d.fieldValues.length})` })
   if (d.blockedBy.length > 0) rows.push({ key: 'blockedBy', label: `Blocked by (${d.blockedBy.length})` })
   if (d.blocking.length > 0) rows.push({ key: 'blocking', label: `Blocking (${d.blocking.length})` })
+  if (d.parent) rows.push({ key: 'parent', label: `Parent #${d.parent.number} ${d.parent.title}` })
   return rows
 }
 
 /** Mockup 1e's summary line — recomputed from the live toggles, not just the
  *  defaults, so unchecking a box updates it immediately. */
-function summary(rows: Row[], choices: DuplicateChoices, hasParent: boolean): string {
-  const total = rows.length + (hasParent ? 1 : 0)
-  const on = rows.filter((r) => choices[r.key]).length + (hasParent && choices.parent ? 1 : 0)
+function summary(rows: Row[], choices: DuplicateChoices): string {
+  const total = rows.length
+  const on = rows.filter((r) => choices[r.key]).length
   if (on === total) return 'everything'
   if (on === 0) return 'nothing'
   return `${on} of ${plural(total, 'section')}`
@@ -100,39 +100,40 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [onClose])
 
+  const TITLE = 'Duplicate with links'
+  const dialog = (props: { title?: string; subtitle?: string }, children: ReactNode) => (
+    <Dialog
+      title={props.title ?? TITLE}
+      subtitle={props.subtitle}
+      width="xlarge"
+      height="auto"
+      onClose={onClose}
+      returnFocusRef={RETURN_FOCUS}
+    >
+      {children}
+    </Dialog>
+  )
+
   if (isLoadingError) {
-    return (
-      <Dialog
-        title="Duplicate with links"
-        subtitle={error.message ? LOAD_ERROR : undefined}
-        width="xlarge"
-        height="auto"
-        onClose={onClose}
-        returnFocusRef={RETURN_FOCUS}
-      >
+    return dialog(
+      { subtitle: error.message ? LOAD_ERROR : undefined },
+      <>
         <StepBanner variant="critical" title={error.message || LOAD_ERROR} alert />
         <div className="rgp-palette-foot">
           <Button size="small" onClick={onClose}>
             Close
           </Button>
         </div>
-      </Dialog>
+      </>,
     )
   }
 
   if (!item || isPending || !data || !live) {
-    return (
-      <Dialog
-        title="Duplicate with links"
-        width="xlarge"
-        height="auto"
-        onClose={onClose}
-        returnFocusRef={RETURN_FOCUS}
-      >
-        <div className="rgp-dup-loading">
-          <Spinner size="small" />
-        </div>
-      </Dialog>
+    return dialog(
+      {},
+      <div className="rgp-dup-loading">
+        <Spinner size="small" />
+      </div>,
     )
   }
 
@@ -146,7 +147,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   function fire() {
     if (!projectId) return
     const started = enqueueWrites(duplicateTasks(details, live!, projectId), {
-      title: 'Duplicate with links',
+      title: TITLE,
       verb: 'Duplicating',
     })
     if (!started) {
@@ -161,93 +162,65 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
     }
   }
 
-  return (
-    <Dialog
-      title={`Duplicate #${data.number}`}
-      subtitle="Choose what to copy."
-      width="xlarge"
-      height="auto"
-      onClose={onClose}
-      returnFocusRef={RETURN_FOCUS}
-    >
-      <div className="rgp-dup-dialog">
-        {busy ? <BusyNote /> : null}
-        <FormControl>
-          <FormControl.Label>Title</FormControl.Label>
-          <TextInput
-            block
-            value={live.title}
-            onChange={(e) => setChoices({ ...live, title: e.target.value })}
-          />
-        </FormControl>
-        <div className="rgp-dup-summary">Copying: {summary(rows, live, data.parent !== null)}</div>
-        <div className="rgp-dup-grid">
-          {rows.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              className="rgp-dup-row"
-              aria-pressed={live[r.key]}
-              onClick={() => toggle(r.key)}
-            >
-              <span className="rgp-dup-check">{live[r.key] ? <CheckIcon size={12} /> : null}</span>
-              <span>{r.label}</span>
-            </button>
-          ))}
-          {data.parent ? (
-            <button
-              key="parent"
-              type="button"
-              className="rgp-dup-row"
-              aria-pressed={live.parent}
-              onClick={() => toggle('parent')}
-            >
-              <span className="rgp-dup-check">{live.parent ? <CheckIcon size={12} /> : null}</span>
-              <span>
-                Parent #{data.parent.number} {data.parent.title}
-              </span>
-            </button>
-          ) : null}
-        </div>
-        {live.body ? (
-          editingBody ? (
-            <div className="rgp-chip-unfold">
-              <FieldEditor
-                field={NATIVE_FIELDS[1]}
-                items={[item]}
-                initial={{
-                  fieldId: NATIVE_FIELDS[1].id,
-                  fieldName: NATIVE_FIELDS[1].name,
-                  dataType: NATIVE_FIELDS[1].dataType,
-                  optionId: null,
-                  display: details.body,
-                }}
-                onCommit={(chip) => {
-                  setBodyOverride(chip.display)
-                  setEditingBody(false)
-                }}
-                onCancel={() => setEditingBody(false)}
-              />
-            </div>
-          ) : (
-            <button type="button" className="rgp-dup-edit-body" onClick={() => setEditingBody(true)}>
-              Edit description
-            </button>
-          )
-        ) : null}
-        <div className="rgp-palette-foot">
-          <FormControl>
-            <Checkbox checked={more} onChange={(e) => setMore(e.target.checked)} />
-            <FormControl.Label>Create more</FormControl.Label>
+  return dialog(
+    { title: `Duplicate #${data.number}`, subtitle: 'Choose what to copy.' },
+    <div className="rgp-dup-dialog">
+      {busy ? <BusyNote /> : null}
+      <FormControl>
+        <FormControl.Label>Title</FormControl.Label>
+        <TextInput
+          block
+          value={live.title}
+          onChange={(e) => setChoices({ ...live, title: e.target.value })}
+        />
+      </FormControl>
+      <div className="rgp-dup-summary">Copying: {summary(rows, live)}</div>
+      <div className="rgp-dup-grid">
+        {rows.map((r) => (
+          <FormControl key={r.key}>
+            <Checkbox checked={live[r.key]} onChange={() => toggle(r.key)} />
+            <FormControl.Label>{r.label}</FormControl.Label>
           </FormControl>
-          <Button size="small" variant="invisible" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button size="small" variant="primary" disabled={!live.title.trim()} onClick={fire}>
-            Duplicate
-          </Button>
-        </div>
+        ))}
       </div>
-    </Dialog>
+      {live.body ? (
+        editingBody ? (
+          <div className="rgp-chip-unfold">
+            <FieldEditor
+              field={NATIVE_FIELDS[1]}
+              items={[item]}
+              initial={{
+                fieldId: NATIVE_FIELDS[1].id,
+                fieldName: NATIVE_FIELDS[1].name,
+                dataType: NATIVE_FIELDS[1].dataType,
+                optionId: null,
+                display: details.body,
+              }}
+              onCommit={(chip) => {
+                setBodyOverride(chip.display)
+                setEditingBody(false)
+              }}
+              onCancel={() => setEditingBody(false)}
+            />
+          </div>
+        ) : (
+          <button type="button" className="rgp-dup-edit-body" onClick={() => setEditingBody(true)}>
+            Edit description
+          </button>
+        )
+      ) : null}
+      <div className="rgp-palette-foot">
+        <FormControl>
+          <Checkbox checked={more} onChange={(e) => setMore(e.target.checked)} />
+          <FormControl.Label>Create more</FormControl.Label>
+        </FormControl>
+        <Button size="small" variant="invisible" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button size="small" variant="primary" disabled={!live.title.trim()} onClick={fire}>
+          Duplicate
+        </Button>
+      </div>
+    </div>,
   )
 }

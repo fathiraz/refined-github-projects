@@ -131,7 +131,7 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-cb::before')).toContain('inset: -6px')
   })
 
-  it('rings the palette row, chip-open, create-issue row and duplicate row on keyboard focus', () => {
+  it('rings the palette row, chip-open, create-issue row and duplicate checkbox on keyboard focus', () => {
     // A palette row is Primer's ActionList item: the ring it draws on keyboard focus ships in
     // Primer's own stylesheet, which the content script bundles.
     // This reads Primer's stylesheet in node_modules (written against @primer/react 38.38.0), not
@@ -146,7 +146,17 @@ describe('foundations css', () => {
     expect(primer).toMatch(
       /\.prc-ActionList-ActionListItem-[\w-]+:not\([^)]*\):focus-visible\{[^}]*outline:2px solid var\(--focus-outline-color,var\(--focus-outlineColor\b/,
     )
-    for (const cls of ['.rgp-chip-open', '.rgp-ci-row', '.rgp-dup-row']) {
+    // A duplicate row is Primer's Checkbox: the ring it draws on keyboard focus likewise ships in
+    // Primer's own stylesheet.
+    const cbDir = resolve(process.cwd(), 'node_modules/@primer/react/dist/Checkbox')
+    const checkbox = readdirSync(cbDir)
+      .filter((f) => /^Checkbox-.*\.css$/.test(f))
+      .map((f) => readFileSync(resolve(cbDir, f), 'utf8'))
+      .join('\n')
+    expect(checkbox).toMatch(
+      /\.prc-Checkbox-Checkbox-[\w-]+:focus-visible[^{]*\{[^}]*outline:2px solid var\(--focus-outline-color,var\(--focus-outlineColor\b/,
+    )
+    for (const cls of ['.rgp-chip-open', '.rgp-ci-row']) {
       expect(rulesFor(`${cls}:focus-visible`), cls).toContain('var(--focus-outlineColor)')
     }
   })

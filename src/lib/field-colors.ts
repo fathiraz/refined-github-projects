@@ -33,5 +33,8 @@ export function hexSwatch(hex: string): { background: string; color: string } {
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
   // Rec. 601 luma — the same threshold GitHub itself uses for label text.
   const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return { background: `#${raw}`, color: luma > 0.6 ? '#1f2328' : '#ffffff' }
+  return {
+    background: `#${raw}`,
+    color: luma > 0.6 ? 'var(--fgColor-black)' : 'var(--fgColor-white)',
+  }
 }

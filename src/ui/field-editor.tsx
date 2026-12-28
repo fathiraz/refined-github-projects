@@ -1,4 +1,13 @@
-import { Avatar, Button, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
+import {
+  Avatar,
+  Button,
+  FormControl,
+  IconButton,
+  SegmentedControl,
+  Spinner,
+  TextInput,
+  Textarea,
+} from '@primer/react'
 import {
   BoldIcon,
   CodeIcon,
@@ -7,13 +16,23 @@ import {
   QuoteIcon,
 } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
-import { type CSSProperties, type ReactNode, useDeferredValue, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useDeferredValue,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   LOADING_NOTE,
   type Chip,
   chipOfOption,
   chipOfValue,
   filterOptions,
+  optionDomId,
   parseValue,
 } from '@/lib/command-bar'
 import { hexSwatch, optionSwatch } from '@/lib/field-colors'
@@ -75,6 +94,15 @@ export function surround(
   requestAnimationFrame(() => el.setSelectionRange(s + before.length, e + before.length))
   return value.slice(0, s) + before + value.slice(s, e) + after + value.slice(e)
 }
+
+/** The formatting toolbar: name, icon, and what `surround` wraps the selection in. */
+const FORMAT_BUTTONS = [
+  ['Bold', BoldIcon, '**', '**'],
+  ['Italic', ItalicIcon, '_', '_'],
+  ['Quote', QuoteIcon, '> ', ''],
+  ['Code', CodeIcon, '`', '`'],
+  ['Link', LinkIcon, '[', '](url)'],
+] as const
 
 interface RawUser {
   id: string
@@ -158,6 +186,9 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState(initial?.display ?? '')
   const [mode, setMode] = useState<'add' | 'remove'>(initial?.mode ?? 'add')
+  // The highlighted row of the repository or issue search: the arrows move it, Enter picks it.
+  const [cursor, setCursor] = useState(0)
+  const listId = useId()
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const editor = editorOf(field)
@@ -171,6 +202,19 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   const isRepoSearch = editor === 'user' || editor === 'label' || editor === 'issueType'
 
   const deferred = useDeferredValue(query)
+
+  // The search box keeps focus, so an arrow key can move the highlight past the list's visible
+  // area. Only a keyboard move scrolls: a hover moves the highlight under a resting pointer, and
+  // scrolling then would make the rows jump.
+  const keyMoved = useRef(false)
+  useLayoutEffect(() => {
+    if (!keyMoved.current) return
+    keyMoved.current = false
+    document
+      .getElementById(listId)
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' })
+  }, [cursor, listId])
 
   const { data: repoOptions, isPending: repoPending } = useQuery({
     queryKey: ['repoOptions', field.dataType, owner, repoName, deferred],
@@ -208,6 +252,28 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     onCommit(chipOfOption(field, o, resolvedMode))
   }
 
+  /** The search box keeps focus while the list is driven from it: arrows move the row, Enter
+   *  commits it. */
+  function listKeys(count: number, pick: (i: number) => void) {
+    return (e: KeyboardEvent<HTMLInputElement>) => {
+      // The key that confirms an IME candidate belongs to the composition.
+      if (e.nativeEvent.isComposing) return
+      const at = Math.min(cursor, count - 1)
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        // The rows follow the deferred query, which lags the box for a render: Enter then would
+        // commit a row of the previous query.
+        if (count > 0 && query === deferred) pick(at)
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const next = Math.max(0, Math.min(count - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))
+        // Mark a move that renders (the effect on `cursor` consumes the mark).
+        keyMoved.current = next !== cursor
+        setCursor(next)
+      }
+    }
+  }
+
   const ok = parseValue(field, draft)
 
   function renderOptions(): ReactNode {
@@ -241,9 +307,10 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderLine(): ReactNode {
     return (
       <>
-        <label className="rgp-palette-field">
-          <span>{field.name}</span>
+        <FormControl className="rgp-step-field">
+          <FormControl.Label>{field.name}</FormControl.Label>
           <TextInput
+            block
             autoFocus
             type={
               field.dataType === 'NUMBER' ? 'number' : field.dataType === 'DATE' ? 'date' : 'text'
@@ -254,7 +321,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               if (e.key === 'Enter' && ok) onCommit(chipOfValue(field, draft.trim()))
             }}
           />
-        </label>
+        </FormControl>
         <StepFoot onCancel={onCancel}>
           <Button
             size="small"
@@ -278,37 +345,28 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderMultiline(): ReactNode {
     return (
       <>
-        <label className="rgp-palette-field">
-          <span>{field.name}</span>
-          <div style={{ display: 'flex', gap: 2 }}>
-            <Button variant="invisible" size="small" aria-label="Bold" onClick={() => wrap('**')}>
-              <BoldIcon size={14} />
-            </Button>
-            <Button variant="invisible" size="small" aria-label="Italic" onClick={() => wrap('_')}>
-              <ItalicIcon size={14} />
-            </Button>
-            <Button
+        <div className="rgp-md-toolbar" role="group" aria-label="Formatting">
+          {FORMAT_BUTTONS.map(([name, icon, before, after]) => (
+            <IconButton
+              key={name}
+              icon={icon}
+              aria-label={name}
               variant="invisible"
               size="small"
-              aria-label="Quote"
-              onClick={() => wrap('> ', '')}
-            >
-              <QuoteIcon size={14} />
-            </Button>
-            <Button variant="invisible" size="small" aria-label="Code" onClick={() => wrap('`')}>
-              <CodeIcon size={14} />
-            </Button>
-            <Button
-              variant="invisible"
-              size="small"
-              aria-label="Link"
-              onClick={() => wrap('[', '](url)')}
-            >
-              <LinkIcon size={14} />
-            </Button>
-          </div>
-          <Textarea ref={bodyRef} rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} />
-        </label>
+              onClick={() => wrap(before, after)}
+            />
+          ))}
+        </div>
+        <FormControl className="rgp-step-field">
+          <FormControl.Label>{field.name}</FormControl.Label>
+          <Textarea
+            block
+            ref={bodyRef}
+            rows={6}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </FormControl>
         <StepFoot onCancel={onCancel}>
           <Button
             size="small"
@@ -320,6 +378,38 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
           </Button>
         </StepFoot>
       </>
+    )
+  }
+
+  /** The picker's search box: a combobox over the list below it, which keeps its rows out of the
+   *  Tab order and names the active one with `aria-activedescendant`. */
+  function searchBox<T extends { id: string }>(
+    name: string,
+    placeholder: string,
+    rows: T[],
+    pick: (row: T) => void,
+    at: number,
+  ): ReactNode {
+    return (
+      <div className="rgp-target-search">
+        <TextInput
+          block
+          autoFocus
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={rows.length > 0}
+          aria-controls={rows.length > 0 ? listId : undefined}
+          aria-activedescendant={rows[at] ? optionDomId(rows[at].id) : undefined}
+          aria-label={name}
+          placeholder={placeholder}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setCursor(0)
+          }}
+          onKeyDown={listKeys(rows.length, (i) => pick(rows[i]))}
+        />
+      </div>
     )
   }
 
@@ -335,32 +425,34 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     const options = (
       editor === 'issueType' ? filterOptions(repoOptions ?? [], query) : (repoOptions ?? [])
     ).map((o) => ({ ...o, name: o.login ?? o.name }))
+    const at = Math.min(cursor, options.length - 1)
     return (
       <>
-        <div className="rgp-target-search">
-          <TextInput
-            block
-            autoFocus
-            aria-label={`Search ${field.name}`}
-            placeholder={`Search ${field.name.toLowerCase()}…`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        {searchBox(
+          `Search ${field.name}`,
+          `Search ${field.name.toLowerCase()}…`,
+          options,
+          (o) => commitOption(o),
+          at,
+        )}
         {repoPending ? (
-          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+          <div className="rgp-palette-note">
             <Spinner size="small" />
           </div>
         ) : options.length === 0 ? (
-          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+          <div className="rgp-palette-note">
             No matches in {owner}/{repoName}
           </div>
         ) : (
-          <OptionList bare label={field.name}>
-            {options.map((o) => (
+          <OptionList bare id={listId} label={field.name}>
+            {options.map((o, i) => (
               <PaletteRow
                 key={o.id}
                 id={o.id}
+                index={i}
+                active={at}
+                setActive={setCursor}
+                tabIndex={-1}
                 icon={
                   editor === 'user' ? (
                     <Avatar src={o.avatarUrl ?? ''} size={16} alt="" />
@@ -392,43 +484,40 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderIssueSearch(): ReactNode {
     const excluded = new Set(items.map((i) => i.contentId))
     const results = (issueData?.search.nodes ?? []).filter((n) => !excluded.has(n.id))
+    const commitIssue = (n: RawSearchIssue) =>
+      onCommit({
+        fieldId: field.id,
+        fieldName: field.name,
+        dataType: field.dataType,
+        optionId: n.id,
+        display: `#${n.number}`,
+        mode: resolvedMode,
+      })
+    const at = Math.min(cursor, results.length - 1)
     return (
       <>
-        <div className="rgp-target-search">
-          <TextInput
-            block
-            autoFocus
-            placeholder="Search issues…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        {searchBox('Search issues', 'Search issues…', results, commitIssue, at)}
         {issuePending && deferred.trim() !== '' ? (
-          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+          <div className="rgp-palette-note">
             <Spinner size="small" />
           </div>
         ) : results.length === 0 ? (
-          <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
+          <div className="rgp-palette-note">
             {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
           </div>
         ) : (
-          <OptionList bare label={field.name}>
-            {results.map((n) => (
+          <OptionList bare id={listId} label={field.name}>
+            {results.map((n, i) => (
               <PaletteRow
                 key={n.id}
                 id={n.id}
+                index={i}
+                active={at}
+                setActive={setCursor}
+                tabIndex={-1}
                 label={`#${n.number} ${n.title}`}
                 hint={n.repository.nameWithOwner}
-                onSelect={() =>
-                  onCommit({
-                    fieldId: field.id,
-                    fieldName: field.name,
-                    dataType: field.dataType,
-                    optionId: n.id,
-                    display: `#${n.number}`,
-                    mode: resolvedMode,
-                  })
-                }
+                onSelect={() => commitIssue(n)}
               />
             ))}
           </OptionList>
