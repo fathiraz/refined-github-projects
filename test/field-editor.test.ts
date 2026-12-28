@@ -257,6 +257,26 @@ describe('FieldEditor: the pickers', () => {
 
   it('does not commit a row while the list still shows the previous query', async () => {
     const onCommit = vi.fn()
+    // The default two people answer every query but `gr`, which only one other person matches,
+    // so that person's row proves the deferred results rendered.
+    const users = (nodes: object[]) => ({ repository: { assignableUsers: { nodes } } })
+    request.mockImplementation(async (_query: string, vars: { q?: string }) =>
+      users(
+        vars?.q === 'gr'
+          ? [
+              {
+                id: 'U_9',
+                login: 'grace-only',
+                name: null,
+                avatarUrl: 'https://example.test/o.png',
+              },
+            ]
+          : [
+              { id: 'U_1', login: 'ada', name: null, avatarUrl: 'https://example.test/a.png' },
+              { id: 'U_2', login: 'grace', name: null, avatarUrl: 'https://example.test/g.png' },
+            ],
+      ),
+    )
     await show(editor('rgp:assignees', { items, onCommit }))
     await vi.waitFor(() => expect(rows()).toHaveLength(2))
     // One act batch: the input event renders the new query at once, and the deferred value
@@ -272,9 +292,12 @@ describe('FieldEditor: the pickers', () => {
     })
     expect(prevented).toBe(true)
     expect(onCommit).not.toHaveBeenCalled()
-    await vi.waitFor(() => expect(rows().length).toBeGreaterThan(0))
+    await vi.waitFor(() =>
+      expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('grace-only')]),
+    )
     await press(input(), 'Enter')
     expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ optionId: 'U_9' })
   })
 
   it('still commits a clicked row', async () => {
