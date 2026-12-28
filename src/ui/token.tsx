@@ -134,7 +134,11 @@ export function AccountRow({ info }: { info: TokenInfo }) {
       <span className="rgp-acct-text">
         <span className="rgp-acct-name">@{info.login}</span>
         <span className="rgp-acct-meta">
-          {kind} · checked {relativeTime(info.checkedAt)}
+          {kind}
+          {/* A stored token with no metadata reports `checkedAt: 0`, not a real check time. */}
+          {Number.isFinite(info.checkedAt) && info.checkedAt > 0
+            ? ` · checked ${relativeTime(info.checkedAt)}`
+            : null}
         </span>
       </span>
       <Label variant="success">Active</Label>
