@@ -1,0 +1,121 @@
+.rgp-acct {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rgp-acct-avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fgColor-onEmphasis);
+  background: var(--bgColor-accent-emphasis);
+}
+
+.rgp-acct-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rgp-acct-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fgColor-default);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rgp-acct-meta {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--fgColor-muted);
+}
+
+.rgp-scope-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rgp-scope-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rgp-scope-chips-warning {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fgColor-attention);
+}
+
+.rgp-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rgp-confirm-icon {
+  color: var(--fgColor-danger);
+}
+
+.rgp-confirm-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fgColor-default);
+}
+
+.rgp-confirm-body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fgColor-muted);
+}
+
+.rgp-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.rgp-confirm-footnote {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fgColor-muted);
+}
+
+.rgp-token-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rgp-acct-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borderColor-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fgColor-muted);
+}
+
+/* Primer's invisible button sets its own colour, hover included, at the same specificity. */
+.rgp-disconnect-link {
+  color: var(--fgColor-danger) !important;
+}

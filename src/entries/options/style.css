@@ -114,12 +114,6 @@ body {
   color: var(--fgColor-default);
 }
 
-.rgp-setup-token-subtitle {
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  color: var(--fgColor-muted);
-}
-
 .rgp-setup-token-body {
   display: flex;
   gap: 18px;
@@ -137,30 +131,6 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.rgp-setup-token-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borderColor-muted);
-}
-
-.rgp-setup-token-footer-copy {
-  font-size: 11.5px;
-  color: var(--fgColor-muted);
-}
-
-.rgp-setup-disconnect-link {
-  color: var(--fgColor-danger) !important;
-}
-
-.rgp-setup-pat-link {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--fgColor-muted);
 }
 
 .rgp-setup-scopes-panel {
