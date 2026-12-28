@@ -202,7 +202,7 @@ describe('selectRow', () => {
   const field = project.fields[0] as never
   const action = (kind: string) => ACTIONS.find((a) => a.kind === kind)!
   const rows: Record<string, PaletteRowSpec> = {
-    field: { kind: 'field', section: 'Issue properties' as never, field },
+    field: { kind: 'field', section: 'Issue fields' as never, field },
     action: { kind: 'action', section: 'Actions', action: action('rename') },
     create: { kind: 'action', section: 'Actions', action: action('create') },
   }
@@ -259,7 +259,7 @@ describe('step titles and search boxes are not repeated', () => {
   it('Custom position has no search box of its own: the bar input filters it', async () => {
     await open({ kind: 'target', action: 'before' })
     expect(host.querySelector('.rgp-palette input')).toBeNull()
-    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Custom position')
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Next to an item')
   })
 
   it('Export and Lock open no title under the palette heading', async () => {
@@ -270,7 +270,8 @@ describe('step titles and search boxes are not repeated', () => {
     expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Lock conversations')
     expect(host.querySelector('.rgp-palette-lock-heading')).toBeNull()
     expect(host.querySelector('.rgp-step-title')).toBeNull()
-    expect(host.textContent).not.toMatch(/Lock \d+ conversations/)
+    // The count is one plain line (U4), never a title of its own.
+    expect(host.querySelector('.rgp-step-note')?.textContent).toMatch(/^Lock \d+ conversations$/)
   })
 })
 
@@ -324,7 +325,7 @@ describe('palette rows keep the contract the bar input relies on', () => {
 
   it('a click selects the row', async () => {
     await open({ kind: 'root' })
-    const row = options().find((o) => o.textContent?.includes('Reorder items'))!
+    const row = options().find((o) => o.textContent?.includes('Move items'))!
     await act(async () => row.click())
     expect(palette.snapshot()).toEqual({ kind: 'reorder' })
   })

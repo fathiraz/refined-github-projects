@@ -83,8 +83,8 @@ describe('step two — values', () => {
   })
 })
 
-test('the diff line counts writes, not chips', () => {
+test('the diff line names each edit and counts the items', () => {
   const chips = [chipOfOption(status, status.options[0]), chipOfValue(points, '5')]
-  expect(diffLine(chips, 3)).toBe('Status → Todo, Points → 5 on 3 items · 6 writes')
+  expect(diffLine(chips, 3)).toBe('Status → Todo, Points → 5 on 3 items')
   expect(diffLine([], 3)).toBe('')
 })

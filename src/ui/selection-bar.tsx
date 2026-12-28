@@ -326,6 +326,8 @@ export function SelectionBar() {
   if (selected.size === 0 && step === null) return live
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
+  const pullRequestsOnly =
+    selectedItems.length === selected.size && selectedItems.every((i) => i.typename === 'PullRequest')
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
   const skipped = selectedItems.filter((i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0)).length
   // A label, assignee or issue type id belongs to one repository: the selection may have grown
@@ -521,7 +523,13 @@ export function SelectionBar() {
           </Button>
 
           <div className="rgp-bar-field">
-            <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
+            <FieldChipRow
+              chips={chips}
+              setChips={setChips}
+              fields={fields}
+              items={selectedItems}
+              pending={selectedItems.length < selected.size}
+            />
             <input
               ref={setInput}
               type="text"
@@ -564,13 +572,17 @@ export function SelectionBar() {
           this one covers Apply firing with the palette already closed. */}
         {busy && !step ? <BusyFlash /> : null}
         {nothing?.chips === chips && nothing.selected === selected ? (
-          <Flash variant="warning">Nothing to change on the selected items.</Flash>
+          <Flash variant="warning">
+            {pullRequestsOnly
+              ? 'This change only works on issues. Select at least one issue.'
+              : 'Nothing to change on the selected items.'}
+          </Flash>
         ) : null}
 
         {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
 
         {skipped > 0 ? (
-          <Flash>{plural(skipped, 'pull request')} in the selection will be skipped: issue-only edits apply to issues.</Flash>
+          <Flash>{plural(skipped, 'pull request')} will be skipped. This change only works on issues.</Flash>
         ) : null}
 
         {chips.length > 0 ? (
@@ -584,10 +596,10 @@ export function SelectionBar() {
                 setQuery('')
               }}
             >
-              Clear
+              Clear changes
             </Button>
             <Button size="small" variant="primary" disabled={!projectId} onClick={apply}>
-              Apply ⏎
+              Apply to {plural(selected.size, 'item')}
             </Button>
           </div>
         ) : null}

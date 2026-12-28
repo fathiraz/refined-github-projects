@@ -2,7 +2,7 @@ import { IterationsIcon } from '@primer/octicons-react'
 import { Button, Flash, FormControl, ProgressBar, Select, Spinner, Tooltip } from '@primer/react'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useMemo, useState } from 'react'
-import { plural } from '@/lib/command-bar'
+import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import { fetchSprintData } from '@/lib/github'
 import { palette, usePaletteStep } from '@/lib/palette-store'
 import { contextFromUrl } from '@/lib/project-table-dom'
@@ -69,7 +69,7 @@ function Sprint(props: PaletteProps): ReactNode {
 
   function content(): ReactNode {
     if (projectId === undefined) {
-      return <p className="rgp-step-note">The project has not loaded yet.</p>
+      return <p className="rgp-step-note">{LOADING_NOTE}</p>
     }
     if (settings.isPending) {
       return (
@@ -92,10 +92,9 @@ function Sprint(props: PaletteProps): ReactNode {
       return (
         <>
           <p className="rgp-step-note">Sprint tracking isn&apos;t set up for this project yet.</p>
-          <p className="rgp-step-note">Each GitHub project has its own sprint configuration.</p>
           <div className="rgp-palette-foot">
             <Button size="small" variant="primary" onClick={() => setView('settings')}>
-              Set Up Sprint
+              Set up sprint
             </Button>
           </div>
         </>
@@ -238,7 +237,7 @@ function ProgressView(props: {
       {body()}
       {live && active ? (
         <p className="rgp-step-note">
-          Wait for the current run to finish before ending the sprint.
+          Another change is still running. Wait for it to finish before ending the sprint.
         </p>
       ) : null}
       <div className="rgp-palette-foot">
@@ -247,7 +246,7 @@ function ProgressView(props: {
         </Button>
         {active ? (
           <Button size="small" variant="danger" disabled={live} onClick={props.onEnd}>
-            End Sprint
+            End sprint
           </Button>
         ) : null}
       </div>
@@ -340,7 +339,7 @@ function EndView(props: {
         </p>
         {writes.length === 0 ? (
           <p className="rgp-step-note" role="status">
-            Done! All items are finished.
+            Nothing is open to move.
           </p>
         ) : (
           <>
@@ -377,7 +376,7 @@ function EndView(props: {
       {body()}
       <StepFoot onCancel={props.onBack}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
-          End Sprint
+          End sprint
         </Button>
       </StepFoot>
     </>

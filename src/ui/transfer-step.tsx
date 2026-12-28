@@ -2,7 +2,7 @@ import { ArrowRightIcon, LockIcon, RepoIcon } from '@primer/octicons-react'
 import { Button, Flash, TextInput, VisuallyHidden } from '@primer/react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
+import { LOADING_NOTE, PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
 import { type TransferRepo, fetchOwnerRepos } from '@/lib/github'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
@@ -173,7 +173,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
     if (owner === null) {
       return note(
         props.projectId === undefined
-          ? 'The project has not loaded yet.'
+          ? LOADING_NOTE
           : 'Select at least one issue. GitHub only transfers issues.',
       )
     }
@@ -206,7 +206,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
 
   const total = snapshot ? snapshot.keys.length : selected.size
   const confirmLabel = snapshot
-    ? `Transfer ${plural(eligible, 'item')} to ${snapshot.target.nameWithOwner}${
+    ? `Transfer ${plural(eligible, 'issue')} to ${snapshot.target.nameWithOwner}${
         skipped.length > 0 ? ` (${eligible} of ${total})` : ''
       }`
     : `Transfer ${plural(total, 'item')}`
@@ -236,7 +236,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
               {plural(skipped.length, 'item')} cannot be transferred to{' '}
               {snapshot.target.nameWithOwner}.{' '}
               {eligible > 0
-                ? `Proceed to transfer the remaining ${plural(eligible, 'eligible item')}.`
+                ? `The other ${plural(eligible, 'issue')} can still move.`
                 : 'Nothing is left to transfer.'}
             </Flash>
           ) : null}
@@ -262,7 +262,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
           {/* What GitHub's transfer page says, and nothing it does not:
               https://docs.github.com/en/issues/tracking-your-work-with-issues/administering-issues/transferring-an-issue-to-another-repository */}
           <div className="rgp-transfer-panel">
-            <p className="rgp-transfer-panel-title">What happens on transfer</p>
+            <p className="rgp-transfer-panel-title">What moves with the issue</p>
             <ul>
               <li>GitHub transfers open issues.</li>
               <li>Comments and assignees are kept.</li>

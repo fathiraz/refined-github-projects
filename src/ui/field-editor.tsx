@@ -9,6 +9,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useDeferredValue, useRef, useState } from 'react'
 import {
+  LOADING_NOTE,
   type Chip,
   chipOfOption,
   chipOfValue,
@@ -51,6 +52,9 @@ export interface FieldEditorProps {
   onCommit: (chip: Chip) => void
   onCancel: () => void
   bar?: BarControl
+  /** The selection has items the project has not resolved yet, so "no repository" is not
+   *  known: the picker waits instead of blaming the selection. */
+  pending?: boolean
 }
 
 /** Wrap the current selection, or insert the marker at the caret when nothing
@@ -138,7 +142,7 @@ export async function fetchRepoOptions(
 export function RepoScopeWarning({ name, repos }: { name: string; repos: number }): ReactNode {
   return (
     <Flash variant="warning">
-      {name} is per repository. This selection spans {repos} repositories — narrow it to one.
+      To change {name}, select items from one repository. These come from {repos} repositories.
     </Flash>
   )
 }
@@ -150,7 +154,7 @@ export function RepoScopeWarning({ name, repos }: { name: string; repos: number 
  * chip. Neither caller needs to know which editor kind is inside.
  */
 export function FieldEditor(props: FieldEditorProps): ReactNode {
-  const { field, items, initial, onCommit, onCancel, bar } = props
+  const { field, items, initial, onCommit, onCancel, bar, pending } = props
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState(initial?.display ?? '')
   const [mode, setMode] = useState<'add' | 'remove'>(initial?.mode ?? 'add')
@@ -195,8 +199,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   if (editor === 'issue' && owners.length > 1) {
     return (
       <Flash variant="warning">
-        {field.name} searches one owner's issues. This selection spans {owners.length} owners —
-        narrow it to one.
+        To change {field.name}, select items from one owner. These come from {owners.length} owners.
       </Flash>
     )
   }
@@ -259,7 +262,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             disabled={!ok}
             onClick={() => onCommit(chipOfValue(field, draft.trim()))}
           >
-            Apply
+            Add
           </Button>
         </StepFoot>
       </>
@@ -313,7 +316,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
             disabled={draft.trim() === ''}
             onClick={() => onCommit(chipOfValue(field, draft))}
           >
-            Apply
+            Add
           </Button>
         </StepFoot>
       </>
@@ -322,7 +325,11 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
 
   function renderRepoSearch(): ReactNode {
     if (repos.length === 0) {
-      return <Flash variant="warning">No repository in this selection.</Flash>
+      return pending ? (
+        <p className="rgp-step-note">{LOADING_NOTE}</p>
+      ) : (
+        <p className="rgp-step-note">No repository in this selection.</p>
+      )
     }
     // The field picker names a person by login, as main's did; Random assign keeps the display name.
     const options = (
@@ -455,16 +462,14 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
       {showMode ? (
         <div className="rgp-target-toggle">
           <SegmentedControl
-            aria-label="Direction"
+            aria-label={isParent ? 'Set or remove' : 'Add or remove'}
             size="small"
             onChange={(i) => setMode(i === 0 ? 'add' : 'remove')}
           >
             <SegmentedControl.Button selected={mode === 'add'}>
               {isParent ? 'Set' : 'Add'}
             </SegmentedControl.Button>
-            <SegmentedControl.Button selected={mode === 'remove'}>
-              {isParent ? 'Detach' : 'Remove'}
-            </SegmentedControl.Button>
+            <SegmentedControl.Button selected={mode === 'remove'}>Remove</SegmentedControl.Button>
           </SegmentedControl>
         </div>
       ) : null}

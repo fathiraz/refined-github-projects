@@ -10,6 +10,8 @@ export interface FieldChipRowProps {
   setChips: (chips: Chip[]) => void
   fields: readonly ProjectField[]
   items: readonly ProjectItem[]
+  /** The selection has items the project has not resolved yet. */
+  pending?: boolean
 }
 
 /** The chip strip, plus — when a chip is open — its `FieldEditor` mounted
@@ -65,6 +67,7 @@ export function FieldChipRow(props: FieldChipRowProps) {
           <FieldEditor
             field={field}
             items={props.items}
+            pending={props.pending}
             initial={editing}
             onCommit={(next) => {
               props.setChips(props.chips.map((x) => (chipKey(x) === open ? next : x)))

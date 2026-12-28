@@ -173,7 +173,7 @@ async function pick(field: string, option: string, search?: string, mode?: strin
   }
   await click(optionOf(option))
 }
-const apply = () => click(buttons('Apply ⏎')[0])
+const apply = () => click(buttons('Apply to')[0])
 const written = () => enqueue.mock.calls[0][0] as { query: string; variables: unknown }[]
 
 describe('labels, assignees and issue types', () => {
@@ -464,7 +464,7 @@ describe('labels, assignees and issue types', () => {
     await apply()
     expect(enqueue).not.toHaveBeenCalled()
     expect(host.textContent).toContain(
-      'Labels is per repository. This selection spans 2 repositories',
+      'To change Labels, select items from one repository. These come from 2 repositories.',
     )
   })
 })
@@ -474,7 +474,7 @@ describe('body and comment', () => {
     select(ISSUE_1, PR_3)
     await openField('Description')
     await setValue(host.querySelector('textarea')!, 'Example body text')
-    await click(buttons('Apply')[0])
+    await click(buttons('Add')[0])
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [UPDATE_ISSUE_BODY, { id: 'C_R_1_1', body: 'Example body text' }],
@@ -486,7 +486,7 @@ describe('body and comment', () => {
     select(ISSUE_1, PR_3)
     await openField('Comment')
     await setValue(host.querySelector('textarea')!, 'Example comment')
-    await click(buttons('Apply')[0])
+    await click(buttons('Add')[0])
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [ADD_COMMENT, { id: 'C_R_1_1', body: 'Example comment' }],
@@ -538,7 +538,7 @@ describe('the field list', () => {
       if (el.classList.contains('rgp-palette-group')) sections[(at = el.textContent!)] = []
       else sections[at].push(el.textContent!)
     }
-    expect(sections['Issue properties']).toEqual([
+    expect(sections['Issue fields']).toEqual([
       'Assignees',
       'Comment',
       'Description',
@@ -557,7 +557,7 @@ describe('the field list', () => {
       rows.flatMap((r) => (r.kind === 'field' && r.section === name ? [r.field.name] : []))
     expect(bySection('Recent')).toEqual(['Zeta', 'Assignees', 'Due'])
     expect(bySection('Project fields')).toEqual(['Estimate', 'Sprint', 'Status'])
-    expect(bySection('Issue properties')).toEqual([
+    expect(bySection('Issue fields')).toEqual([
       'Comment',
       'Description',
       'Issue type',
@@ -568,7 +568,7 @@ describe('the field list', () => {
 
   it('says so when no field matches the query, and only then', async () => {
     await setValue(bar(), 'zzzz')
-    expect(palettes()).toContain('No fields match the query, try a different search.')
+    expect(palettes()).toContain('No fields match "zzzz".')
     await setValue(bar(), 'Lab')
     expect(palettes()).not.toContain('No fields match')
   })
@@ -612,14 +612,32 @@ describe('Apply with nothing to write', () => {
     await pick('Issue type', 'Bug')
     await apply()
     expect(enqueue).not.toHaveBeenCalled()
-    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).toContain('This change only works on issues. Select at least one issue.')
     expect(host.textContent).not.toContain(BUSY_MESSAGE)
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
   })
 })
 
+describe('Apply with nothing to write on a selection that is not pull requests only', () => {
+  it('says neutrally that there is nothing to change, not that the change only works on issues', async () => {
+    const DRAFT = item(4, 'DraftIssue')
+    project.items = [PR_3, DRAFT]
+    select(PR_3, DRAFT)
+    request.mockImplementation(async () => ({
+      repository: {
+        issueTypes: { nodes: [{ id: 'T_bug', name: 'Bug', color: 'RED', isEnabled: true }] },
+      },
+    }))
+    await pick('Issue type', 'Bug')
+    await apply()
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).not.toContain('Select at least one issue.')
+  })
+})
+
 describe('the Nothing to change warning', () => {
-  const NOTHING = 'Nothing to change on the selected items.'
+  const NOTHING = 'This change only works on issues. Select at least one issue.'
   async function trigger() {
     select(PR_3)
     request.mockImplementation(async () => ({
@@ -722,7 +740,7 @@ describe('relationships', () => {
     select(ISSUE_1, OTHER)
     await openField('Blocked by')
     expect(host.querySelector('.rgp-target-search')).toBeNull()
-    expect(host.textContent).toContain('This selection spans 2 owners')
+    expect(host.textContent).toContain('These come from 2 owners.')
     expect(request).not.toHaveBeenCalled()
   })
 
@@ -774,13 +792,13 @@ describe('relationships', () => {
     expect(host.textContent).not.toContain('will be skipped')
     await pick('Parent', 'Blocker nine', 'Blocker')
     // pr5 is not selected, so it is not counted.
-    expect(host.textContent).toContain('2 pull requests in the selection will be skipped')
+    expect(host.textContent).toContain('2 pull requests will be skipped')
     await apply()
     expect(written().map((w) => w.variables)).toEqual([{ parent: 'N_9', child: 'C_R_1_1' }])
     select(ISSUE_1, PR_3)
     await rerender()
     await pick('Parent', 'Blocker nine', 'Blocker')
-    expect(host.textContent).toContain('1 pull request in the selection will be skipped')
+    expect(host.textContent).toContain('1 pull request will be skipped')
   })
 
   it('does not warn when the selection holds issues only', async () => {
@@ -835,7 +853,7 @@ describe('rename', () => {
 
   it('expands the tokens {n}, {title}, {number} and {date} for each row', async () => {
     await open(ISSUE_1, ISSUE_2)
-    await tab('Template')
+    await tab('Pattern')
     await setValue(inputs()[0], '[{n}] {title} #{number} {date}')
     expect(preview()).toEqual([
       expect.stringMatching(/^\[1\] Example task 1 #1 \d{4}-\d{2}-\d{2}$/),
@@ -849,7 +867,7 @@ describe('rename', () => {
     const second = item(42)
     project.items = [first, second]
     await open(first, second)
-    await tab('Template')
+    await tab('Pattern')
     const template = () => inputs()[0]
     const frame = () => act(async () => void (await new Promise((r) => requestAnimationFrame(r))))
     await setValue(template(), 'ab')

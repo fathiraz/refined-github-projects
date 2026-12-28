@@ -111,7 +111,7 @@ const rowOf = (name: string) =>
 const checkboxOf = (name: string) => rowOf(name).querySelector('input[type=checkbox]')!
 const pick = (...names: string[]) =>
   names.reduce((p, n) => p.then(() => click(checkboxOf(n))), Promise.resolve())
-const applyButton = () => button(/^Assign \d+ (people|person)$/)
+const applyButton = () => button(/^Assign \d+ items?$/)
 const rowNames = () =>
   [...host.querySelectorAll('.rgp-assign-row')].map(
     (r) => r.querySelector('.rgp-assign-name')?.textContent,
@@ -123,16 +123,16 @@ const queued = () =>
 describe('the Random assign palette row', () => {
   it('lists Random assign right after Reorder items, with an A hint', () => {
     const labels = ACTIONS.map((a) => a.label)
-    expect(labels.indexOf('Random assign')).toBe(labels.indexOf('Reorder items') + 1)
+    expect(labels.indexOf('Share out between people')).toBe(labels.indexOf('Move items') + 1)
     expect(ACTIONS.find((a) => a.kind === 'assign')).toMatchObject({ kbd: 'A' })
   })
 
   it('opens a step headed "Random assign" once, with the body not repeating it', async () => {
     const all = items(2)
     await mount(createElement(Palette, propsFor(all, keys(all))))
-    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Random assign')
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Share out between people')
     expect(host.querySelector('.rgp-palette-assign .rgp-assign')).not.toBeNull()
-    expect(host.textContent?.match(/Random assign/g)).toHaveLength(1)
+    expect(host.textContent?.match(/Share out between people/g)).toHaveLength(1)
   })
 
   it('lists rename, reorder, random assign, transfer, export and delete, plus duplicate for one item only', () => {
@@ -140,17 +140,17 @@ describe('the Random assign palette row', () => {
       paletteRows([], '', [], n).flatMap((r) => (r.kind === 'action' ? [r.action.label] : []))
     const secondary = [
       'Rename titles',
-      'Reorder items',
-      'Random assign',
+      'Move items',
+      'Share out between people',
       'Transfer issues',
       'Export CSV',
-      'Delete',
+      'Remove from project',
     ]
-    expect(labelsAt(1)).toEqual(expect.arrayContaining([...secondary, 'Deep duplicate']))
+    expect(labelsAt(1)).toEqual(expect.arrayContaining([...secondary, 'Duplicate with links']))
     expect(labelsAt(2)).toEqual(expect.arrayContaining(secondary))
-    expect(labelsAt(2)).not.toContain('Deep duplicate')
-    expect(labelsAt(1)).toContain('Random assign')
-    expect(labelsAt(0)).not.toContain('Random assign')
+    expect(labelsAt(2)).not.toContain('Duplicate with links')
+    expect(labelsAt(1)).toContain('Share out between people')
+    expect(labelsAt(0)).not.toContain('Share out between people')
   })
 })
 
@@ -189,15 +189,15 @@ describe('AssignBody: picking people', () => {
     expect(rowNames()).toEqual(['ada', 'bob'])
   })
 
-  it('labels Apply "Assign N people" and disables it until somebody is picked', async () => {
+  it('labels Apply "Assign N items" and disables it until somebody is picked', async () => {
     const all = items(3)
     await show(propsFor(all, keys(all)))
-    expect(applyButton().textContent).toBe('Assign 0 people')
+    expect(applyButton().textContent).toBe('Assign 3 items')
     expect(applyButton().disabled).toBe(true)
     await pick('ada')
-    expect(applyButton().textContent).toBe('Assign 1 person')
+    expect(applyButton().textContent).toBe('Assign 3 items')
     await pick('bob')
-    expect(applyButton().textContent).toBe('Assign 2 people')
+    expect(applyButton().textContent).toBe('Assign 3 items')
     expect(applyButton().disabled).toBe(false)
   })
 
@@ -211,7 +211,7 @@ describe('AssignBody: picking people', () => {
     const all = [item(1), item(2, { repo: 'example-org/other-repo', repoId: 'R_2' })]
     await show(propsFor(all, keys(all)))
     expect(host.textContent).toContain(
-      'Assignees is per repository. This selection spans 2 repositories',
+      'To change Assignees, select items from one repository. These come from 2 repositories.',
     )
     expect(host.querySelector('.rgp-assign-row')).toBeNull()
     expect(fetchOptions).not.toHaveBeenCalled()
@@ -253,21 +253,21 @@ describe('AssignBody: the preview', () => {
     expect(countOf('bob')).toBe('2 items')
   })
 
-  it('offers Balanced, Random and Round-robin in a collapsed section, Balanced first, each with a help line', async () => {
+  it('offers Even, Random and Take turns in a collapsed section, Even first, each with a help line', async () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     const details = host.querySelector('details')!
     expect(details.hasAttribute('open')).toBe(false)
-    expect(details.querySelector('summary')?.textContent).toBe('Distribution: Balanced')
+    expect(details.querySelector('summary')?.textContent).toBe('How to share: Even')
     const radios = [...details.querySelectorAll('input[type=radio]')] as HTMLInputElement[]
     expect(radios.map((r) => r.value)).toEqual(['balanced', 'random', 'round-robin'])
     expect(radios.map((r) => r.checked)).toEqual([true, false, false])
-    expect(details.textContent).toContain('Equal load across assignees.')
-    expect(details.textContent).toContain('Pure random pick per item.')
-    expect(details.textContent).toContain('Cycle through assignees in order.')
+    expect(details.textContent).toContain('Everyone gets the same number')
+    expect(details.textContent).toContain('Anyone, picked by chance')
+    expect(details.textContent).toContain('One after another, in order')
 
     await click(radios[1])
-    expect(host.querySelector('summary')?.textContent).toBe('Distribution: Random')
+    expect(host.querySelector('summary')?.textContent).toBe('How to share: Random')
   })
 })
 
@@ -313,12 +313,12 @@ describe('AssignBody: Apply', () => {
     })
   })
 
-  it('adds to the existing assignees when "Preserve existing assignees" is ticked, as "Assigning"', async () => {
+  it('adds to the existing assignees when "Keep current assignees" is ticked, as "Assigning"', async () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     await pick('ada')
     const keep = [...host.querySelectorAll('label')].find(
-      (l) => l.textContent === 'Preserve existing assignees',
+      (l) => l.textContent === 'Keep current assignees',
     )
     await click(keep!.parentElement!.querySelector('input[type=checkbox]')!)
     await click(applyButton())
@@ -386,12 +386,25 @@ describe('AssignBody: Apply', () => {
 describe('AssignBody: the states that are not a plain list', () => {
   it('says no repository instead of spinning when no selected item is loaded', async () => {
     await show(propsFor([], keys(items(2))))
-    expect(host.textContent).toContain('No repository in this selection.')
+    expect(host.textContent).not.toContain('Draft items have no repository')
+    expect(host.textContent).not.toContain('No repository in this selection.')
     expect(host.textContent).toContain('2 selected items not loaded yet; they are skipped.')
     expect(host.textContent).not.toContain('Loading people')
     expect(host.querySelector('input[aria-label="Filter assignees"]')).toBeNull()
     expect(fetchOptions).not.toHaveBeenCalled()
     expect(applyButton().disabled).toBe(true)
+  })
+
+  it('does not call a selection that is still loading a draft when the project is not loaded', async () => {
+    await show(propsFor([], keys(items(2)), { projectId: undefined }))
+    expect(host.textContent).not.toContain('Draft items have no repository')
+    expect(host.textContent).toContain('2 selected items not loaded yet; they are skipped.')
+  })
+
+  it('gives the neutral sentence when nothing is selected', async () => {
+    await show(propsFor([], new Set()))
+    expect(host.textContent).toContain('No repository in this selection.')
+    expect(host.textContent).not.toContain('Draft items have no repository')
   })
 
   it('keeps the picked people and their counts on screen when a later search fails', async () => {

@@ -88,8 +88,8 @@ describe('the delete step says what it will do', () => {
   it('asks Delete N items before it deletes anything', () => {
     const all = items(3)
     show(propsFor(all, keys(all)))
-    expect(text()).toContain('Delete 3 items?')
-    expect(button('Delete 3 items')).toBeTruthy()
+    expect(text()).toContain('Remove 3 items from this project?')
+    expect(button('Remove 3 items')).toBeTruthy()
     expect(button('Cancel')).toBeTruthy()
     expect(enqueue).not.toHaveBeenCalled()
   })
@@ -103,13 +103,15 @@ describe('the delete step says what it will do', () => {
 
   it('warns that it cannot be undone, even for one item', () => {
     show(propsFor(items(1), keys(items(1))))
-    expect(text()).toContain('This cannot be undone.')
+    expect(text()).toContain(
+      "Their values in this project's fields are lost. This cannot be undone.",
+    )
   })
 
   it('says item, not items, for one', () => {
     show(propsFor(items(1), keys(items(1))))
-    expect(text()).toContain('Delete 1 item?')
-    expect(button('Delete 1 item')).toBeTruthy()
+    expect(text()).toContain('Remove 1 item from this project?')
+    expect(button('Remove 1 item')).toBeTruthy()
   })
 
   it('previews the first five titles and reveals the rest on demand', () => {
@@ -154,8 +156,8 @@ describe('the delete step says what it will do', () => {
   it('says how many selected items are not loaded and will not be deleted', () => {
     const all = items(2)
     show(propsFor(all, new Set([...keys(all), 'example-org/repo-z#99'])))
-    expect(text()).toContain('Delete 2 items?')
-    expect(text()).toContain('1 selected item is not loaded and will not be deleted.')
+    expect(text()).toContain('Remove 2 items from this project?')
+    expect(text()).toContain('1 selected item is not loaded and will not be removed.')
   })
 })
 
@@ -165,7 +167,7 @@ describe('Confirm', () => {
     const all = items(3)
     const props = propsFor(all, keys(all))
     show(props)
-    click(button('Delete 3 items'))
+    click(button('Remove 3 items'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     const [tasks, run] = enqueue.mock.calls[0]
     expect(run).toEqual(DELETE_RUN)
@@ -182,9 +184,9 @@ describe('Confirm', () => {
     const all = items(3)
     const selected = keys(all)
     show(propsFor(all.slice(0, 2), selected))
-    expect(text()).toContain('Delete 2 items?')
+    expect(text()).toContain('Remove 2 items from this project?')
     show(propsFor(all, selected))
-    click(button('Delete 2 items'))
+    click(button('Remove 2 items'))
     expect(enqueue.mock.calls[0][0].map((t: { label: string }) => t.label)).toEqual([
       'Example task 1',
       'Example task 2',
@@ -197,7 +199,7 @@ describe('Confirm', () => {
     const all = items(2)
     const props = propsFor(all, keys(all))
     show(props)
-    click(button('Delete 2 items'))
+    click(button('Remove 2 items'))
     expect(props.setBusy).toHaveBeenCalledWith(true)
     expect(props.close).not.toHaveBeenCalled()
     expect(clear).not.toHaveBeenCalled()
@@ -206,17 +208,17 @@ describe('Confirm', () => {
   it('is disabled until the project has loaded', () => {
     const all = items(2)
     show(propsFor(all, keys(all), { projectId: undefined }))
-    expect(button(/^Delete/).disabled).toBe(true)
-    expect(text()).toContain('The project has not loaded yet.')
-    click(button(/^Delete/))
+    expect(button(/^Remove/).disabled).toBe(true)
+    expect(text()).toContain('Still loading the project…')
+    click(button(/^Remove/))
     expect(enqueue).not.toHaveBeenCalled()
   })
 
   it('is disabled, and says so, when no selected item is loaded', () => {
     show(propsFor([], new Set(['example-org/repo-z#99'])))
-    expect(text()).toContain('Nothing to delete')
-    expect(button(/^Delete/).disabled).toBe(true)
-    click(button(/^Delete/))
+    expect(text()).toContain('Nothing to remove')
+    expect(button(/^Remove/).disabled).toBe(true)
+    click(button(/^Remove/))
     expect(enqueue).not.toHaveBeenCalled()
   })
 })
@@ -228,16 +230,16 @@ describe('ten items or more', () => {
     show(propsFor(ten, keys(ten)))
     const input = host.querySelector('input') as HTMLInputElement
     expect(text()).toContain('Type delete to confirm')
-    expect(button('Delete 10 items').disabled).toBe(true)
+    expect(button('Remove 10 items').disabled).toBe(true)
     typeInto(input, 'Delete')
-    expect(button('Delete 10 items').disabled).toBe(true)
+    expect(button('Remove 10 items').disabled).toBe(true)
     typeInto(input, 'delete ')
-    expect(button('Delete 10 items').disabled).toBe(true)
-    click(button('Delete 10 items'))
+    expect(button('Remove 10 items').disabled).toBe(true)
+    click(button('Remove 10 items'))
     expect(enqueue).not.toHaveBeenCalled()
     typeInto(input, 'delete')
-    expect(button('Delete 10 items').disabled).toBe(false)
-    click(button('Delete 10 items'))
+    expect(button('Remove 10 items').disabled).toBe(false)
+    click(button('Remove 10 items'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     expect(enqueue.mock.calls[0][0]).toHaveLength(10)
   })
@@ -246,7 +248,7 @@ describe('ten items or more', () => {
     const nine = items(9)
     show(propsFor(nine, keys(nine)))
     expect(host.querySelector('input')).toBeNull()
-    expect(button('Delete 9 items').disabled).toBe(false)
+    expect(button('Remove 9 items').disabled).toBe(false)
   })
 })
 
@@ -267,11 +269,11 @@ describe('a stale snapshot never deletes', () => {
   it('disables Confirm when a different item replaces one of the same count', () => {
     const all = items(4)
     show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[1])])))
-    expect(button('Delete 2 items').disabled).toBe(false)
+    expect(button('Remove 2 items').disabled).toBe(false)
     show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
-    expect(text()).toContain('The selection changed. Reopen to review.')
-    expect(button(/^Delete/).disabled).toBe(true)
-    click(button(/^Delete/))
+    expect(text()).toContain('The selection changed. Go back and open Remove from project again.')
+    expect(button(/^Remove/).disabled).toBe(true)
+    click(button(/^Remove/))
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -279,17 +281,17 @@ describe('a stale snapshot never deletes', () => {
     const all = items(4)
     show(propsFor(all, keys(all.slice(0, 2))))
     show(propsFor(all, keys(all.slice(0, 3))))
-    expect(button(/^Delete/).disabled).toBe(true)
+    expect(button(/^Remove/).disabled).toBe(true)
     show(propsFor(all, keys(all.slice(0, 1))))
-    expect(button(/^Delete/).disabled).toBe(true)
+    expect(button(/^Remove/).disabled).toBe(true)
   })
 
   it('disables Confirm when another project is open', () => {
     const all = items(2)
     show(propsFor(all, keys(all)))
     show(propsFor(all, keys(all), { projectId: 'PVT_2' }))
-    expect(text()).toContain('The selection changed. Reopen to review.')
-    expect(button(/^Delete/).disabled).toBe(true)
+    expect(text()).toContain('The selection changed. Go back and open Remove from project again.')
+    expect(button(/^Remove/).disabled).toBe(true)
   })
 
   it('still lets the user cancel out', () => {
@@ -328,16 +330,16 @@ describe('the palette routes to it', () => {
       paletteRows([], '', [], count)
         .filter((r) => r.kind === 'action')
         .map((r) => (r.kind === 'action' ? r.action.label : ''))
-    expect(labels(0)).not.toContain('Delete')
-    expect(labels(1)).toContain('Delete')
-    expect(labels(5)).toContain('Delete')
+    expect(labels(0)).not.toContain('Remove from project')
+    expect(labels(1)).toContain('Remove from project')
+    expect(labels(5)).toContain('Remove from project')
   })
 
   it('renders the delete step under a Delete heading', () => {
     const all = items(2)
     act(() => root.render(createElement(Palette, propsFor(all, keys(all)))))
-    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Delete')
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Remove from project')
     expect(host.querySelector('.rgp-palette-delete')).not.toBeNull()
-    expect(text()).toContain('Delete 2 items?')
+    expect(text()).toContain('Remove 2 items from this project?')
   })
 })

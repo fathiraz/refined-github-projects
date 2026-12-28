@@ -189,10 +189,10 @@ test('a duplicate starts from the source defaults: a (copy) title, with the desc
   expect(titleInput()?.value).toBe('Plan the launch (copy)')
   expect(rowsOn()).toMatchObject({
     Description: true,
-    'Assignees 1': true,
-    'Labels 1': true,
+    'Assignees (1)': true,
+    'Labels (1)': true,
     'Issue type Bug': true,
-    'Fields 1': true,
+    'Fields (1)': true,
     'Parent #9 Parent': false,
   })
 
@@ -226,17 +226,15 @@ const linkVars = (tasks: ReturnType<typeof queued>) => {
     .map((t) => [t.query === ADD_SUB_ISSUE ? 'parent' : 'blocked', vars(t)])
 }
 
-test('the relationships start off, say so in the subtitle, and are copied only once ticked', async () => {
+test('the relationships start off, the subtitle says to choose, and they are copied only once ticked', async () => {
   await openDialog()
-  expect(subtitle()).toBe(
-    'Everything except relationships carries over by default — toggle what you want.',
-  )
+  expect(subtitle()).toBe('Choose what to copy.')
   expect(rowsOn()).toMatchObject({
-    'Blocked by 1': false,
-    'Blocking 1': false,
+    'Blocked by (1)': false,
+    'Blocking (1)': false,
     'Parent #9 Parent': false,
   })
-  expect(summary()).toBe('Carrying over — 5 of 8 sections')
+  expect(summary()).toBe('Copying: 5 of 8 sections')
 
   await click(moreBox())
   await click(button('Duplicate'))
@@ -262,7 +260,7 @@ test('ticked relationships link the copy to the source parent and keep Blocked b
 test('the summary reads Everything when every row is on, Nothing when none is, otherwise N of M sections', async () => {
   await openDialog()
   for (const label of ['Parent', 'Blocked by', 'Blocking']) await click(rowOf(label))
-  expect(summary()).toBe('Carrying over — Everything')
+  expect(summary()).toBe('Copying: everything')
 
   for (const label of [
     'Description',
@@ -275,10 +273,10 @@ test('the summary reads Everything when every row is on, Nothing when none is, o
     'Blocking',
   ])
     await click(rowOf(label))
-  expect(summary()).toBe('Carrying over — Nothing')
+  expect(summary()).toBe('Copying: nothing')
 
   await click(rowOf('Labels'))
-  expect(summary()).toBe('Carrying over — 1 of 8 sections')
+  expect(summary()).toBe('Copying: 1 of 8 sections')
 })
 
 test('an unticked Parent row keeps the summary from saying Everything', async () => {
@@ -287,20 +285,20 @@ test('an unticked Parent row keeps the summary from saying Everything', async ()
   )
   await openDialog()
   expect(rowsOn()['Parent #9 Parent']).toBe(false)
-  expect(summary()).toBe('Carrying over — 5 of 6 sections')
+  expect(summary()).toBe('Copying: 5 of 6 sections')
 
   await click(rowOf('Parent'))
-  expect(summary()).toBe('Carrying over — Everything')
+  expect(summary()).toBe('Copying: everything')
 })
 
 test('an edited description is the body the copy is created with', async () => {
   await openDialog()
-  await click(button(/^Edit description before creating/))
+  await click(button(/^Edit description/))
   const body = dialog()!.querySelector('textarea') as HTMLTextAreaElement
   expect(body.value).toBe('Source body')
   await type(body, 'Rewritten body')
-  await click(button('Apply'))
-  expect(button(/^Edit description before creating/)).toBeDefined()
+  await click(button('Add'))
+  expect(button(/^Edit description/)).toBeDefined()
 
   await click(button('Duplicate'))
 
@@ -332,7 +330,7 @@ test('Create more keeps the dialog open and the selection, re-armed to the sourc
   expect(dialog()).not.toBeNull()
   expect(selection.snapshot().has(KEY)).toBe(true)
   expect(titleInput()?.value).toBe('Plan the launch (copy)')
-  expect(rowsOn()).toMatchObject({ 'Labels 1': true, 'Blocked by 1': false, 'Blocking 1': false })
+  expect(rowsOn()).toMatchObject({ 'Labels (1)': true, 'Blocked by (1)': false, 'Blocking (1)': false })
 
   await click(button('Duplicate'))
   expect(enqueue).toHaveBeenCalledTimes(2)
@@ -364,7 +362,7 @@ test('a failed details read, or a pull request, shows the error view in place of
     arrange()
     await openDialog()
 
-    expect(subtitle()).toBe('Something went wrong while loading the item.')
+    expect(subtitle()).toBe("Couldn't load this item. Close and try again.")
     expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe(message)
     expect(dialog()!.querySelector('[data-variant=danger]')?.getAttribute('role')).toBe('alert')
     expect(dialog()!.querySelector('.rgp-dup-dialog')).toBeNull()
@@ -379,11 +377,19 @@ test('a failed details read, or a pull request, shows the error view in place of
   }
 })
 
-test('an error with no message reads "An error occurred."', async () => {
+test('an error with no message reads the plain could-not-load sentence', async () => {
   request.mockRejectedValue(new Error(''))
   await openDialog()
 
-  expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe('An error occurred.')
+  expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe("Couldn't load this item. Close and try again.")
+})
+
+test('an error with no message says the sentence once, not in both the subtitle and the alert', async () => {
+  request.mockRejectedValue(new Error(''))
+  await openDialog()
+
+  const sentence = "Couldn't load this item. Close and try again."
+  expect(dialog()!.textContent!.split(sentence)).toHaveLength(2)
 })
 
 test('a refetch that fails after a good read keeps the form and the edited title', async () => {
@@ -398,7 +404,7 @@ test('a refetch that fails after a good read keeps the form and the edited title
 
   expect(titleInput()?.value).toBe('My own title')
   expect(dialog()!.querySelector('[data-variant=danger]')).toBeNull()
-  expect(subtitle()).not.toBe('Something went wrong while loading the item.')
+  expect(subtitle()).not.toBe("Couldn't load this item. Close and try again.")
 })
 
 test('a blank title disables Duplicate, so no untitled issue is queued', async () => {

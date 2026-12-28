@@ -1,19 +1,24 @@
 import { ActionList, Button, Flash } from '@primer/react'
 import {
   ArrowRightIcon,
+  BlockedIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CommentIcon,
   CopyIcon,
   DownloadIcon,
   type Icon,
+  IssueTracksIcon,
   IterationsIcon,
   NumberIcon,
   PeopleIcon,
   PencilIcon,
+  PersonIcon,
   PlusIcon,
   SingleSelectIcon,
   SortAscIcon,
+  TagIcon,
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
@@ -38,25 +43,30 @@ import { TransferBody } from '@/ui/transfer-step'
 /** `field` is excluded on purpose — that step is headed by the field's own
  *  name, so an entry here would never be read. */
 const HEADINGS: Record<Exclude<Step['kind'], 'field'>, string> = {
-  root: 'Set a field',
-  mark: 'Mark',
+  root: 'What do you want to change?',
+  mark: 'Mark as',
   lock: 'Lock conversations',
   rename: 'Rename',
-  reorder: 'Reorder',
-  assign: 'Random assign',
-  target: 'Custom position',
-  duplicate: 'Deep duplicate',
+  reorder: 'Move',
+  assign: 'Share out between people',
+  target: 'Next to an item',
+  duplicate: 'Duplicate with links',
   transfer: 'Transfer',
-  delete: 'Delete',
+  delete: 'Remove from project',
   export: 'Export CSV',
   sprint: 'Sprint',
 }
 
-/** A root step's dialog heading and listbox name. More's list holds its actions alone. */
-const rootNames = (only: 'fields' | 'actions' | undefined) =>
-  only === 'actions'
-    ? { heading: 'More', list: 'Actions' }
-    : { heading: HEADINGS.root, list: 'Project fields' }
+/** A root step's dialog heading, which follows the step's `only`. */
+const rootHeading = (only: 'fields' | 'actions' | undefined) =>
+  only === 'actions' ? 'More' : HEADINGS.root
+
+/** The root listbox's name, read off the rows actually drawn: all actions, all fields, or both. */
+const rootListName = (rows: readonly PaletteRowSpec[]) => {
+  const fields = rows.some((r) => r.kind === 'field')
+  const actions = rows.some((r) => r.kind === 'action')
+  return fields && !actions ? 'Fields' : actions && !fields ? 'Actions' : 'Fields and actions'
+}
 
 export interface PaletteAction {
   kind:
@@ -68,6 +78,8 @@ export interface PaletteAction {
   icon: Icon
   label: string
   hint: string
+  /** Old names, kept searchable so a user who knew them still finds the action. */
+  aliases: readonly string[]
   /** Chord letter, rendered in the row's own `<kbd>` (Task 6 Step 6). */
   kbd?: string
   /** Selection-count gate. `min` defaults to **1** — a verb needs something to
@@ -77,7 +89,7 @@ export interface PaletteAction {
   max?: number
 }
 
-/** Rename, Reorder, Deep duplicate, Transfer, Delete and New issue already have their own
+/** Rename, Reorder, Duplicate with links, Transfer, Remove from project and New issue already have their own
  *  drill-down step — this is the Actions group at root that opens them. The
  *  bar's More button opens root narrowed to this group, not a menu of its own. */
 export const ACTIONS: PaletteAction[] = [
@@ -86,20 +98,23 @@ export const ACTIONS: PaletteAction[] = [
     icon: PlusIcon,
     label: 'New issue',
     hint: 'Create an issue with project fields set',
+    aliases: [],
     min: 0,
   },
   {
     kind: 'sprint',
     icon: IterationsIcon,
     label: 'Sprint',
-    hint: 'Progress, settings and End Sprint',
+    hint: 'See how the sprint is going, or end it',
+    aliases: [],
     min: 0,
   },
   {
     kind: 'duplicate',
     icon: CopyIcon,
-    label: 'Deep duplicate',
+    label: 'Duplicate with links',
     hint: 'Copy one item with its fields and links',
+    aliases: ['Deep duplicate'],
     kbd: 'D',
     // Mockup 2i: "available only at a selection of one".
     max: 1,
@@ -108,21 +123,32 @@ export const ACTIONS: PaletteAction[] = [
     kind: 'rename',
     icon: PencilIcon,
     label: 'Rename titles',
-    hint: 'Find, replace, prefix, suffix, template',
+    hint: 'Change many titles at once',
+    aliases: [],
     kbd: 'R',
   },
   {
     kind: 'reorder',
     icon: SortAscIcon,
-    label: 'Reorder items',
-    hint: 'Top, bottom or a custom position',
+    label: 'Move items',
+    hint: 'Move to the top, bottom or next to an item',
+    aliases: [
+      'Reorder items',
+      'Reorder',
+      'Custom position',
+      'Top of board',
+      'Bottom of board',
+      'Move to top',
+      'Move to bottom',
+    ],
     kbd: 'O',
   },
   {
     kind: 'assign',
     icon: PeopleIcon,
-    label: 'Random assign',
-    hint: 'Spread the items across people you pick',
+    label: 'Share out between people',
+    hint: 'Share the items between people you pick',
+    aliases: ['Random assign'],
     kbd: 'A',
   },
   {
@@ -130,6 +156,7 @@ export const ACTIONS: PaletteAction[] = [
     icon: ArrowRightIcon,
     label: 'Transfer issues',
     hint: 'Move issues to another repository',
+    aliases: [],
     kbd: 'T',
   },
   {
@@ -137,13 +164,15 @@ export const ACTIONS: PaletteAction[] = [
     icon: DownloadIcon,
     label: 'Export CSV',
     hint: 'Download the selected items as a spreadsheet',
+    aliases: [],
     kbd: '⌘⇧V',
   },
   {
     kind: 'delete',
     icon: TrashIcon,
-    label: 'Delete',
-    hint: 'Remove from the project; the issues stay',
+    label: 'Remove from project',
+    hint: 'The issues stay on GitHub',
+    aliases: ['Delete'],
     kbd: '⌘⇧⌫',
   },
 ]
@@ -189,8 +218,7 @@ export interface PaletteProps {
 
 /** Mockup 2i's own ceiling frame, verbatim — the one line every refused
  *  `fire()`/`apply()` shows, defined once so it can't drift between steps. */
-export const BUSY_MESSAGE =
-  'A run is already in progress. Wait for one to finish before starting another.'
+export const BUSY_MESSAGE = 'Another change is still running. Try again when it finishes.'
 
 export function BusyFlash() {
   return (
@@ -202,7 +230,7 @@ export function BusyFlash() {
 
 /** `dataType` maps to the closest existing octicon — the mockup's `◐ ↻ ⏱`
  *  glyphs are placeholders for exactly these. */
-function FieldIcon({ dataType }: { dataType: string }) {
+export function FieldIcon({ dataType }: { dataType: string }) {
   switch (dataType) {
     case 'SINGLE_SELECT':
       return <SingleSelectIcon size={14} />
@@ -212,6 +240,17 @@ function FieldIcon({ dataType }: { dataType: string }) {
       return <NumberIcon size={14} />
     case 'DATE':
       return <CalendarIcon size={14} />
+    case 'RGP_ASSIGNEES':
+      return <PersonIcon size={14} />
+    case 'RGP_LABELS':
+      return <TagIcon size={14} />
+    case 'RGP_COMMENT':
+      return <CommentIcon size={14} />
+    case 'RGP_PARENT':
+    case 'RGP_BLOCKING':
+      return <IssueTracksIcon size={14} />
+    case 'RGP_BLOCKED_BY':
+      return <BlockedIcon size={14} />
     default:
       return <TypographyIcon size={14} />
   }
@@ -341,7 +380,7 @@ export function paletteRows(
     (a) =>
       count >= (a.min ?? 1) &&
       count <= (a.max ?? Number.POSITIVE_INFINITY) &&
-      a.label.toLowerCase().includes(q),
+      [a.label, a.hint, ...a.aliases].some((s) => s.toLowerCase().includes(q)),
   ).map((action) => ({ kind: 'action' as const, section: 'Actions' as const, action }))
   // Fields need a selection to write to; at zero only the actions list.
   const part = query.trim() ? undefined : only
@@ -427,9 +466,9 @@ function rootBody(props: PaletteProps, only: 'fields' | 'actions' | undefined): 
         </div>
       ) : null}
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
-        <div className="rgp-palette-note">No fields match the query, try a different search.</div>
+        <div className="rgp-palette-note">No fields match &quot;{query.trim()}&quot;.</div>
       ) : null}
-      <OptionList label={rootNames(only).list}>
+      <OptionList label={rootListName(rows)}>
         {sections.map(([section, group]) => (
           <Group key={section} label={section}>
             {group.map(({ row, i }) => (
@@ -472,7 +511,7 @@ export function Palette(props: PaletteProps) {
     step.kind === 'field'
       ? step.field.name
       : step.kind === 'root'
-        ? rootNames(step.only).heading
+        ? rootHeading(step.only)
         : HEADINGS[step.kind]
   const back = step.kind === 'root' ? null : () => props.goTo({ kind: 'root' })
 
@@ -485,6 +524,7 @@ export function Palette(props: PaletteProps) {
           <FieldEditor
             field={p.step.field}
             items={selectedItems(p)}
+            pending={selectedItems(p).length < p.selected.size}
             bar={{ query: p.query, active: p.active, setActive: p.setActive }}
             onCommit={(chip) => {
               p.addChip(chip)

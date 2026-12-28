@@ -109,17 +109,18 @@ export function parseValue(f: ProjectField, raw: string): boolean {
   return true
 }
 
+/** The one sentence every step shows while the project's items are still on their way. */
+export const LOADING_NOTE = 'Still loading the project…'
+
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
-/** The line the Apply row reads: what changes, to how many rows, at what cost.
- *  ponytail: the write count over-counts when an issue-only field meets a
- *  selected pull request — the queue card's own total is authoritative. */
+/** The line the Apply row reads: what changes, and to how many rows. */
 export function diffLine(chips: readonly Chip[], items: number): string {
   if (chips.length === 0) return ''
   const edits = chips
     .map((c) => `${c.fieldName} ${c.mode === 'add' ? '+' : c.mode === 'remove' ? '−' : '→'} ${c.display}`)
     .join(', ')
-  return `${edits} on ${plural(items, 'item')} · ${plural(chips.length * items, 'write')}`
+  return `${edits} on ${plural(items, 'item')}`
 }

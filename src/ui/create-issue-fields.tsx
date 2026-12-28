@@ -113,7 +113,7 @@ function useFieldsSlot(
           reportFailure(
             CREATE_RUN,
             'New issue',
-            'An earlier new issue was still being set up — fields not applied.',
+            "Project fields weren't set on the new issue. Set them from the table.",
           )
         }
         setChips([])
@@ -184,9 +184,9 @@ function FieldsSection({ chips, setChips }: SectionProps) {
         onClick={() => setCollapsed(!collapsed)}
       >
         {collapsed ? <ChevronRightIcon size={12} /> : <ChevronDownIcon size={12} />}
-        <span>Project fields · {editable.length}</span>
+        <span>Project fields ({editable.length})</span>
       </button>
-      {group ? <div className="rgp-ci-note">In {group} — set by this view</div> : null}
+      {group ? <div className="rgp-ci-note">Will be added to {group}</div> : null}
       {collapsed ? null : (
         <div className="rgp-ci-list">
           {editable.map((f) => {
@@ -200,7 +200,7 @@ function FieldsSection({ chips, setChips }: SectionProps) {
                   onClick={() => setOpen(open === f.id ? null : f.id)}
                 >
                   <span className="rgp-ci-name">{f.name}</span>
-                  <span className="rgp-ci-value">{chip ? chip.display : '—'}</span>
+                  <span className="rgp-ci-value">{chip ? chip.display : 'Not set'}</span>
                 </button>
                 {open === f.id ? (
                   <div className="rgp-chip-unfold">

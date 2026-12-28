@@ -426,16 +426,16 @@ describe('the bar', () => {
 
   it('opens the Mark menu from the Mark chip, for the selected issues', async () => {
     await act(async () => barButton('Mark as').click())
-    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Mark')
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Mark as')
     expect(labels()).toEqual(expect.arrayContaining(['Pin issues', 'Lock conversations']))
   })
 
   it('offers Deep duplicate in the actions menu only while exactly one item is selected', async () => {
     await act(async () => barButton('More').click())
-    expect(labels()).toContain('Deep duplicate')
+    expect(labels()).toContain('Duplicate with links')
 
     await act(async () => selection.setMany([key(2)], true))
-    expect(labels()).not.toContain('Deep duplicate')
+    expect(labels()).not.toContain('Duplicate with links')
     expect(labels()).toContain('Rename titles')
   })
 
@@ -763,16 +763,19 @@ describe("the bar's buttons", () => {
     expect(labels().filter((l) => actionLabels.includes(l!))).toEqual([])
 
     await click(barButton('More'))
-    expect(labels()).toEqual(expect.arrayContaining(['Rename titles', 'Delete', 'Export CSV']))
+    expect(labels()).toEqual(
+      expect.arrayContaining(['Rename titles', 'Remove from project', 'Export CSV']),
+    )
     expect(labels()).not.toContain('Status')
     expect(labels()).not.toContain('Title')
 
     type('e')
-    expect(labels()).toContain('Delete')
+    expect(labels()).toContain('Remove from project')
     expect(labels()).toContain('Title')
   })
 
   it("names More's panel More and its listbox Actions; Edit fields and the cmd-K list keep theirs", async () => {
+    const ASK = 'What do you want to change?'
     const names = () => [
       host.querySelector('.rgp-palette')?.getAttribute('aria-label'),
       host.querySelector('.rgp-palette-heading')?.textContent,
@@ -781,11 +784,38 @@ describe("the bar's buttons", () => {
     await click(barButton('More'))
     expect(names()).toEqual(['More', 'More', 'Actions'])
     await click(barButton('Edit fields'))
-    expect(names()).toEqual(['Set a field', 'Set a field', 'Project fields'])
+    expect(names()).toEqual([ASK, ASK, 'Fields'])
     await act(async () => palette.set(null))
     press('k', document.body, { metaKey: true })
     expect(palette.snapshot()).toEqual({ kind: 'root' })
-    expect(names()).toEqual(['Set a field', 'Set a field', 'Project fields'])
+    expect(names()).toEqual([ASK, ASK, 'Fields and actions'])
+
+    // A typed query searches fields and actions alike, so the list is named for both.
+    await click(barButton('More'))
+    type('st')
+    expect(names()).toEqual(['More', 'More', 'Fields and actions'])
+  })
+
+  it('names the root listbox from the rows it draws: Actions at zero selection, Fields when only fields match', async () => {
+    const listName = () => document.getElementById(PALETTE_ID)?.getAttribute('aria-label')
+    // Field rows need a selection, so cmd-K with nothing ticked draws actions only.
+    await act(async () => selection.clear())
+    press('k', document.body, { metaKey: true })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    expect(listName()).toBe('Actions')
+
+    // With a selection the same root draws both kinds of row.
+    await act(async () => palette.set(null))
+    await act(async () => selection.setMany([itemKey(project.items[0] as never)], true))
+    press('k', document.body, { metaKey: true })
+    expect(listName()).toBe('Fields and actions')
+
+    // A typed query that only a field matches names the list for fields alone.
+    await act(async () => palette.set(null))
+    await click(barButton('More'))
+    type('status')
+    expect(labels()).not.toEqual(expect.arrayContaining(['Rename titles']))
+    expect(listName()).toBe('Fields')
   })
 
   it('drives the narrowed list with the arrow keys and Enter, row for row as drawn', async () => {
@@ -1007,7 +1037,7 @@ describe("the bar's buttons", () => {
     press('Enter')
     press('Enter')
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
-    await click(barButton('Apply ⏎'))
+    await click(barButton('Apply to 1 item'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     expect(palette.snapshot()).toBeNull()
     expect(document.activeElement).toBe(barButton('Edit fields'))

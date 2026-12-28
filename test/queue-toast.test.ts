@@ -148,9 +148,9 @@ describe('the queue card while a run is live', () => {
     await wait(0)
 
     expect(card().className).toContain('rgp-queue-paused')
-    expect(text('.rgp-queue-callout')).toBe('Rate limited — retrying in 30s')
+    expect(text('.rgp-queue-callout')).toBe('GitHub asked us to slow down. Trying again in 30 seconds.')
     await wait(1000)
-    expect(text('.rgp-queue-callout')).toBe('Rate limited — retrying in 29s')
+    expect(text('.rgp-queue-callout')).toBe('GitHub asked us to slow down. Trying again in 29 seconds.')
   })
 })
 
@@ -166,7 +166,7 @@ describe('the queue card once a run has settled', () => {
     })
 
     expect(card().className).toContain('rgp-queue-done')
-    expect(text('.rgp-queue-status')).toContain('All tasks complete — reload to see your changes.')
+    expect(text('.rgp-queue-status')).toContain('Done. Reload to see the changes.')
     expect(button('Reload')).toBeDefined()
   })
 
@@ -182,9 +182,24 @@ describe('the queue card once a run has settled', () => {
     await wait(600)
 
     expect(card().className).toContain('rgp-queue-partial')
-    await click(button('2 failed'))
-    await click(button('Copy Failed Items'))
+    await click(button('Show 2 failed items'))
+    await click(button('Copy failed items'))
     expect(writeText).toHaveBeenCalledWith('Example task 1\nExample task 2')
+  })
+})
+
+describe('the failed-items toggle on the queue card', () => {
+  it('says item after the count, Show and Hide alike', async () => {
+    vi.useFakeTimers()
+    vi.mocked(executeGithubMutation).mockRejectedValue(new Error('boom'))
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await wait(600)
+
+    await click(button('Show 1 failed item'))
+    expect(button('Hide 1 failed item')).toBeDefined()
   })
 })
 

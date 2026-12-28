@@ -15,17 +15,19 @@ import { BusyFlash } from '@/ui/palette'
  *  …) simply doesn't produce a row. Milestone is out of scope (deviation
  *  #10): `ItemDetails.milestone` exists only for the hovercard, not here. */
 type BoolKey = Exclude<keyof DuplicateChoices, 'title'>
+const LOAD_ERROR = "Couldn't load this item. Close and try again."
+
 type Row = { key: BoolKey; label: string }
 
 function rowsFor(d: ItemDetails): Row[] {
   const rows: Row[] = []
   if (d.body) rows.push({ key: 'body', label: 'Description' })
-  if (d.assignees.length > 0) rows.push({ key: 'assignees', label: `Assignees ${d.assignees.length}` })
-  if (d.labels.length > 0) rows.push({ key: 'labels', label: `Labels ${d.labels.length}` })
+  if (d.assignees.length > 0) rows.push({ key: 'assignees', label: `Assignees (${d.assignees.length})` })
+  if (d.labels.length > 0) rows.push({ key: 'labels', label: `Labels (${d.labels.length})` })
   if (d.issueType) rows.push({ key: 'issueType', label: `Issue type ${d.issueType.name}` })
-  if (d.fieldValues.length > 0) rows.push({ key: 'fields', label: `Fields ${d.fieldValues.length}` })
-  if (d.blockedBy.length > 0) rows.push({ key: 'blockedBy', label: `Blocked by ${d.blockedBy.length}` })
-  if (d.blocking.length > 0) rows.push({ key: 'blocking', label: `Blocking ${d.blocking.length}` })
+  if (d.fieldValues.length > 0) rows.push({ key: 'fields', label: `Fields (${d.fieldValues.length})` })
+  if (d.blockedBy.length > 0) rows.push({ key: 'blockedBy', label: `Blocked by (${d.blockedBy.length})` })
+  if (d.blocking.length > 0) rows.push({ key: 'blocking', label: `Blocking (${d.blocking.length})` })
   return rows
 }
 
@@ -34,8 +36,8 @@ function rowsFor(d: ItemDetails): Row[] {
 function summary(rows: Row[], choices: DuplicateChoices, hasParent: boolean): string {
   const total = rows.length + (hasParent ? 1 : 0)
   const on = rows.filter((r) => choices[r.key]).length + (hasParent && choices.parent ? 1 : 0)
-  if (on === total) return 'Everything'
-  if (on === 0) return 'Nothing'
+  if (on === total) return 'everything'
+  if (on === 0) return 'nothing'
   return `${on} of ${plural(total, 'section')}`
 }
 
@@ -101,14 +103,14 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   if (isLoadingError) {
     return (
       <Dialog
-        title="Deep duplicate"
-        subtitle="Something went wrong while loading the item."
+        title="Duplicate with links"
+        subtitle={error.message ? LOAD_ERROR : undefined}
         width="xlarge"
         height="auto"
         onClose={onClose}
         returnFocusRef={RETURN_FOCUS}
       >
-        <Flash variant="danger" role="alert">{error.message || 'An error occurred.'}</Flash>
+        <Flash variant="danger" role="alert">{error.message || LOAD_ERROR}</Flash>
         <div className="rgp-palette-foot">
           <Button size="small" onClick={onClose}>
             Close
@@ -121,7 +123,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   if (!item || isPending || !data || !live) {
     return (
       <Dialog
-        title="Deep duplicate"
+        title="Duplicate with links"
         width="xlarge"
         height="auto"
         onClose={onClose}
@@ -144,7 +146,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   function fire() {
     if (!projectId) return
     const started = enqueueWrites(duplicateTasks(details, live!, projectId), {
-      title: 'Duplicate',
+      title: 'Duplicate with links',
       verb: 'Duplicating',
     })
     if (!started) {
@@ -162,7 +164,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
   return (
     <Dialog
       title={`Duplicate #${data.number}`}
-      subtitle="Everything except relationships carries over by default — toggle what you want."
+      subtitle="Choose what to copy."
       width="xlarge"
       height="auto"
       onClose={onClose}
@@ -178,7 +180,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
             onChange={(e) => setChoices({ ...live, title: e.target.value })}
           />
         </FormControl>
-        <div className="rgp-dup-summary">Carrying over — {summary(rows, live, data.parent !== null)}</div>
+        <div className="rgp-dup-summary">Copying: {summary(rows, live, data.parent !== null)}</div>
         <div className="rgp-dup-grid">
           {rows.map((r) => (
             <button
@@ -229,7 +231,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
             </div>
           ) : (
             <button type="button" className="rgp-dup-edit-body" onClick={() => setEditingBody(true)}>
-              Edit description before creating · same as source
+              Edit description
             </button>
           )
         ) : null}
