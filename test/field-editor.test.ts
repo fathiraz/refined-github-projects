@@ -216,6 +216,10 @@ describe('FieldEditor: the pickers', () => {
     const pills = [...host.querySelectorAll<HTMLElement>('[role=option] span[style]')]
     expect(pills.map((p) => p.textContent)).toEqual(['docs', 'bug'])
     expect(pills[0].style.background).toBe('#0075ca')
+    expect(pills.map((p) => p.style.color)).toEqual([
+      'var(--fgColor-white)',
+      'var(--fgColor-white)',
+    ])
   })
 
   describe('the issue search', () => {
