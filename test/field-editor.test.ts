@@ -99,13 +99,16 @@ const click = (el: Element | null) => act(async () => (el as HTMLElement).click(
 
 describe('FieldEditor: the Description editor', () => {
   const textarea = () => host.querySelector('textarea')!
-  const tool = (name: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!
+  const tool = (name: string) =>
+    host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!
 
   it('names the textarea by its label, and keeps the formatting buttons outside that label', async () => {
     await show(editor('rgp:body'))
     expect(labelFor(textarea())).toBe('Description')
     const names = ['Bold', 'Italic', 'Quote', 'Code', 'Link']
-    expect([...host.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label'))).toEqual(names)
+    expect(
+      [...host.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')),
+    ).toEqual(names)
     for (const name of names) expect(tool(name).closest('label')).toBeNull()
   })
 
@@ -207,12 +210,12 @@ describe('FieldEditor: the pickers', () => {
     expect(onCommit.mock.calls[0][0]).toMatchObject({ optionId: 'U_2' })
   })
 
-  it('draws each label as Primer\'s label token, not a hand-coloured pill', async () => {
+  it('draws each label as a pill in its own colour', async () => {
     await show(editor('rgp:labels', { items }))
     await vi.waitFor(() => expect(rows()).toHaveLength(2))
-    const tokens = [...host.querySelectorAll('[role=option] [class*="IssueLabel"]')]
-    expect(tokens.map((t) => t.textContent)).toEqual(['docs', 'bug'])
-    expect(host.querySelector('[role=option] [style*="#"]')).toBeNull()
+    const pills = [...host.querySelectorAll<HTMLElement>('[role=option] span[style]')]
+    expect(pills.map((p) => p.textContent)).toEqual(['docs', 'bug'])
+    expect(pills[0].style.background).toBe('#0075ca')
   })
 
   describe('the issue search', () => {
@@ -220,8 +223,18 @@ describe('FieldEditor: the pickers', () => {
       request.mockResolvedValue({
         search: {
           nodes: [
-            { id: 'I_2', number: 2, title: 'Second', repository: { nameWithOwner: 'example-org/example-repo' } },
-            { id: 'I_3', number: 3, title: 'Third', repository: { nameWithOwner: 'example-org/example-repo' } },
+            {
+              id: 'I_2',
+              number: 2,
+              title: 'Second',
+              repository: { nameWithOwner: 'example-org/example-repo' },
+            },
+            {
+              id: 'I_3',
+              number: 3,
+              title: 'Third',
+              repository: { nameWithOwner: 'example-org/example-repo' },
+            },
           ],
         },
       })
