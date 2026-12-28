@@ -189,7 +189,7 @@ describe('the export step', () => {
 describe('the Export CSV row', () => {
   it('sits immediately before Delete with the cmd-shift-V hint', () => {
     const labels = ACTIONS.map((a) => a.label)
-    expect(labels.indexOf('Export CSV')).toBe(labels.indexOf('Delete') - 1)
+    expect(labels.indexOf('Export CSV')).toBe(labels.indexOf('Remove from project') - 1)
     expect(ACTIONS.find((a) => a.kind === 'export')).toMatchObject({ kbd: '⌘⇧V' })
   })
 

@@ -259,7 +259,7 @@ describe('step titles and search boxes are not repeated', () => {
   it('Custom position has no search box of its own: the bar input filters it', async () => {
     await open({ kind: 'target', action: 'before' })
     expect(host.querySelector('.rgp-palette input')).toBeNull()
-    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Custom position')
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Next to an item')
   })
 
   it('Export and Lock open no title under the palette heading', async () => {

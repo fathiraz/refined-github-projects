@@ -123,16 +123,16 @@ const queued = () =>
 describe('the Random assign palette row', () => {
   it('lists Random assign right after Reorder items, with an A hint', () => {
     const labels = ACTIONS.map((a) => a.label)
-    expect(labels.indexOf('Random assign')).toBe(labels.indexOf('Reorder items') + 1)
+    expect(labels.indexOf('Share out between people')).toBe(labels.indexOf('Reorder items') + 1)
     expect(ACTIONS.find((a) => a.kind === 'assign')).toMatchObject({ kbd: 'A' })
   })
 
   it('opens a step headed "Random assign" once, with the body not repeating it', async () => {
     const all = items(2)
     await mount(createElement(Palette, propsFor(all, keys(all))))
-    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Random assign')
+    expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Share out between people')
     expect(host.querySelector('.rgp-palette-assign .rgp-assign')).not.toBeNull()
-    expect(host.textContent?.match(/Random assign/g)).toHaveLength(1)
+    expect(host.textContent?.match(/Share out between people/g)).toHaveLength(1)
   })
 
   it('lists rename, reorder, random assign, transfer, export and delete, plus duplicate for one item only', () => {
@@ -141,16 +141,16 @@ describe('the Random assign palette row', () => {
     const secondary = [
       'Rename titles',
       'Reorder items',
-      'Random assign',
+      'Share out between people',
       'Transfer issues',
       'Export CSV',
-      'Delete',
+      'Remove from project',
     ]
-    expect(labelsAt(1)).toEqual(expect.arrayContaining([...secondary, 'Deep duplicate']))
+    expect(labelsAt(1)).toEqual(expect.arrayContaining([...secondary, 'Duplicate with links']))
     expect(labelsAt(2)).toEqual(expect.arrayContaining(secondary))
-    expect(labelsAt(2)).not.toContain('Deep duplicate')
-    expect(labelsAt(1)).toContain('Random assign')
-    expect(labelsAt(0)).not.toContain('Random assign')
+    expect(labelsAt(2)).not.toContain('Duplicate with links')
+    expect(labelsAt(1)).toContain('Share out between people')
+    expect(labelsAt(0)).not.toContain('Share out between people')
   })
 })
 

@@ -619,7 +619,7 @@ describe('the palette routes to it', () => {
     expect(labels(0)).not.toContain('Transfer issues')
     expect(labels(1)).toContain('Transfer issues')
     expect(labels(5)).toContain('Transfer issues')
-    expect(labels(2).indexOf('Transfer issues')).toBeLessThan(labels(2).indexOf('Delete'))
+    expect(labels(2).indexOf('Transfer issues')).toBeLessThan(labels(2).indexOf('Remove from project'))
     expect(actions(1).find((a) => a.label === 'Transfer issues')).toMatchObject({
       kind: 'transfer',
       kbd: 'T',
