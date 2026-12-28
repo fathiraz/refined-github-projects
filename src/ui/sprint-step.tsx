@@ -237,7 +237,7 @@ function ProgressView(props: {
       {body()}
       {live && active ? (
         <p className="rgp-step-note">
-          Wait for the current run to finish before ending the sprint.
+          Another change is still running. Wait for it to finish before ending the sprint.
         </p>
       ) : null}
       <div className="rgp-palette-foot">
