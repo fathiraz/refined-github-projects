@@ -38,7 +38,7 @@ export function popupView(input: PopupInput): PopupView {
     showField: kind === 'cold' || kind === 'inflight' || kind === 'rejected',
     fieldDisabled: kind === 'inflight',
     fieldInvalid: kind === 'rejected',
-    primaryLabel: kind === 'inflight' ? 'Validating…' : 'Validate and save',
+    primaryLabel: kind === 'inflight' ? 'Validating…' : 'Save token',
     primaryDisabled: kind === 'inflight' || !hasToken,
   }
 }

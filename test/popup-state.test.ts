@@ -14,7 +14,7 @@ describe('popupView', () => {
     const v = popupView(base)
     expect(v.kind).toBe('cold')
     expect(v.showField).toBe(true)
-    expect(v.primaryLabel).toBe('Validate and save')
+    expect(v.primaryLabel).toBe('Save token')
     expect(v.primaryDisabled).toBe(true) // empty token
   })
 

@@ -107,12 +107,12 @@ Use Refined GitHub Projects for hands-on work in the table you are looking at:
 ### Add your token
 
 1. [Create a classic token](https://github.com/settings/tokens/new?scopes=project,read:org,repo&description=Refined+GitHub+Projects). The link ticks the three scopes below and names the token.
-2. Click the extension icon (the setup page also opens on first install), paste the token and click **Validate and save**.
+2. Click the extension icon (the setup page also opens on first install), paste the token and click **Save token**.
 
 | Scope | Why |
 |-------|-----|
 | `project` | Write to project items and fields |
-| `read:org` | Read the boards of organizations |
+| `read:org` | Read organization projects |
 | `repo` | Edit issues, labels and assignees |
 
 The token is stored on your device, in the extension's own storage. See [PRIVACY.md](PRIVACY.md).
@@ -128,7 +128,7 @@ Firefox: https://addons.mozilla.org/en-US/firefox/addon/refined-github-projects/
 Edge: download the Edge zip from https://github.com/fathiraz/refined-github-projects/releases,
 extract it, then load it unpacked at edge://extensions with Developer mode on.
 Then tell the user to create a token with the project, read:org and repo scopes and paste it
-into the extension under "Validate and save". Never ask them to share the token with you.
+into the extension under "Save token". Never ask them to share the token with you.
 ```
 
 ## Architecture
