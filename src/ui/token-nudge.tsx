@@ -1,4 +1,4 @@
-import { Button, Flash } from '@primer/react'
+import { Banner, Button } from '@primer/react'
 import { useQuery } from '@tanstack/react-query'
 import { sendMessage } from '@/lib/messages'
 import { tokenStatusQuery } from '@/lib/use-token'
@@ -17,18 +17,25 @@ export function useTokenGate(): TokenGate {
 
 export function TokenNudge({ gate }: { gate: 'missing' | 'unreadable' }) {
   return (
-    <div className="rgp-bar">
+    <div className="rgp-bar" role={gate === 'missing' ? 'status' : 'alert'}>
       {gate === 'missing' ? (
-        <Flash variant="warning" role="status" className="rgp-bar-nudge">
-          <span>Add a GitHub token to use Refined GitHub Projects.</span>
-          <Button size="small" onClick={() => void sendMessage('openOptions', undefined)}>
-            Set up GitHub token
-          </Button>
-        </Flash>
+        <Banner
+          variant="warning"
+          className="rgp-bar-nudge"
+          title="Add a GitHub token to use Refined GitHub Projects."
+          primaryAction={
+            <Button size="small" onClick={() => void sendMessage('openOptions', undefined)}>
+              Add token
+            </Button>
+          }
+        />
       ) : (
-        <Flash variant="danger" role="alert" className="rgp-bar-nudge">
-          Could not verify GitHub access right now. Reload the page or reopen the extension.
-        </Flash>
+        <Banner
+          variant="critical"
+          className="rgp-bar-nudge"
+          title="Could not verify GitHub access right now."
+          description="Reload the page or reopen the extension."
+        />
       )}
     </div>
   )

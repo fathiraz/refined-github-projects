@@ -1,4 +1,4 @@
-import { Button, Flash, IconButton, VisuallyHidden } from '@primer/react'
+import { Button, IconButton, VisuallyHidden } from '@primer/react'
 import { TriangleDownIcon, XIcon } from '@primer/octicons-react'
 import {
   type KeyboardEvent,
@@ -41,7 +41,7 @@ import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
 import { RepoScopeWarning } from '@/ui/field-editor'
-import { BusyFlash, Palette, type PaletteRowSpec, paletteRows, selectRow } from '@/ui/palette'
+import { BusyNote, Palette, type PaletteRowSpec, paletteRows, selectRow } from '@/ui/palette'
 import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
@@ -568,21 +568,23 @@ export function SelectionBar() {
           </div>
         ) : null}
 
-        {/* Palette already renders its own BusyFlash while a step is open —
+        {/* Palette already renders its own BusyNote while a step is open —
           this one covers Apply firing with the palette already closed. */}
-        {busy && !step ? <BusyFlash /> : null}
+        {busy && !step ? <BusyNote /> : null}
         {nothing?.chips === chips && nothing.selected === selected ? (
-          <Flash variant="warning">
+          <p className="rgp-step-note">
             {pullRequestsOnly
               ? 'This change only works on issues. Select at least one issue.'
               : 'Nothing to change on the selected items.'}
-          </Flash>
+          </p>
         ) : null}
 
         {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
 
         {skipped > 0 ? (
-          <Flash>{plural(skipped, 'pull request')} will be skipped. This change only works on issues.</Flash>
+          <p className="rgp-step-note">
+            {plural(skipped, 'pull request')} will be skipped. This change only works on issues.
+          </p>
         ) : null}
 
         {chips.length > 0 ? (

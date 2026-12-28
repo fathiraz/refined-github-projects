@@ -1,4 +1,4 @@
-import { Button, Checkbox, Flash, FormControl, SegmentedControl, Select, TextInput } from '@primer/react'
+import { Button, Checkbox, FormControl, SegmentedControl, Select, TextInput } from '@primer/react'
 import { type ReactNode, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { UPDATE_ISSUE_TITLE, UPDATE_PR_TITLE } from '@/lib/github'
@@ -79,14 +79,18 @@ export function RenameBody(props: PaletteProps): ReactNode {
       <div className="rgp-rename-body">
         {rule.tab === 'replace' ? (
           <>
-            <label className="rgp-palette-field">
-              <span>Find</span>
+            <FormControl className="rgp-rename-find">
+              <FormControl.Label>Find</FormControl.Label>
               <TextInput
+                block
                 value={rule.findText}
                 validationStatus={error !== null ? 'error' : undefined}
                 onChange={(e) => setRule({ ...rule, findText: e.target.value })}
               />
-            </label>
+              {error !== null ? (
+                <FormControl.Validation variant="error">{error}</FormControl.Validation>
+              ) : null}
+            </FormControl>
             <label className="rgp-palette-field">
               <span>Replace with</span>
               <TextInput
@@ -110,7 +114,6 @@ export function RenameBody(props: PaletteProps): ReactNode {
                 <FormControl.Label>Case sensitive</FormControl.Label>
               </FormControl>
             </div>
-            {error !== null ? <Flash variant="danger">{error}</Flash> : null}
           </>
         ) : null}
         {rule.tab === 'prefix' ? (

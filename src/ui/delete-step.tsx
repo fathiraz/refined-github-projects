@@ -1,4 +1,4 @@
-import { Button, Flash, FormControl, TextInput } from '@primer/react'
+import { Button, FormControl, TextInput } from '@primer/react'
 import { TrashIcon } from '@primer/octicons-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { LOADING_NOTE, plural } from '@/lib/command-bar'
@@ -12,7 +12,10 @@ import {
 } from '@/lib/delete-plan'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
-import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
+import { type PaletteProps, StepBanner, StepFoot, runStep } from '@/ui/palette'
+
+const STAYS = 'The issues and pull requests stay where they are.'
+const LOST = "Their values in this project's fields are lost, and this cannot be undone."
 
 /** Delete: one confirm step, no undo. What it lists and what Confirm sends are
  *  the snapshot taken when it opened, so a selection that moves underneath it
@@ -53,17 +56,21 @@ export function DeleteBody(props: PaletteProps): ReactNode {
         {count === 0 ? 'Nothing to remove' : `Remove ${plural(count, 'item')} from this project?`}
       </p>
       {stale ? (
-        <Flash variant="warning">
-          The selection changed. Go back and open Remove from project again.
-        </Flash>
+        <StepBanner
+          variant="warning"
+          title="The selection changed. Go back and open Remove from project again."
+        />
       ) : null}
       {snapshot.projectId === undefined ? <p className="rgp-step-note">{LOADING_NOTE}</p> : null}
       {count > 0 ? (
         <>
-          <Flash variant="warning">
-            Removes {plural(count, 'item')} from the project. The issues and pull requests are not
-            deleted.
-          </Flash>
+          {stale ? (
+            <p className="rgp-step-note">
+              {STAYS} {LOST}
+            </p>
+          ) : (
+            <StepBanner variant="warning" title={STAYS} description={LOST} />
+          )}
           <ul className="rgp-step-list">
             {shown.map((title, i) => (
               <li key={i}>{title}</li>
@@ -102,9 +109,6 @@ export function DeleteBody(props: PaletteProps): ReactNode {
           />
         </FormControl>
       ) : null}
-      <p className="rgp-delete-warn">
-        Their values in this project's fields are lost. This cannot be undone.
-      </p>
       <StepFoot cancelRef={cancelRef} onCancel={back}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
           {count === 0 ? 'Remove' : `Remove ${plural(count, 'item')}`}

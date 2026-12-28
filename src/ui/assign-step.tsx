@@ -3,7 +3,6 @@ import {
   Avatar,
   Button,
   Checkbox,
-  Flash,
   FormControl,
   Radio,
   RadioGroup,
@@ -19,7 +18,7 @@ import { itemKey } from '@/lib/project-table-dom'
 import { type Strategy, assignRun, assignTasks, distribute } from '@/lib/random-assign-plan'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { RepoScopeWarning, fetchRepoOptions } from '@/ui/field-editor'
-import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
+import { type PaletteProps, StepBanner, StepFoot, runStep } from '@/ui/palette'
 
 const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
   { value: 'balanced', label: 'Even', help: 'Everyone gets the same number' },
@@ -103,9 +102,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
       )
     }
     const failed = people.isError ? (
-      <Flash variant="danger" role="alert">
-        Could not load the repository's people.
-      </Flash>
+      <StepBanner variant="critical" title="Could not load the repository's people." alert />
     ) : null
     if (rows.length === 0)
       return (
@@ -148,9 +145,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
         Share {plural(items.length, 'selected item')} between the people you pick.
       </p>
       {stale ? (
-        <Flash variant="warning" role="status">
-          The selection changed. Open Share out between people again.
-        </Flash>
+        <p className="rgp-step-note">The selection changed. Open Share out between people again.</p>
       ) : null}
       {items.length < snapshot.keys.length ? (
         <p className="rgp-step-note" role="status">

@@ -58,19 +58,14 @@ const type = (el: HTMLInputElement, value: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
-const check = (label: string) =>
-  act(() =>
-    [...host.querySelectorAll('label')]
-      .find((l) => l.textContent === label)!
-      .querySelector<HTMLInputElement>('input')
-      ?.click(),
-  )
+/** The first checkbox on the step is "Use a regular expression". */
+const useRegex = () => act(() => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click())
 
 describe('the rename step reports a bad regular expression', () => {
   it('as the Find field’s own validation message, not a banner', () => {
     act(() => root.render(createElement(RenameBody, props)))
     expect(find().getAttribute('aria-invalid')).not.toBe('true')
-    check('Use a regular expression')
+    useRegex()
     type(find(), '(')
 
     const field = find()
@@ -84,7 +79,7 @@ describe('the rename step reports a bad regular expression', () => {
 
   it('clears the message once the expression is valid again', () => {
     act(() => root.render(createElement(RenameBody, props)))
-    check('Use a regular expression')
+    useRegex()
     type(find(), '(')
     type(find(), 'task')
     expect(find().getAttribute('aria-invalid')).not.toBe('true')

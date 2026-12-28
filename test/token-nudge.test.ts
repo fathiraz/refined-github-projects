@@ -102,7 +102,8 @@ describe('the token nudge', () => {
     expect(host.querySelector('input')).toBeNull()
     expect(host.querySelector('.rgp-bar-count')).toBeNull()
     const buttons = [...host.querySelectorAll('button')]
-    expect(buttons.map((b) => b.textContent)).toEqual(['Add token'])
+    // Banner draws its action twice and lets CSS show one, so both copies are the same button.
+    expect(new Set(buttons.map((b) => b.textContent))).toEqual(new Set(['Add token']))
 
     chord()
     expect(palette.snapshot()).toBeNull()
