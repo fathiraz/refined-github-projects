@@ -299,6 +299,16 @@ describe('a stale snapshot never deletes', () => {
     expect(notes).toContain(`${STAY} ${LOST}`)
   })
 
+  it('announces the stale Banner, which appears after the step opened, and leaves the warning at open unannounced', () => {
+    const all = items(4)
+    show(propsFor(all, keys(all.slice(0, 2))))
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].closest('[role="status"]')).toBeNull()
+    show(propsFor(all, keys(all.slice(0, 3))))
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].closest('[role="status"]')).toBeTruthy()
+  })
+
   it('disables Confirm when the selection grows or shrinks', () => {
     const all = items(4)
     show(propsFor(all, keys(all.slice(0, 2))))
