@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
 /** The React roots the pages created in this test, so cleanup can unmount them. */
@@ -58,6 +58,16 @@ async function mount(page: 'popup' | 'options', status: unknown) {
   await act(async () => new Promise((r) => setTimeout(r, 0)))
   return root
 }
+
+// The first import of a page transforms its whole module graph, which is the slow part (about 1.3 s
+// here, over vitest's 5 s test timeout on a loaded machine). Pay it once, in a hook with its own
+// budget, so no test's time depends on it: later mounts re-evaluate the transformed modules.
+beforeAll(async () => {
+  fakeBrowser.runtime.getManifest = (() => ({ version: '0.0.0' })) as never
+  await mount('popup', null)
+  await mount('options', null)
+  await unmountPages()
+}, 60_000)
 
 beforeEach(() => {
   send.mockReset()
