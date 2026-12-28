@@ -372,7 +372,8 @@ describe('AssignBody: Apply', () => {
     const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
       n.textContent?.startsWith('The selection changed'),
     )
-    expect(staleNote?.closest('[role="status"]')).not.toBeNull()
+    expect(staleNote).toBeTruthy()
+    expect(staleNote!.closest('[role="status"]')).toBeTruthy()
     expect(host.querySelectorAll('section')).toHaveLength(0)
     expect(applyButton().disabled).toBe(true)
     await click(applyButton())

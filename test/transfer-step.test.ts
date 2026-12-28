@@ -373,7 +373,8 @@ describe('choosing a destination shows what will and will not move', () => {
     const skippedNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
       n.textContent?.startsWith('3 items cannot be transferred'),
     )
-    expect(skippedNote?.closest('[role="status"]')).not.toBeNull()
+    expect(skippedNote).toBeTruthy()
+    expect(skippedNote!.closest('[role="status"]')).toBeTruthy()
     expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
     const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)
@@ -510,7 +511,8 @@ describe('a stale snapshot never transfers', () => {
     const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
       n.textContent?.startsWith('The selection changed.'),
     )
-    expect(staleNote?.closest('[role="status"]')).not.toBeNull()
+    expect(staleNote).toBeTruthy()
+    expect(staleNote!.closest('[role="status"]')).toBeTruthy()
     expect(banners()).toHaveLength(0)
     expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
     await click(button(/^Transfer 2 issues to/))
