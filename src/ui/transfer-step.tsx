@@ -222,7 +222,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
         </p>
       ) : null}
       {foreign > 0 ? (
-        <p className="rgp-step-note">
+        <p className="rgp-step-note" role="status">
           {foreign} selected {foreign === 1 ? 'issue belongs' : 'issues belong'} to another account
           and will be skipped.
         </p>
