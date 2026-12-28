@@ -92,10 +92,9 @@ function Sprint(props: PaletteProps): ReactNode {
       return (
         <>
           <p className="rgp-step-note">Sprint tracking isn&apos;t set up for this project yet.</p>
-          <p className="rgp-step-note">Each GitHub project has its own sprint configuration.</p>
           <div className="rgp-palette-foot">
             <Button size="small" variant="primary" onClick={() => setView('settings')}>
-              Set Up Sprint
+              Set up sprint
             </Button>
           </div>
         </>
@@ -247,7 +246,7 @@ function ProgressView(props: {
         </Button>
         {active ? (
           <Button size="small" variant="danger" disabled={live} onClick={props.onEnd}>
-            End Sprint
+            End sprint
           </Button>
         ) : null}
       </div>
@@ -340,7 +339,7 @@ function EndView(props: {
         </p>
         {writes.length === 0 ? (
           <p className="rgp-step-note" role="status">
-            Done! All items are finished.
+            All items are done. Nothing to move.
           </p>
         ) : (
           <>
@@ -377,7 +376,7 @@ function EndView(props: {
       {body()}
       <StepFoot onCancel={props.onBack}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
-          End Sprint
+          End sprint
         </Button>
       </StepFoot>
     </>

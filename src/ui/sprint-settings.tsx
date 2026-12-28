@@ -105,7 +105,7 @@ export function SettingsForm(props: {
   if (iterationFields.length === 0) {
     return (
       <>
-        <p className="rgp-step-note">This project has no iteration fields.</p>
+        <p className="rgp-step-note">Add an iteration field to this project to use sprints.</p>
         <StepFoot onCancel={props.onDone} />
       </>
     )
@@ -115,7 +115,7 @@ export function SettingsForm(props: {
     <>
       {error ? <Flash variant="danger">{error}</Flash> : null}
       <FormControl>
-        <FormControl.Label>Sprint field (Iteration)</FormControl.Label>
+        <FormControl.Label>Sprint field</FormControl.Label>
         <Select
           value={sprintFieldId}
           onChange={(e) => setSprintFieldId(e.currentTarget.value)}
@@ -136,7 +136,7 @@ export function SettingsForm(props: {
       </FormControl>
 
       <FormControl>
-        <FormControl.Label>Done condition field</FormControl.Label>
+        <FormControl.Label>Field that marks an item done</FormControl.Label>
         <Select
           value={doneFieldId}
           onChange={(e) => {
@@ -157,7 +157,7 @@ export function SettingsForm(props: {
 
       {doneField && !isText ? (
         <RadioGroup name="sprint-done-option">
-          <RadioGroup.Label>Done option</RadioGroup.Label>
+          <RadioGroup.Label>Done means</RadioGroup.Label>
           {doneField.options.map((o) => (
             <FormControl key={o.id}>
               <Radio
@@ -200,13 +200,13 @@ export function SettingsForm(props: {
         <div className="rgp-sprint-advanced-body">
           {doneField && !isText ? (
             <FormControl>
-              <FormControl.Label>Not started option (optional)</FormControl.Label>
+              <FormControl.Label>Count everything as done except (optional)</FormControl.Label>
               <Select
                 value={notStartedId}
                 onChange={(e) => setNotStartedId(e.currentTarget.value)}
                 block
               >
-                <Select.Option value="">None (only count exact done option)</Select.Option>
+                <Select.Option value="">None (only count the done value)</Select.Option>
                 {doneField.options
                   .filter((o) => o.id !== doneOptionId)
                   .map((o) => (
@@ -215,17 +215,15 @@ export function SettingsForm(props: {
                     </Select.Option>
                   ))}
               </Select>
-              <FormControl.Caption>
-                When set, every status except this one counts as done, not just the done option.
-              </FormControl.Caption>
+              <FormControl.Caption>Leave empty to count only the done value.</FormControl.Caption>
             </FormControl>
           ) : null}
 
           <div className="rgp-sprint-rules">
-            <span className="rgp-step-note">Exclude from migration (optional)</span>
+            <span className="rgp-step-note">Leave these in the old sprint (optional)</span>
             {rules.length === 0 ? (
               <span className="rgp-step-note">
-                No exclusion rules yet. Matching open items stay in the ended sprint.
+                No rules yet. Matching open items stay in the old sprint.
               </span>
             ) : null}
             {rules.map((c, i) => {
@@ -287,7 +285,7 @@ export function SettingsForm(props: {
                   <Button
                     size="small"
                     variant="invisible"
-                    aria-label="Remove exclusion"
+                    aria-label="Remove rule"
                     onClick={() => setRules((now) => now.filter((_, at) => at !== i))}
                   >
                     <XIcon size={12} />
@@ -311,13 +309,13 @@ export function SettingsForm(props: {
                 ])
               }
             >
-              Add exclusion
+              Add a rule
             </Button>
           </div>
 
           {numberFields.length > 0 ? (
             <FormControl>
-              <FormControl.Label>Story points field (optional)</FormControl.Label>
+              <FormControl.Label>Points field (optional)</FormControl.Label>
               <Select
                 value={pointsFieldId}
                 onChange={(e) => setPointsFieldId(e.currentTarget.value)}
@@ -343,7 +341,7 @@ export function SettingsForm(props: {
           disabled={!canSave || saving}
           onClick={() => void save()}
         >
-          Save Settings
+          Save
         </Button>
       </StepFoot>
     </>
