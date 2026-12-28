@@ -568,7 +568,7 @@ describe('the field list', () => {
 
   it('says so when no field matches the query, and only then', async () => {
     await setValue(bar(), 'zzzz')
-    expect(palettes()).toContain('No fields match the query, try a different search.')
+    expect(palettes()).toContain('No fields match "zzzz".')
     await setValue(bar(), 'Lab')
     expect(palettes()).not.toContain('No fields match')
   })

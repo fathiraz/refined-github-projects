@@ -441,7 +441,7 @@ function rootBody(props: PaletteProps, only: 'fields' | 'actions' | undefined): 
         </div>
       ) : null}
       {query.trim() && selected.size > 0 && !rows.some((r) => r.kind === 'field') ? (
-        <div className="rgp-palette-note">No fields match the query, try a different search.</div>
+        <div className="rgp-palette-note">No fields match &quot;{query.trim()}&quot;.</div>
       ) : null}
       <OptionList label={rootNames(only, query).list}>
         {sections.map(([section, group]) => (
