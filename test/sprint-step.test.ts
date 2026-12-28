@@ -782,13 +782,28 @@ describe('End Sprint', () => {
     ).toBe(true)
   })
 
-  it('says "All items are done. Nothing to move." and queues nothing when every item is done', async () => {
+  it('says "Nothing is open to move." and queues nothing when every item is done', async () => {
     await endView([item('d1', { ...inSprint('ITER_15'), ...status('O_done') })])
     await begin()
-    expect(text()).toContain('All items are done. Nothing to move.')
+    expect(text()).toContain('Nothing is open to move.')
+    expect(text()).not.toContain('All items are done')
     expect(confirm().disabled).toBe(true)
     await click(confirm())
     expect(enqueue).not.toHaveBeenCalled()
+  })
+
+  it('says "Nothing is open to move." when an exclusion rule leaves only open items behind', async () => {
+    await endView([item('o2', { ...inSprint('ITER_15'), ...status('O_todo') }, 'Write the docs')])
+    await show()
+    await click(button('Settings'))
+    await click(button('Add a rule'))
+    await change(byLabel('Exclusion field'), 'F_status')
+    await change(byLabel('Exclusion option'), 'O_todo')
+    await click(button('Save'))
+    await click(button('End sprint'))
+    expect(text()).toContain('Nothing is open to move.')
+    expect(text()).not.toContain('All items are done')
+    expect(confirm().disabled).toBe(true)
   })
 
   it('adds an exclusion rule in Settings, and End Sprint then leaves the matching open item', async () => {

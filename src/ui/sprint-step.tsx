@@ -339,7 +339,7 @@ function EndView(props: {
         </p>
         {writes.length === 0 ? (
           <p className="rgp-step-note" role="status">
-            All items are done. Nothing to move.
+            Nothing is open to move.
           </p>
         ) : (
           <>
