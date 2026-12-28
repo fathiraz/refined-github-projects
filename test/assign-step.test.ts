@@ -123,7 +123,7 @@ const queued = () =>
 describe('the Random assign palette row', () => {
   it('lists Random assign right after Reorder items, with an A hint', () => {
     const labels = ACTIONS.map((a) => a.label)
-    expect(labels.indexOf('Share out between people')).toBe(labels.indexOf('Reorder items') + 1)
+    expect(labels.indexOf('Share out between people')).toBe(labels.indexOf('Move items') + 1)
     expect(ACTIONS.find((a) => a.kind === 'assign')).toMatchObject({ kbd: 'A' })
   })
 
@@ -140,7 +140,7 @@ describe('the Random assign palette row', () => {
       paletteRows([], '', [], n).flatMap((r) => (r.kind === 'action' ? [r.action.label] : []))
     const secondary = [
       'Rename titles',
-      'Reorder items',
+      'Move items',
       'Share out between people',
       'Transfer issues',
       'Export CSV',

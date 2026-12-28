@@ -129,9 +129,17 @@ export const ACTIONS: PaletteAction[] = [
   {
     kind: 'reorder',
     icon: SortAscIcon,
-    label: 'Reorder items',
+    label: 'Move items',
     hint: 'Move to the top, bottom or next to an item',
-    aliases: ['Custom position', 'Top of board', 'Bottom of board'],
+    aliases: [
+      'Reorder items',
+      'Reorder',
+      'Custom position',
+      'Top of board',
+      'Bottom of board',
+      'Move to top',
+      'Move to bottom',
+    ],
     kbd: 'O',
   },
   {

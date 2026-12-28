@@ -10,6 +10,15 @@ const OLD_NAMES: [string, string][] = [
   ['Top of board', 'reorder'],
   ['Bottom of board', 'reorder'],
   ['Delete', 'delete'],
+  ['Reorder items', 'reorder'],
+  ['Reorder', 'reorder'],
+]
+
+// The new visible names of the Move step's options are searchable too.
+const NEW_NAMES: [string, string][] = [
+  ['Move to top', 'reorder'],
+  ['Move to bottom', 'reorder'],
+  ['Next to an item', 'reorder'],
 ]
 
 const kindsFor = (query: string, count = 1) =>
@@ -22,7 +31,7 @@ describe('plain action names and their old names as search aliases', () => {
       'Sprint',
       'Duplicate with links',
       'Rename titles',
-      'Reorder items',
+      'Move items',
       'Share out between people',
       'Transfer issues',
       'Export CSV',
@@ -31,6 +40,11 @@ describe('plain action names and their old names as search aliases', () => {
   })
 
   it.each(OLD_NAMES)('finds the action for the old name %s', (name, kind) => {
+    expect(kindsFor(name)).toContain(kind)
+    expect(kindsFor(name.toUpperCase())).toContain(kind)
+  })
+
+  it.each(NEW_NAMES)('finds the action for the new name %s', (name, kind) => {
     expect(kindsFor(name)).toContain(kind)
     expect(kindsFor(name.toUpperCase())).toContain(kind)
   })

@@ -325,7 +325,7 @@ describe('palette rows keep the contract the bar input relies on', () => {
 
   it('a click selects the row', async () => {
     await open({ kind: 'root' })
-    const row = options().find((o) => o.textContent?.includes('Reorder items'))!
+    const row = options().find((o) => o.textContent?.includes('Move items'))!
     await act(async () => row.click())
     expect(palette.snapshot()).toEqual({ kind: 'reorder' })
   })
