@@ -25,3 +25,14 @@ describe('popup shell sizing', () => {
     expect(css).toMatch(/width:\s*320px/)
   })
 })
+
+describe('the disconnect link colour', () => {
+  const token = readFileSync(resolve(process.cwd(), 'src/ui/token.css'), 'utf8')
+
+  it('wins over Primer by specificity, not by !important', () => {
+    expect(token).toMatch(
+      /\.rgp-acct-footer \.rgp-disconnect-link\s*\{[^}]*color:\s*var\(--fgColor-danger\);/,
+    )
+    expect(token).not.toMatch(/!important/)
+  })
+})

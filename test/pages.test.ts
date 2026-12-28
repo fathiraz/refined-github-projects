@@ -67,7 +67,7 @@ beforeAll(async () => {
   await mount('popup', null)
   await mount('options', null)
   await unmountPages()
-}, 60_000)
+}, 20_000)
 
 beforeEach(() => {
   send.mockReset()
@@ -194,6 +194,25 @@ describe('the setup page', () => {
     expect(root.textContent).not.toContain('Required scopes')
   })
 
+  it('names the missing permissions under the panel, with the link to create a token, for a classic token that lacks some', async () => {
+    const root = await mount('options', { ...CONNECTED, scopes: ['repo'] })
+    const panel = root.querySelector('.rgp-setup-scopes-panel')!
+    const warning = panel.querySelector('.rgp-scope-chips-warning')!
+    expect(warning.textContent).toContain("Organization projects won't load without project, read:org.")
+    expect(warning.querySelector('code')?.textContent).toBe('project, read:org')
+    const link = warning.querySelector('a')!
+    expect(link.href).toBe(PAT_URL)
+    expect(link.textContent).toBe('Create a token with these permissions')
+  })
+
+  it('shows no missing-permission warning on the setup page when all three are granted or the token is fine-grained', async () => {
+    for (const scopes of [['repo', 'project', 'read:org'], null]) {
+      const root = await mount('options', { ...CONNECTED, scopes })
+      expect(root.querySelector('.rgp-scope-chips-warning'), String(scopes)).toBeNull()
+      expect(root.textContent, String(scopes)).not.toContain("won't load without")
+    }
+  })
+
   it('opens as its own tab, with the hero, a four-point checklist and the token card', async () => {
     const html = readFileSync('src/entries/options/index.html', 'utf8')
     expect(html).toContain('<meta name="manifest.open_in_tab" content="true" />')
@@ -273,6 +292,31 @@ describe('the popup and the setup page', () => {
       await click(button(footer as HTMLElement, 'Disconnect'))
       expect(button(root, 'Stay connected'), page).toBeDefined()
       expect(root.textContent, page).not.toContain('Keep it')
+    }
+  })
+
+  it('turn off spell check and autofill on the token field, revealed or not', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      const root = await mount(page, null)
+      const { input } = field(root)
+      expect(input.getAttribute('spellcheck'), page).toBe('false')
+      expect(input.getAttribute('autocomplete'), page).toBe('off')
+      await click(root.querySelector('[aria-label="Show token"]')!)
+      expect(field(root).input.type, page).toBe('text')
+      expect(field(root).input.getAttribute('spellcheck'), page).toBe('false')
+      expect(field(root).input.getAttribute('autocomplete'), page).toBe('off')
+    }
+  })
+
+  it('put the status title under the page heading: h2 on the popup, h3 on the setup page', async () => {
+    for (const [page, tag] of [
+      ['popup', 'H2'],
+      ['options', 'H3'],
+    ] as const) {
+      const root = await mount(page, CONNECTED)
+      const title = root.querySelector('[role="status"] section h2, [role="status"] section h3')
+      expect(title?.tagName, page).toBe(tag)
+      expect(title?.textContent, page).toBe('Connected as @example-user')
     }
   })
 
