@@ -85,9 +85,9 @@ describe('FieldEditor: the Add or remove control', () => {
 })
 
 const labelFor = (el: Element) => host.querySelector(`label[for="${el.id}"]`)?.textContent
-const press = (el: Element, key: string) =>
+const press = (el: Element, key: string, init: KeyboardEventInit = {}) =>
   act(() => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
   })
 const typeInto = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   act(() => {
@@ -110,6 +110,14 @@ describe('FieldEditor: the Description editor', () => {
       [...host.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')),
     ).toEqual(names)
     for (const name of names) expect(tool(name).closest('label')).toBeNull()
+  })
+
+  it('fills the panel width, as its single-line sibling does', async () => {
+    await show(editor('rgp:body'))
+    await show(editor('rgp:title'))
+    expect(host.querySelector('input')!.closest('[data-block]')).not.toBeNull()
+    await show(editor('rgp:body'))
+    expect(textarea().closest('[data-block]')).not.toBeNull()
   })
 
   it('does not press Bold when the field name is clicked', async () => {
@@ -200,6 +208,16 @@ describe('FieldEditor: the pickers', () => {
     await press(input(), 'Enter')
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onCommit.mock.calls[0][0]).toMatchObject({ optionId: 'U_2' })
+  })
+
+  it('does not commit a row when Enter confirms an IME candidate', async () => {
+    const onCommit = vi.fn()
+    await show(editor('rgp:assignees', { items, onCommit }))
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
+    await press(input(), 'Enter', { isComposing: true })
+    expect(onCommit).not.toHaveBeenCalled()
+    await press(input(), 'Enter')
+    expect(onCommit).toHaveBeenCalledTimes(1)
   })
 
   it('still commits a clicked row', async () => {
