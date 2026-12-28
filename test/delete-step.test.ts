@@ -78,6 +78,12 @@ const button = (text: string | RegExp) =>
   )!
 const click = (el: Element) => act(() => (el as HTMLElement).click())
 const text = () => host.textContent ?? ''
+/** Primer's Banner is a `section` named by its title: the one message a screen reader lands on. */
+const banners = () => [...host.querySelectorAll<HTMLElement>('section')]
+const nameOf = (el: HTMLElement) =>
+  document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent
+const STAY = 'The issues and pull requests stay where they are.'
+const LOST = "Their values in this project's fields are lost, and this cannot be undone."
 const typeInto = (input: HTMLInputElement, value: string) =>
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -97,15 +103,17 @@ describe('the delete step says what it will do', () => {
   it('says the issues and pull requests are not deleted', () => {
     const all = items(3)
     show(propsFor(all, keys(all)))
-    expect(text()).toContain('Removes 3 items from the project.')
-    expect(text()).toContain('The issues and pull requests are not deleted.')
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].getAttribute('data-variant')).toBe('warning')
+    expect(nameOf(banners()[0])).toBe(STAY)
+    expect(text()).not.toContain('Removes 3 items from the project.')
   })
 
   it('warns that it cannot be undone, even for one item', () => {
     show(propsFor(items(1), keys(items(1))))
-    expect(text()).toContain(
-      "Their values in this project's fields are lost. This cannot be undone.",
-    )
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].textContent).toContain(LOST)
+    expect(host.querySelector('.rgp-delete-warn')).toBeNull()
   })
 
   it('says item, not items, for one', () => {
@@ -150,7 +158,7 @@ describe('the delete step says what it will do', () => {
   it('says nothing about pull requests when there are none', () => {
     const all = items(2)
     show(propsFor(all, keys(all)))
-    expect(text()).not.toMatch(/pull request(?!s are not deleted)/)
+    expect(text()).not.toMatch(/pull request(?!s stay)/)
   })
 
   it('says how many selected items are not loaded and will not be deleted', () => {
@@ -275,6 +283,20 @@ describe('a stale snapshot never deletes', () => {
     expect(button(/^Remove/).disabled).toBe(true)
     click(button(/^Remove/))
     expect(enqueue).not.toHaveBeenCalled()
+  })
+
+  it('shows the stale message as the one Banner and demotes the consequence to a plain note', () => {
+    const all = items(4)
+    show(propsFor(all, keys(all.slice(0, 2))))
+    expect(nameOf(banners()[0])).toBe(STAY)
+    show(propsFor(all, keys(all.slice(0, 3))))
+    expect(banners()).toHaveLength(1)
+    expect(nameOf(banners()[0])).toBe(
+      'The selection changed. Go back and open Remove from project again.',
+    )
+    expect(banners()[0].getAttribute('data-variant')).toBe('warning')
+    const notes = [...host.querySelectorAll('.rgp-step-note')].map((n) => n.textContent)
+    expect(notes).toContain(`${STAY} ${LOST}`)
   })
 
   it('disables Confirm when the selection grows or shrinks', () => {
