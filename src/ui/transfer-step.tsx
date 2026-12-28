@@ -206,7 +206,9 @@ export function TransferBody(props: PaletteProps): ReactNode {
 
   const total = snapshot ? snapshot.keys.length : selected.size
   const confirmLabel = snapshot
-    ? `Transfer ${plural(eligible, 'issue')} to ${snapshot.target.nameWithOwner}`
+    ? `Transfer ${plural(eligible, 'issue')} to ${snapshot.target.nameWithOwner}${
+        skipped.length > 0 ? ` (${eligible} of ${total})` : ''
+      }`
     : `Transfer ${plural(total, 'issue')}`
 
   return (

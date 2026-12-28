@@ -322,7 +322,7 @@ describe('choosing a destination shows what will and will not move', () => {
     const mixed = [item(1), item(2, { typename: 'PullRequest' }), item(3, { repoId: 'R_repo-b' })]
     await show(propsFor(mixed, keys(mixed)))
     await click(row('repo-b'))
-    expect(button('Transfer 1 issue to example-org/repo-b').disabled).toBe(false)
+    expect(button('Transfer 1 issue to example-org/repo-b (1 of 3)').disabled).toBe(false)
     act(() => root.unmount())
     root = createRoot(host)
     const same = [item(1, { repoId: 'R_repo-b' })]
@@ -381,7 +381,7 @@ describe('choosing a destination shows what will and will not move', () => {
     ]
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
-    expect(button('Transfer 1 issue to example-org/repo-b').disabled).toBe(false)
+    expect(button('Transfer 1 issue to example-org/repo-b (1 of 3)').disabled).toBe(false)
     await click(button('Show details'))
     expect(
       [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent),
