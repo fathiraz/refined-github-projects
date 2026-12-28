@@ -242,6 +242,8 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
    *  commits it. */
   function listKeys(count: number, pick: (i: number) => void) {
     return (e: KeyboardEvent<HTMLInputElement>) => {
+      // The key that confirms an IME candidate belongs to the composition.
+      if (e.nativeEvent.isComposing) return
       const at = Math.min(cursor, count - 1)
       if (e.key === 'Enter') {
         e.preventDefault()
@@ -338,7 +340,13 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
         </div>
         <FormControl className="rgp-step-field">
           <FormControl.Label>{field.name}</FormControl.Label>
-          <Textarea ref={bodyRef} rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <Textarea
+            block
+            ref={bodyRef}
+            rows={6}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
         </FormControl>
         <StepFoot onCancel={onCancel}>
           <Button

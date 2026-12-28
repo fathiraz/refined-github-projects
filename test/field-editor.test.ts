@@ -87,7 +87,9 @@ describe('FieldEditor: the Add or remove control', () => {
 const labelFor = (el: Element) => host.querySelector(`label[for="${el.id}"]`)?.textContent
 const press = (el: Element, key: string, init: KeyboardEventInit = {}) =>
   act(() => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    )
   })
 const typeInto = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   act(() => {
