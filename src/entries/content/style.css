@@ -911,7 +911,7 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 /* Amber everywhere while paused, so the meaning never rests on the bar alone. */
 .rgp-queue-paused .rgp-queue-title,
 .rgp-queue-paused .rgp-queue-count,
-.rgp-queue-paused .rgp-queue-head svg {
+.rgp-queue-paused .rgp-queue-head > svg {
   color: var(--fgColor-attention);
 }
 
@@ -927,11 +927,11 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 /* A failed write still advances the counter, so the bar reads 100%. The icon
    colour is what says the run wasn't clean. */
 .rgp-queue-partial .rgp-queue-title,
-.rgp-queue-partial .rgp-queue-head svg {
+.rgp-queue-partial .rgp-queue-head > svg {
   color: var(--fgColor-attention);
 }
 
-.rgp-queue-done .rgp-queue-head svg {
+.rgp-queue-done .rgp-queue-head > svg {
   color: var(--fgColor-success);
 }
 
@@ -1172,7 +1172,8 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   }
 
   .rgp-palette,
-  .rgp-hover {
+  .rgp-hover,
+  .rgp-queue-head .rgp-queue-busy { /* Primer's Spinner animates with no guard of its own; two classes beat its one */
     animation: none;
   }
 }

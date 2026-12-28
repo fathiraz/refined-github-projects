@@ -49,7 +49,7 @@ function sentence(s: QueueState, phase: QueuePhase): string {
     case 'partial':
       return `${s.done} of ${s.total} done, ${s.failed} failed.`
     default:
-      return `Done. ${s.done} of ${s.total} updated.`
+      return `Done. ${s.done} of ${s.total} updated. Reload to see the changes.`
   }
 }
 
@@ -76,7 +76,7 @@ export function QueueToast() {
     <div className={`rgp-queue rgp-queue-${phase}`}>
       {liveRegion(sentence(s, phase))}
       <div className="rgp-queue-head">
-        {live ? <Spinner size="small" srText={null} /> : null}
+        {live ? <Spinner className="rgp-queue-busy" size="small" srText={null} /> : null}
         {phase === 'partial' ? <AlertIcon size={13} /> : null}
         {phase === 'done' ? <CheckCircleIcon size={13} /> : null}
         <span className="rgp-queue-title">{queueTitle(s)}</span>
