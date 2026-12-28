@@ -112,7 +112,7 @@ Use Refined GitHub Projects for hands-on work in the table you are looking at:
 | Scope | Why |
 |-------|-----|
 | `project` | Write to project items and fields |
-| `read:org` | Read the boards of organizations |
+| `read:org` | Read organization projects |
 | `repo` | Edit issues, labels and assignees |
 
 The token is stored on your device, in the extension's own storage. See [PRIVACY.md](PRIVACY.md).

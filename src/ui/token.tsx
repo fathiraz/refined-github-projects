@@ -64,12 +64,16 @@ export function StatusCallout(props: {
   kind: PopupKind
   login?: string | null
   error?: string | null
+  /** The title's heading level: `h2` unless the page already has an `h2` this sits under. */
+  headingLevel?: 'h2' | 'h3'
 }) {
   const view = statusCallout(props.kind, { login: props.login, error: props.error })
   if (!view) return null
   return (
     <div role="status">
-      <Banner variant={VARIANT[view.tone]} layout="compact" title={view.text} />
+      <Banner variant={VARIANT[view.tone]} layout="compact">
+        <Banner.Title as={props.headingLevel ?? 'h2'}>{view.text}</Banner.Title>
+      </Banner>
     </div>
   )
 }
@@ -91,6 +95,18 @@ export function ScopeMark({ status, className }: { status: ScopeStatus; classNam
   )
 }
 
+/** Names the permissions a classic token lacks, and where to create one that has them. */
+export function ScopeWarning({ missing }: { missing: string[] }) {
+  return (
+    <p className="rgp-scope-chips-warning">
+      Organization projects won't load without <code>{missing.join(', ')}</code>.{' '}
+      <a href={PAT_URL} target="_blank" rel="noreferrer">
+        Create a token with these permissions
+      </a>
+    </p>
+  )
+}
+
 export function ScopeChips({ scopes }: { scopes: string[] | null }) {
   const missing = missingScopes(scopes)
   return (
@@ -105,14 +121,7 @@ export function ScopeChips({ scopes }: { scopes: string[] | null }) {
           )
         })}
       </div>
-      {missing.length > 0 ? (
-        <p className="rgp-scope-chips-warning">
-          Organization projects won't load without <code>{missing.join(', ')}</code>.{' '}
-          <a href={PAT_URL} target="_blank" rel="noreferrer">
-            Create a token with these permissions
-          </a>
-        </p>
-      ) : null}
+      {missing.length > 0 ? <ScopeWarning missing={missing} /> : null}
     </div>
   )
 }
@@ -194,6 +203,8 @@ export function TokenForm(
         <FormControl.Label>Personal access token</FormControl.Label>
         <TextInput
           type={showToken ? 'text' : 'password'}
+          spellCheck={false}
+          autoComplete="off"
           block
           disabled={view.fieldDisabled}
           value={props.token}

@@ -4,13 +4,14 @@ import { ThemeProvider } from '@primer/react/next'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { queryClient } from '@/lib/query-client'
-import { REQUIRED_SCOPES, scopeStatus } from '@/lib/scopes'
+import { missingScopes, REQUIRED_SCOPES, scopeStatus } from '@/lib/scopes'
 import { useToken } from '@/lib/use-token'
 import {
   AccountFooter,
   AccountRow,
   DisconnectConfirm,
   ScopeMark,
+  ScopeWarning,
   StatusCallout,
   TokenForm,
 } from '@/ui/token'
@@ -32,6 +33,7 @@ function Setup() {
   // would show three green checks before anything has been verified.
   const grantedScopes =
     view.kind === 'connected' || view.kind === 'confirm' ? (info?.scopes ?? undefined) : undefined
+  const missing = missingScopes(grantedScopes)
 
   return (
     <ThemeProvider colorMode="auto">
@@ -61,7 +63,12 @@ function Setup() {
             <section className="rgp-setup-token-card">
               <header className="rgp-setup-token-header">
                 <h2 className="rgp-setup-token-title">Connect your GitHub token</h2>
-                <StatusCallout kind={view.kind} login={info?.login} error={tk.error} />
+                <StatusCallout
+                  kind={view.kind}
+                  login={info?.login}
+                  error={tk.error}
+                  headingLevel="h3"
+                />
               </header>
 
               {view.kind === 'loading' ? null : (
@@ -100,6 +107,7 @@ function Setup() {
                         </div>
                       )
                     })}
+                    {missing.length > 0 ? <ScopeWarning missing={missing} /> : null}
                   </div>
                 </div>
               )}

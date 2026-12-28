@@ -115,7 +115,8 @@
   color: var(--fgColor-muted);
 }
 
-/* Primer's invisible button sets its own colour, hover included, at the same specificity. */
-.rgp-disconnect-link {
-  color: var(--fgColor-danger) !important;
+/* Primer's invisible button sets its colour inside `:where()`, so this wins on specificity alone;
+   hover changes only its background and border. */
+.rgp-acct-footer .rgp-disconnect-link {
+  color: var(--fgColor-danger);
 }

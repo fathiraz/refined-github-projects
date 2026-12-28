@@ -1,6 +1,6 @@
 export const REQUIRED_SCOPES = [
   { scope: 'project', why: 'writes' },
-  { scope: 'read:org', why: 'org boards' },
+  { scope: 'read:org', why: 'org projects' },
   { scope: 'repo', why: 'issues' },
 ] as const
 
