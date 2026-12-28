@@ -181,8 +181,8 @@
 .rgp-chip {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 4px 0 0;
+  min-height: 26px; /* the 24px remove target plus the border */
+  padding: 0 2px 0 0;
   border: 1px solid var(--borderColor-accent-muted);
   border-radius: var(--borderRadius-full);
   background: var(--bgColor-accent-muted);
@@ -202,7 +202,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 100%;
+  align-self: stretch;
   padding: 0 0 0 8px;
   border: 0;
   background: transparent;
@@ -224,7 +224,12 @@
 }
 
 .rgp-chip-x {
-  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--fgColor-muted);
@@ -331,7 +336,6 @@
    disabled and focus states; only the other controls need this ring. */
 .rgp-chip-open:focus-visible,
 .rgp-ci-row:focus-visible,
-.rgp-rename-tab:focus-visible,
 .rgp-dup-row:focus-visible {
   outline: 2px solid var(--focus-outlineColor);
   outline-offset: -2px;
@@ -742,31 +746,8 @@ label.rgp-palette-field {
   color: var(--fgColor-muted);
 }
 
-/* 2e — Rename's tab row. Plain buttons, not UnderlineNav — see AGENTS.md task
-   9 notes; a five-item control inside a small palette panel doesn't need that
-   component's page-level nav machinery. */
-.rgp-rename-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 8px 12px 0;
-  border-bottom: 1px solid var(--borderColor-default);
-}
-
-.rgp-rename-tab {
-  padding: 6px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--fgColor-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.rgp-rename-tab[aria-selected='true'] {
-  color: var(--fgColor-default);
-  border-bottom-color: var(--borderColor-accent-emphasis);
-  font-weight: 600;
+.rgp-rename-modes {
+  padding: 8px 12px 4px;
 }
 
 .rgp-rename-body {
@@ -901,15 +882,6 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   color: var(--fgColor-muted);
 }
 
-.rgp-queue-x {
-  padding: 0 2px;
-  border: 0;
-  background: transparent;
-  color: var(--fgColor-muted);
-  line-height: 1;
-  cursor: pointer;
-}
-
 .rgp-queue-bar {
   display: flex;
   align-items: center;
@@ -917,16 +889,8 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   padding: 8px 12px 10px;
 }
 
-.rgp-queue-bar .rgp-rail {
+.rgp-queue-meter {
   flex: 1 1 auto;
-  height: 6px;
-  margin-top: 0;
-  border-radius: var(--borderRadius-small);
-}
-
-.rgp-queue-bar .rgp-rail > i {
-  height: 6px;
-  border-radius: var(--borderRadius-small);
 }
 
 .rgp-queue-pct {
@@ -944,38 +908,11 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   color: var(--fgColor-muted);
 }
 
-.rgp-queue-pulse {
-  flex: 0 0 auto;
-  align-self: stretch;
-  width: 2px;
-  min-height: 14px;
-  border-radius: 1px;
-  background: var(--bgColor-accent-emphasis);
-  animation: rgp-pulse 1.8s ease-in-out infinite;
-}
-
-.rgp-queue-spinner {
-  flex: 0 0 auto;
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--borderColor-default);
-  border-top-color: var(--bgColor-accent-emphasis);
-  border-radius: 50%;
-  animation: rgp-spin 0.7s linear infinite;
-}
-
 /* Amber everywhere while paused, so the meaning never rests on the bar alone. */
 .rgp-queue-paused .rgp-queue-title,
-.rgp-queue-paused .rgp-queue-count {
+.rgp-queue-paused .rgp-queue-count,
+.rgp-queue-paused .rgp-queue-head svg {
   color: var(--fgColor-attention);
-}
-
-.rgp-queue-paused .rgp-queue-spinner {
-  border-top-color: var(--bgColor-attention-emphasis);
-}
-
-.rgp-queue-paused .rgp-rail > i {
-  background: var(--bgColor-attention-emphasis);
 }
 
 .rgp-queue-callout {
@@ -994,16 +931,8 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   color: var(--fgColor-attention);
 }
 
-.rgp-queue-partial .rgp-rail > i {
-  background: var(--bgColor-attention-emphasis);
-}
-
 .rgp-queue-done .rgp-queue-head svg {
   color: var(--fgColor-success);
-}
-
-.rgp-queue-done .rgp-rail > i {
-  background: var(--bgColor-success-emphasis);
 }
 
 .rgp-queue-expand {
@@ -1016,6 +945,7 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 }
 
 .rgp-queue-failures {
+  box-sizing: border-box; /* the 132px cap is the whole list, so the card stays within 300px */
   width: 100%;
   max-height: 132px;
   overflow: auto;
@@ -1033,44 +963,19 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   padding: 3px 0;
 }
 
+.rgp-queue-failures li,
+.rgp-queue-failures li span {
+  overflow-wrap: anywhere;
+}
+
 .rgp-queue-error {
   color: var(--fgColor-danger);
-  white-space: nowrap;
 }
 
 .rgp-queue-actions {
   display: flex;
   gap: 6px;
   width: 100%;
-}
-
-@keyframes rgp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes rgp-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.rgp-rail {
-  height: 2px;
-  margin-top: 8px;
-  background: var(--borderColor-muted);
-}
-
-.rgp-rail > i {
-  display: block;
-  height: 2px;
-  background: var(--bgColor-accent-emphasis);
-  transition: width 200ms ease;
 }
 
 /* 1g row hovercard — anchored on RGP's own gutter cell, not GitHub's title
@@ -1262,19 +1167,12 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 @media (prefers-reduced-motion: reduce) {
   .rgp-cb,
   .rgp-chip-x,
-  .rgp-dup-row,
-  .rgp-rail > i {
+  .rgp-dup-row {
     transition: none;
   }
 
   .rgp-palette,
-  .rgp-hover,
-  .rgp-queue-spinner {
+  .rgp-hover {
     animation: none;
-  }
-
-  .rgp-queue-pulse {
-    animation: none;
-    opacity: 1;
   }
 }

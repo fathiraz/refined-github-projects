@@ -137,8 +137,8 @@ describe('the queue card while a run is live', () => {
 
   it('draws a decorative spinner while live and none once settled', async () => {
     await runWithFirstDone(2)
-    const spinner = card().querySelector('svg[aria-hidden="true"]')
-    expect(spinner).not.toBeNull()
+    const spinner = card().querySelector('svg[class*="Spinner"]')
+    expect(spinner?.getAttribute('aria-hidden')).toBe('true')
     expect(card().querySelector('.rgp-queue-spinner')).toBeNull()
     expect(card().textContent).not.toContain('Loading')
   })
@@ -222,7 +222,7 @@ describe('the queue card once a run has settled', () => {
     expect(statuses()).toHaveLength(1)
     expect(bar()?.getAttribute('aria-valuenow')).toBe('100')
     expect(bar()?.getAttribute('aria-label')).toBe('1 of 1 done')
-    expect(card().querySelector('svg[aria-hidden="true"].rgp-queue-spin, [class*="Spinner"]')).toBeNull()
+    expect(card().querySelector('[class*="Spinner"]')).toBeNull()
   })
 
   it('names the X Close once the run is not live, and Close clears the card', async () => {
