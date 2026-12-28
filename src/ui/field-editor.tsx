@@ -9,6 +9,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useDeferredValue, useRef, useState } from 'react'
 import {
+  LOADING_NOTE,
   type Chip,
   chipOfOption,
   chipOfValue,
@@ -51,6 +52,9 @@ export interface FieldEditorProps {
   onCommit: (chip: Chip) => void
   onCancel: () => void
   bar?: BarControl
+  /** The selection has items the project has not resolved yet, so "no repository" is not
+   *  known: the picker waits instead of blaming the selection. */
+  pending?: boolean
 }
 
 /** Wrap the current selection, or insert the marker at the caret when nothing
@@ -150,7 +154,7 @@ export function RepoScopeWarning({ name, repos }: { name: string; repos: number 
  * chip. Neither caller needs to know which editor kind is inside.
  */
 export function FieldEditor(props: FieldEditorProps): ReactNode {
-  const { field, items, initial, onCommit, onCancel, bar } = props
+  const { field, items, initial, onCommit, onCancel, bar, pending } = props
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState(initial?.display ?? '')
   const [mode, setMode] = useState<'add' | 'remove'>(initial?.mode ?? 'add')
@@ -321,7 +325,11 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
 
   function renderRepoSearch(): ReactNode {
     if (repos.length === 0) {
-      return <Flash variant="warning">Draft items have no repository. Select issues instead.</Flash>
+      return pending ? (
+        <p className="rgp-step-note">{LOADING_NOTE}</p>
+      ) : (
+        <p className="rgp-step-note">No repository in this selection.</p>
+      )
     }
     // The field picker names a person by login, as main's did; Random assign keeps the display name.
     const options = (

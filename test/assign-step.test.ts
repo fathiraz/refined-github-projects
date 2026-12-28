@@ -386,12 +386,25 @@ describe('AssignBody: Apply', () => {
 describe('AssignBody: the states that are not a plain list', () => {
   it('says no repository instead of spinning when no selected item is loaded', async () => {
     await show(propsFor([], keys(items(2))))
-    expect(host.textContent).toContain('Draft items have no repository. Select issues instead.')
+    expect(host.textContent).not.toContain('Draft items have no repository')
+    expect(host.textContent).not.toContain('No repository in this selection.')
     expect(host.textContent).toContain('2 selected items not loaded yet; they are skipped.')
     expect(host.textContent).not.toContain('Loading people')
     expect(host.querySelector('input[aria-label="Filter assignees"]')).toBeNull()
     expect(fetchOptions).not.toHaveBeenCalled()
     expect(applyButton().disabled).toBe(true)
+  })
+
+  it('does not call a selection that is still loading a draft when the project is not loaded', async () => {
+    await show(propsFor([], keys(items(2)), { projectId: undefined }))
+    expect(host.textContent).not.toContain('Draft items have no repository')
+    expect(host.textContent).toContain('2 selected items not loaded yet; they are skipped.')
+  })
+
+  it('gives the neutral sentence when nothing is selected', async () => {
+    await show(propsFor([], new Set()))
+    expect(host.textContent).toContain('No repository in this selection.')
+    expect(host.textContent).not.toContain('Draft items have no repository')
   })
 
   it('keeps the picked people and their counts on screen when a later search fails', async () => {

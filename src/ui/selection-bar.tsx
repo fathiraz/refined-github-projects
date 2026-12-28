@@ -523,7 +523,13 @@ export function SelectionBar() {
           </Button>
 
           <div className="rgp-bar-field">
-            <FieldChipRow chips={chips} setChips={setChips} fields={fields} items={selectedItems} />
+            <FieldChipRow
+              chips={chips}
+              setChips={setChips}
+              fields={fields}
+              items={selectedItems}
+              pending={selectedItems.length < selected.size}
+            />
             <input
               ref={setInput}
               type="text"

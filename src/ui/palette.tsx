@@ -523,6 +523,7 @@ export function Palette(props: PaletteProps) {
           <FieldEditor
             field={p.step.field}
             items={selectedItems(p)}
+            pending={selectedItems(p).length < p.selected.size}
             bar={{ query: p.query, active: p.active, setActive: p.setActive }}
             onCommit={(chip) => {
               p.addChip(chip)

@@ -159,7 +159,10 @@ export function AssignBody(props: PaletteProps): ReactNode {
         </p>
       ) : null}
       {repos.length === 0 ? (
-        <Flash variant="warning">Draft items have no repository. Select issues instead.</Flash>
+        // Unresolved items are already named by the note above; only a settled selection says this.
+        items.length < snapshot.keys.length ? null : (
+          <p className="rgp-step-note">No repository in this selection.</p>
+        )
       ) : repos.length > 1 ? (
         <RepoScopeWarning name="Assignees" repos={repos.length} />
       ) : (
