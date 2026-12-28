@@ -217,7 +217,7 @@ describe('the staged fields', () => {
     expect(apply.mock.calls[0][0]).toMatchObject([{ fieldName: 'Estimate', display: '4' }])
 
     await openDialog()
-    expect(value('Estimate')).toBe('—')
+    expect(value('Estimate')).toBe('Not set')
   })
 
   it('say so on the queue card when the dialog closes while an earlier apply is still running', async () => {
@@ -238,7 +238,7 @@ describe('the staged fields', () => {
     expect(apply).toHaveBeenCalledTimes(1)
     expect(report).toHaveBeenCalledTimes(1)
     expect(report.mock.calls[0][0]).toMatchObject({ title: 'New issue' })
-    expect(report.mock.calls[0][2]).toContain('fields not applied')
+    expect(report.mock.calls[0][2]).toContain("Project fields weren't set on the new issue")
   })
 
   it('are dropped when the dialog is cancelled, and nothing is applied', async () => {
@@ -248,7 +248,7 @@ describe('the staged fields', () => {
     expect(apply).not.toHaveBeenCalled()
 
     await openDialog()
-    expect(value('Estimate')).toBe('—')
+    expect(value('Estimate')).toBe('Not set')
   })
 })
 
