@@ -462,7 +462,7 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
       {showMode ? (
         <div className="rgp-target-toggle">
           <SegmentedControl
-            aria-label="Add or remove"
+            aria-label={isParent ? 'Set or remove' : 'Add or remove'}
             size="small"
             onChange={(i) => setMode(i === 0 ? 'add' : 'remove')}
           >

@@ -54,3 +54,21 @@ describe('FieldEditor: a selection with no repository', () => {
     expect(host.textContent).not.toContain('Draft items have no repository')
   })
 })
+
+describe('FieldEditor: the Add or remove control', () => {
+  const group = () => host.querySelector('.rgp-target-toggle > div')!
+
+  it('is named for what its buttons say on the Parent field', async () => {
+    await show(editor('rgp:parent'))
+    expect(group().getAttribute('aria-label')).toBe('Set or remove')
+    expect([...group().querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Set',
+      'Remove',
+    ])
+  })
+
+  it('stays Add or remove on a multi-value field', async () => {
+    await show(editor('rgp:blockedBy'))
+    expect(group().getAttribute('aria-label')).toBe('Add or remove')
+  })
+})
