@@ -194,11 +194,13 @@ describe('labels, assignees and issue types', () => {
     await openField('Labels')
     expect(optionText()).toEqual(['bug', 'ready'])
     expect(request.mock.calls[0][1]).toMatchObject({ owner: 'example-org', name: 'example-repo' })
-    const pill = optionOf('bug').querySelector<HTMLElement>('span[style]')!
-    expect(pill.style.backgroundColor).toMatch(/d73a4a|rgb\(215, 58, 74\)/i)
-    expect(
-      optionOf('ready').querySelector<HTMLElement>('span[style]')!.style.backgroundColor,
-    ).not.toBe(pill.style.backgroundColor)
+    // Primer's label token takes the colour as its red, green and blue channels.
+    const channels = (el: Element) =>
+      ['r', 'g', 'b'].map((c) =>
+        el.querySelector<HTMLElement>('[class*="IssueLabel"]')!.style.getPropertyValue(`--label-${c}`),
+      )
+    expect(channels(optionOf('bug'))).toEqual(['215', '58', '74'])
+    expect(channels(optionOf('ready'))).not.toEqual(channels(optionOf('bug')))
     await click(optionOf('bug'))
     await apply()
     expect(written()).toEqual([
