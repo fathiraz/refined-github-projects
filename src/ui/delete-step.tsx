@@ -56,10 +56,12 @@ export function DeleteBody(props: PaletteProps): ReactNode {
         {count === 0 ? 'Nothing to remove' : `Remove ${plural(count, 'item')} from this project?`}
       </p>
       {stale ? (
-        <StepBanner
-          variant="warning"
-          title="The selection changed. Go back and open Remove from project again."
-        />
+        <div role="status">
+          <StepBanner
+            variant="warning"
+            title="The selection changed. Go back and open Remove from project again."
+          />
+        </div>
       ) : null}
       {snapshot.projectId === undefined ? <p className="rgp-step-note">{LOADING_NOTE}</p> : null}
       {count > 0 ? (
