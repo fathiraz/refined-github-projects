@@ -467,15 +467,24 @@ label.rgp-palette-field {
 
 /* Rename's Find field: Primer's FormControl, inset like the other fields on the step, its label
    set like theirs (label.rgp-palette-field) instead of Primer's 14px semibold. */
-.rgp-rename-find {
+.rgp-rename-find,
+.rgp-step-field {
   padding: 10px 12px;
 }
 
-.rgp-rename-find label {
+.rgp-rename-find label,
+.rgp-step-field label {
   font-size: 12px;
   font-weight: 600;
   margin-bottom: 2px;
   color: var(--fgColor-muted);
+}
+
+/* The Description and Comment editor's formatting buttons, above the field they act on. */
+.rgp-md-toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 6px 12px 0;
 }
 
 /* Mark's notes sit above the list, not in it: keep the inset the list's own

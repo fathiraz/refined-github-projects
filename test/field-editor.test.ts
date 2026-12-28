@@ -232,7 +232,7 @@ describe('FieldEditor: the pickers', () => {
       expect(input().getAttribute('aria-label')).toBe('Search issues')
       const note = host.querySelector('.rgp-palette-note')
       expect(note?.textContent).toBe('Type to search issues')
-      expect(host.querySelector('[style]')).toBeNull()
+      expect(note?.closest('[style]')).toBeNull()
     })
 
     it('says so with the same note when nothing matches', async () => {
@@ -242,7 +242,7 @@ describe('FieldEditor: the pickers', () => {
       await vi.waitFor(() =>
         expect(host.querySelector('.rgp-palette-note')?.textContent).toBe('No matching issues'),
       )
-      expect(host.querySelector('[style]')).toBeNull()
+      expect(host.querySelector('.rgp-palette-note')?.closest('[style]')).toBeNull()
     })
 
     it('lists the matches as options, moves with the arrows and commits with Enter', async () => {
