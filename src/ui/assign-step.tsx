@@ -145,7 +145,9 @@ export function AssignBody(props: PaletteProps): ReactNode {
         Share {plural(items.length, 'selected item')} between the people you pick.
       </p>
       {stale ? (
-        <p className="rgp-step-note">The selection changed. Open Share out between people again.</p>
+        <p className="rgp-step-note" role="status">
+          The selection changed. Open Share out between people again.
+        </p>
       ) : null}
       {items.length < snapshot.keys.length ? (
         <p className="rgp-step-note" role="status">

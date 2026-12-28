@@ -224,7 +224,9 @@ export function TransferBody(props: PaletteProps): ReactNode {
         Transfer {plural(selected.size, 'selected item')} to another repository.
       </p>
       {stale ? (
-        <p className="rgp-step-note">The selection changed. Pick a destination again to review.</p>
+        <p className="rgp-step-note" role="status">
+          The selection changed. Pick a destination again to review.
+        </p>
       ) : null}
       {foreign > 0 ? (
         <p className="rgp-step-note">
@@ -236,7 +238,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
       {snapshot ? (
         <>
           {skipped.length > 0 ? (
-            <p className="rgp-step-note">
+            <p className="rgp-step-note" role="status">
               {plural(skipped.length, 'item')} cannot be transferred to{' '}
               {snapshot.target.nameWithOwner}.{' '}
               {eligible > 0
