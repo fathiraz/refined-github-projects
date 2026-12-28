@@ -103,7 +103,7 @@ export function QueueToast() {
           className="rgp-queue-meter"
           progress={pct}
           bg={BAR_COLOUR[phase]}
-          aria-label={`${settled} of ${s.total} done`}
+          aria-label={`${s.done} of ${s.total} done${s.failed > 0 ? `, ${s.failed} failed` : ''}`}
         />
         <span className="rgp-queue-pct">{pct}%</span>
       </div>

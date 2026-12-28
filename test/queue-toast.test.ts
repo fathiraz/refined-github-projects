@@ -280,6 +280,40 @@ describe('the queue card once a run has settled', () => {
     expect(host.querySelector('button[aria-label="Close"]')).not.toBeNull()
   })
 
+  it('labels the bar with what is done and what failed, not what merely settled', async () => {
+    vi.useFakeTimers()
+    let call = 0
+    vi.mocked(executeGithubMutation).mockImplementation(((): unknown =>
+      ++call === 3 ? Promise.reject(new Error('boom')) : Promise.resolve()) as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1), task(2), task(3)], CLOSE)
+    })
+    await wait(1600)
+    expect(card().className).toContain('rgp-queue-partial')
+    expect(bar()?.getAttribute('aria-valuenow')).toBe('100')
+    expect(bar()?.getAttribute('aria-label')).toBe('2 of 3 done, 1 failed')
+  })
+
+  it('adds the failure to the bar label while the run is still going', async () => {
+    vi.useFakeTimers()
+    let call = 0
+    vi.mocked(executeGithubMutation).mockImplementation(((): unknown =>
+      ++call === 1
+        ? Promise.resolve()
+        : call === 2
+          ? Promise.reject(new Error('boom'))
+          : hold) as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1), task(2), task(3)], CLOSE)
+    })
+    await wait(1200)
+    expect(card().className).toContain('rgp-queue-running')
+    expect(bar()?.getAttribute('aria-valuenow')).toBe('67')
+    expect(bar()?.getAttribute('aria-label')).toBe('1 of 3 done, 1 failed')
+  })
+
   it('copies just the titles of the failed items, one per line', async () => {
     vi.useFakeTimers()
     const writeText = vi.fn()

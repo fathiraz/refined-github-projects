@@ -210,16 +210,29 @@ describe('queue card and chip css on Primer parts', () => {
     expect(reducedMotionBodies(css)).toMatch(/\.rgp-queue-head \.rgp-queue-busy[^{}]*\{[^{}]*animation:\s*none/)
   })
 
-  it('tints only the status icon or spinner in a phase colour, never a button\'s icon', () => {
+  it('lets only the queue card\'s own status parts carry a phase colour, never a button', () => {
+    // Every selector in style.css whose rule sets an attention or success colour must end in
+    // one of these. Title and count tint (paused amber, partial amber) is intentional and
+    // pre-existing; the contract is that no tint reaches a button or anything else.
+    const allowed = [
+      /\.rgp-queue-head > svg$/,
+      /\.rgp-queue-head \.rgp-queue-busy$/,
+      /\.rgp-queue-title$/,
+      /\.rgp-queue-count$/,
+      /\.rgp-queue-callout$/, // the rate-limit text, an amber box of its own
+      /^\.rgp-sprint-days\[data-tone='attention'\]$/, // not the queue card: the sprint-days chip
+    ]
     const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
     const tinted = [...noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, , body]) => /color:\s*var\(--fgColor-(attention|success)\)/.test(body))
       .flatMap(([, sel]) => sel.split(','))
       .map((s) => s.trim())
-      .filter((s) => s.includes('.rgp-queue-head'))
     expect(tinted.length).toBeGreaterThan(0)
     for (const sel of tinted) {
-      expect(sel, sel).toMatch(/\.rgp-queue-head( > svg| \.rgp-queue-busy)$/)
+      expect(
+        allowed.some((ok) => ok.test(sel)),
+        sel,
+      ).toBe(true)
       expect(sel, sel).not.toMatch(/button\s+svg/)
     }
   })
