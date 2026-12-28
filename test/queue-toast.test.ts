@@ -59,7 +59,7 @@ afterEach(() => {
 })
 
 describe('the queue card for a transfer run', () => {
-  it('reads Transfer and Transferring while the run is live, and offers Cancel', async () => {
+  it('reads Transfer and Transferring while the run is live, and offers Stop', async () => {
     const all = [item(1), item(2), item(3)]
     const { tasks } = planTransfer(all.map(itemKey), all, {
       id: 'R_b',
@@ -140,6 +140,8 @@ describe('the queue card while a run is live', () => {
     const spinner = card().querySelector('svg[class*="Spinner"]')
     expect(spinner?.getAttribute('aria-hidden')).toBe('true')
     expect(card().querySelector('.rgp-queue-spinner')).toBeNull()
+    // A class of ours lets the reduced-motion block switch Primer's unguarded spin off.
+    expect(spinner?.classList.contains('rgp-queue-busy')).toBe(true)
     expect(card().textContent).not.toContain('Loading')
   })
 
@@ -152,13 +154,29 @@ describe('the queue card while a run is live', () => {
   })
 
   it('keeps the status sentence on the phase: item progress and ticks leave it alone', async () => {
-    await runWithFirstDone(3)
-    const first = sentence()
-    expect(first).toBe('Closing 3 items.')
-    // The first write has landed (1/3) and the second is on the wire: the narration moved on.
-    expect(text('.rgp-queue-status')).toContain('item 2 of 3')
+    vi.useFakeTimers()
+    const settle: Array<() => void> = []
+    vi.mocked(executeGithubMutation).mockImplementation((() =>
+      new Promise<void>((resolve) => settle.push(resolve))) as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1), task(2), task(3)], CLOSE)
+    })
+    await wait(600)
+    expect(sentence()).toBe('Closing 3 items.')
+    for (const n of [1, 2]) {
+      await act(async () => settle[n - 1]())
+      await wait(600)
+      // Item n has settled and the narration moved on; the sentence did not.
+      expect(text('.rgp-queue-count')).toBe(`${n}/3`)
+      expect(text('.rgp-queue-status')).toContain(`item ${n + 1} of 3`)
+      expect(sentence()).toBe('Closing 3 items.')
+    }
     await wait(5000)
-    expect(sentence()).toBe(first)
+    expect(sentence()).toBe('Closing 3 items.')
+    await act(async () => settle[2]())
+    await wait(600)
+    expect(sentence()).toBe('Done. 3 of 3 updated. Reload to see the changes.')
   })
 
   it('keeps the same status element from idle through the run, so it is mounted before its text first changes', async () => {
@@ -197,6 +215,8 @@ describe('the queue card while a run is live', () => {
     expect(card().className).toContain('rgp-queue-paused')
     expect(text('.rgp-queue-callout')).toBe('GitHub asked us to slow down. Trying again in 30 seconds.')
     expect(sentence()).toBe('Paused. Trying again soon.')
+    expect(button('Stop')).toBeDefined()
+    expect(host.querySelector('[aria-label="Close"]')).toBeNull()
     expect(statuses()[0].contains(host.querySelector('.rgp-queue-callout'))).toBe(false)
     await wait(1000)
     expect(text('.rgp-queue-callout')).toBe('GitHub asked us to slow down. Trying again in 29 seconds.')
@@ -218,7 +238,7 @@ describe('the queue card once a run has settled', () => {
     expect(card().className).toContain('rgp-queue-done')
     expect(text('.rgp-queue-status')).toContain('Done. Reload to see the changes.')
     expect(button('Reload')).toBeDefined()
-    expect(sentence()).toBe('Done. 1 of 1 updated.')
+    expect(sentence()).toBe('Done. 1 of 1 updated. Reload to see the changes.')
     expect(statuses()).toHaveLength(1)
     expect(bar()?.getAttribute('aria-valuenow')).toBe('100')
     expect(bar()?.getAttribute('aria-label')).toBe('1 of 1 done')

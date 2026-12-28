@@ -206,6 +206,21 @@ describe('queue card and chip css on Primer parts', () => {
       expect(css, gone).not.toContain(gone)
   })
 
+  it('switches Primer\'s spinner off under reduced motion, and wins over its own rule', () => {
+    expect(reducedMotionBodies(css)).toMatch(/\.rgp-queue-head \.rgp-queue-busy[^{}]*\{[^{}]*animation:\s*none/)
+  })
+
+  it('tints only the status icon in a phase colour, never the Close button\'s icon', () => {
+    const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const tinted = [...noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /color:\s*var\(--fgColor-(attention|success)\)/.test(body))
+      .flatMap(([, sel]) => sel.split(','))
+      .map((s) => s.trim())
+      .filter((s) => s.includes('.rgp-queue-head'))
+    expect(tinted.length).toBeGreaterThan(0)
+    for (const sel of tinted) expect(sel, sel).toMatch(/\.rgp-queue-head > svg$/)
+  })
+
   it('gives the chip remove button a 24px target', () => {
     const x = rulesFor('.rgp-chip-x')
     expect(x).toContain('min-width: 24px')
