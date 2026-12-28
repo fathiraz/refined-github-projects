@@ -384,6 +384,14 @@ test('an error with no message reads the plain could-not-load sentence', async (
   expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe("Couldn't load this item. Close and try again.")
 })
 
+test('an error with no message says the sentence once, not in both the subtitle and the alert', async () => {
+  request.mockRejectedValue(new Error(''))
+  await openDialog()
+
+  const sentence = "Couldn't load this item. Close and try again."
+  expect(dialog()!.textContent!.split(sentence)).toHaveLength(2)
+})
+
 test('a refetch that fails after a good read keeps the form and the edited title', async () => {
   await openDialog()
   await type(titleInput()!, 'My own title')

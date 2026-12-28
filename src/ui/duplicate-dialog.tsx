@@ -104,7 +104,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
     return (
       <Dialog
         title="Duplicate with links"
-        subtitle={LOAD_ERROR}
+        subtitle={error.message ? LOAD_ERROR : undefined}
         width="xlarge"
         height="auto"
         onClose={onClose}
