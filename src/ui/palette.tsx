@@ -1,4 +1,4 @@
-import { ActionList, Button, Flash } from '@primer/react'
+import { ActionList, Banner, Button } from '@primer/react'
 import {
   ArrowRightIcon,
   BlockedIcon,
@@ -220,12 +220,29 @@ export interface PaletteProps {
  *  `fire()`/`apply()` shows, defined once so it can't drift between steps. */
 export const BUSY_MESSAGE = 'Another change is still running. Try again when it finishes.'
 
-export function BusyFlash() {
-  return (
-    <Flash variant="warning" className="rgp-busy">
-      {BUSY_MESSAGE}
-    </Flash>
+export function BusyNote() {
+  return <p className="rgp-step-note rgp-busy" role="status">{BUSY_MESSAGE}</p>
+}
+
+/** The one Banner of a step or dialog: a landmark named by its title, so a surface shows at most
+ *  one (a blocking error, else a warning to act on); every other message is a plain
+ *  `.rgp-step-note`. An error that shows up after the surface opened is wrapped in an alert so
+ *  it is announced when it appears. */
+export function StepBanner(props: {
+  variant: 'critical' | 'warning'
+  title: string
+  description?: string
+  alert?: boolean
+}): ReactNode {
+  const banner = (
+    <Banner
+      variant={props.variant}
+      layout="compact"
+      title={props.title}
+      description={props.description}
+    />
   )
+  return props.alert ? <div role="alert">{banner}</div> : banner
 }
 
 /** `dataType` maps to the closest existing octicon — the mockup's `◐ ↻ ⏱`
@@ -585,7 +602,7 @@ export function Palette(props: PaletteProps) {
         ) : null}
         <span className="rgp-palette-heading">{heading}</span>
       </div>
-      {props.busy ? <BusyFlash /> : null}
+      {props.busy ? <BusyNote /> : null}
       {body(props)}
     </div>
   )

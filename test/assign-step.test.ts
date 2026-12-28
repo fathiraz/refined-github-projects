@@ -369,6 +369,12 @@ describe('AssignBody: Apply', () => {
     expect(applyButton().disabled).toBe(false)
     await show(propsFor(all, keys(all.slice(0, 2))))
     expect(host.textContent).toContain('The selection changed')
+    const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('The selection changed'),
+    )
+    expect(staleNote).toBeTruthy()
+    expect(staleNote!.closest('[role="status"]')).toBeTruthy()
+    expect(host.querySelectorAll('section')).toHaveLength(0)
     expect(applyButton().disabled).toBe(true)
     await click(applyButton())
     expect(enqueue).not.toHaveBeenCalled()
@@ -419,6 +425,10 @@ describe('AssignBody: the states that are not a plain list', () => {
     })
     await tick()
     expect(host.textContent).toContain("Could not load the repository's people.")
+    const banners = host.querySelectorAll('section')
+    expect(banners).toHaveLength(1)
+    expect(banners[0].getAttribute('data-variant')).toBe('critical')
+    expect(banners[0].closest('[role="alert"]')).not.toBeNull()
     expect(rowNames()).toEqual(['ada'])
     expect(countOf('ada')).toBe('3 items')
     expect(applyButton().disabled).toBe(false)

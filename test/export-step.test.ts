@@ -106,7 +106,8 @@ const show = async (props: PaletteProps, strict = false) => {
   await act(async () => root.render(strict ? createElement(StrictMode, null, body) : body))
 }
 const text = () => host.textContent ?? ''
-const flash = () => host.querySelector('[data-variant="danger"]')
+// The error is the step's one Banner: a critical `section`, in an alert so it is announced.
+const flash = () => host.querySelector('section[data-variant="critical"]')
 
 describe('the export step', () => {
   it('downloads the CSV once, then closes the palette and leaves the selection alone', async () => {
@@ -162,6 +163,8 @@ describe('the export step', () => {
     const props = propsFor()
     await show(props)
     expect(flash()?.textContent).toContain('boom')
+    expect(host.querySelectorAll('section')).toHaveLength(1)
+    expect(flash()?.closest('[role="alert"]')).not.toBeNull()
     expect(download).not.toHaveBeenCalled()
     expect(props.close).not.toHaveBeenCalled()
   })

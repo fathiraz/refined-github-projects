@@ -131,6 +131,9 @@ const visibleLabel = (o: Element | undefined) => {
 const rowNames = () => [...host.querySelectorAll('[role="option"]')].map(visibleLabel)
 const click = (el: Element) => act(async () => (el as HTMLElement).click())
 const text = () => host.textContent ?? ''
+const banners = () => [...host.querySelectorAll<HTMLElement>('section')]
+const nameOf = (el: HTMLElement) =>
+  document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent
 const typeInto = (input: HTMLInputElement, value: string) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -232,6 +235,11 @@ describe('the transfer step opens on a repository list', () => {
     fetchRepos.mockRejectedValueOnce(new Error('boom'))
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('Could not load repositories.')
+    // The one blocking error is the surface's Banner, announced as an alert when it appears.
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].getAttribute('data-variant')).toBe('critical')
+    expect(nameOf(banners()[0])).toBe('Could not load repositories.')
+    expect(banners()[0].closest('[role="alert"]')).not.toBeNull()
     act(() => root.unmount())
     root = createRoot(host)
     client.clear()
@@ -286,6 +294,13 @@ describe('the transfer step opens on a repository list', () => {
     const all = [item(1), item(2, { repo: 'other-org/repo-x', repoId: 'R_x' })]
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('1 selected issue belongs to another account and will be skipped.')
+    expect(banners()).toHaveLength(0)
+    const foreignNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.includes('belongs to another account'),
+    )
+    expect(foreignNote).toBeTruthy()
+    // It comes from the live selection, so it can appear or change before a destination is picked.
+    expect(foreignNote!.closest('[role="status"]')).toBeTruthy()
     act(() => root.unmount())
     root = createRoot(host)
     const many = [...all, item(3, { repo: 'third-org/repo-y', repoId: 'R_y' })]
@@ -354,6 +369,18 @@ describe('choosing a destination shows what will and will not move', () => {
     await click(row('repo-b'))
     expect(text()).toContain('3 items cannot be transferred to example-org/repo-b.')
     expect(text()).toContain('The other 1 issue can still move.')
+    expect(banners()).toHaveLength(0)
+    expect(
+      [...host.querySelectorAll('.rgp-step-note')].some((n) =>
+        n.textContent?.startsWith('3 items cannot be transferred'),
+      ),
+    ).toBe(true)
+    // It appears after the user picks a destination, so it is announced.
+    const skippedNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('3 items cannot be transferred'),
+    )
+    expect(skippedNote).toBeTruthy()
+    expect(skippedNote!.closest('[role="status"]')).toBeTruthy()
     expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
     const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)
@@ -487,6 +514,12 @@ describe('a stale snapshot never transfers', () => {
     expect(button(/^Transfer 2 issues to/).disabled).toBe(false)
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
     expect(text()).toContain('The selection changed. Pick a destination again to review.')
+    const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('The selection changed.'),
+    )
+    expect(staleNote).toBeTruthy()
+    expect(staleNote!.closest('[role="status"]')).toBeTruthy()
+    expect(banners()).toHaveLength(0)
     expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
     await click(button(/^Transfer 2 issues to/))
     expect(enqueue).not.toHaveBeenCalled()

@@ -1,11 +1,11 @@
-import { Button, Flash, Spinner } from '@primer/react'
+import { Button, Spinner } from '@primer/react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { type ItemValues, fetchItemValues } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepBanner } from '@/ui/palette'
 
 /** Reads the items. Resolves to the reason it could not, as text. */
 async function read(props: PaletteProps, ids: string[]): Promise<ItemValues[] | string> {
@@ -62,7 +62,7 @@ export function ExportBody(props: PaletteProps): ReactNode {
         </p>
       ) : (
         <>
-          <Flash variant="danger">{error}</Flash>
+          <StepBanner variant="critical" title={error} alert />
           <div className="rgp-palette-foot">
             <Button size="small" onClick={() => props.goTo({ kind: 'root' })}>
               Back

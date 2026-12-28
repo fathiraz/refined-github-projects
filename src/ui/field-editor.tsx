@@ -1,4 +1,4 @@
-import { Avatar, Button, Flash, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
+import { Avatar, Button, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
 import {
   BoldIcon,
   CodeIcon,
@@ -141,9 +141,9 @@ export async function fetchRepoOptions(
  *  repository: a person, label or type exists in one repository, not in several. */
 export function RepoScopeWarning({ name, repos }: { name: string; repos: number }): ReactNode {
   return (
-    <Flash variant="warning">
+    <p className="rgp-step-note">
       To change {name}, select items from one repository. These come from {repos} repositories.
-    </Flash>
+    </p>
   )
 }
 
@@ -198,9 +198,9 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   }
   if (editor === 'issue' && owners.length > 1) {
     return (
-      <Flash variant="warning">
+      <p className="rgp-step-note">
         To change {field.name}, select items from one owner. These come from {owners.length} owners.
-      </Flash>
+      </p>
     )
   }
 

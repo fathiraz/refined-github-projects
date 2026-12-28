@@ -466,6 +466,7 @@ describe('labels, assignees and issue types', () => {
     expect(host.textContent).toContain(
       'To change Labels, select items from one repository. These come from 2 repositories.',
     )
+    expect(host.querySelector('section')).toBeNull()
   })
 })
 
@@ -629,6 +630,9 @@ describe('Apply that cannot start', () => {
     enqueue.mockReturnValue(false)
     await apply()
     expect(host.querySelector('.rgp-busy')!.textContent).toBe(BUSY_MESSAGE)
+    expect(host.querySelector('.rgp-busy')!.closest('[role="status"]')).not.toBeNull()
+    // A note, not a landmark: the surface's one Banner is kept for an error that blocks.
+    expect(host.querySelector('section')).toBeNull()
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
   })
 })
@@ -825,6 +829,7 @@ describe('relationships', () => {
     await pick('Parent', 'Blocker nine', 'Blocker')
     // pr5 is not selected, so it is not counted.
     expect(host.textContent).toContain('2 pull requests will be skipped')
+    expect(host.querySelector('section')).toBeNull()
     await apply()
     expect(written().map((w) => w.variables)).toEqual([{ parent: 'N_9', child: 'C_R_1_1' }])
     select(ISSUE_1, PR_3)

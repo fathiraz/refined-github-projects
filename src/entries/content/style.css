@@ -495,6 +495,25 @@ label.rgp-palette-field {
   color: var(--fgColor-muted);
 }
 
+/* A note that sits straight in the bar or the palette, outside any step's own padding. */
+.rgp-bar > .rgp-step-note,
+.rgp-palette > .rgp-step-note {
+  padding: 6px 12px;
+}
+
+/* Rename's Find field: Primer's FormControl, inset like the other fields on the step, its label
+   set like theirs (label.rgp-palette-field) instead of Primer's 14px semibold. */
+.rgp-rename-find {
+  padding: 10px 12px;
+}
+
+.rgp-rename-find label {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 2px;
+  color: var(--fgColor-muted);
+}
+
 /* Mark's notes sit above the list, not in it: keep the inset the list's own
    padding (6px) used to give them. */
 .rgp-mark-note {
@@ -533,13 +552,6 @@ label.rgp-palette-field {
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
-}
-
-.rgp-delete-warn {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fgColor-danger);
 }
 
 /* The shell's own foot bar spans the panel edge to edge, so it cancels the
@@ -1155,11 +1167,8 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   color: var(--fgColor-muted);
 }
 
-.rgp-bar-nudge {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+/* The Banner brings its own layout; inside the bar it only drops its margin. */
+.rgp-bar .rgp-bar-nudge {
   margin: 0;
 }
 

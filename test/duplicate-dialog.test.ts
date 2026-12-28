@@ -363,8 +363,9 @@ test('a failed details read, or a pull request, shows the error view in place of
     await openDialog()
 
     expect(subtitle()).toBe("Couldn't load this item. Close and try again.")
-    expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe(message)
-    expect(dialog()!.querySelector('[data-variant=danger]')?.getAttribute('role')).toBe('alert')
+    expect(dialog()!.querySelector('section[data-variant=critical]')?.textContent).toBe(message)
+    expect(dialog()!.querySelectorAll('section')).toHaveLength(1)
+    expect(dialog()!.querySelector('section')?.closest('[role=alert]')).not.toBeNull()
     expect(dialog()!.querySelector('.rgp-dup-dialog')).toBeNull()
     expect(button('Duplicate')).toBeUndefined()
     expect(dialog()!.querySelector('input')).toBeNull()
@@ -381,7 +382,7 @@ test('an error with no message reads the plain could-not-load sentence', async (
   request.mockRejectedValue(new Error(''))
   await openDialog()
 
-  expect(dialog()!.querySelector('[data-variant=danger]')?.textContent).toBe("Couldn't load this item. Close and try again.")
+  expect(dialog()!.querySelector('section[data-variant=critical]')?.textContent).toBe("Couldn't load this item. Close and try again.")
 })
 
 test('an error with no message says the sentence once, not in both the subtitle and the alert', async () => {
@@ -403,7 +404,7 @@ test('a refetch that fails after a good read keeps the form and the edited title
   await tick()
 
   expect(titleInput()?.value).toBe('My own title')
-  expect(dialog()!.querySelector('[data-variant=danger]')).toBeNull()
+  expect(dialog()!.querySelector('section')).toBeNull()
   expect(subtitle()).not.toBe("Couldn't load this item. Close and try again.")
 })
 

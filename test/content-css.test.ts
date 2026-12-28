@@ -102,6 +102,14 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-cb')).toContain('border: 1px solid var(--control-borderColor-emphasis)')
   })
 
+  it("sets rename's Find label like the other field labels: 12px, semibold, muted, with a 2px margin under Primer's 4px label gap", () => {
+    const label = rulesFor('.rgp-rename-find label')
+    expect(label).toContain('font-size: 12px')
+    expect(label).toContain('font-weight: 600')
+    expect(label).toContain('margin-bottom: 2px')
+    expect(label).toContain('color: var(--fgColor-muted)')
+  })
+
   it("rings the bar's search field when the input inside it has focus", () => {
     expect(rulesFor('.rgp-bar-field:focus-within')).toContain('var(--focus-outlineColor)')
   })

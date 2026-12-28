@@ -1,5 +1,5 @@
 import { ArrowRightIcon, LockIcon, RepoIcon } from '@primer/octicons-react'
-import { Button, Flash, TextInput, VisuallyHidden } from '@primer/react'
+import { Button, TextInput, VisuallyHidden } from '@primer/react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { LOADING_NOTE, PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
@@ -18,6 +18,7 @@ import {
   transferOwner,
 } from '@/lib/transfer-plan'
 import { Group, OptionList, type PaletteProps, PaletteRow, StepFoot, runStep } from '@/ui/palette'
+import { StepBanner } from '@/ui/palette'
 
 /** Destinations used this session, newest first. Module state: the palette
  *  unmounts when it closes, and the next Transfer should still lead with where
@@ -121,9 +122,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
   function rows(): ReactNode {
     if (!repos.data) {
       return repos.isError ? (
-        <Flash variant="danger" role="alert">
-          Could not load repositories.
-        </Flash>
+        <StepBanner variant="critical" title="Could not load repositories." alert />
       ) : (
         note('Loading repositories…')
       )
@@ -218,27 +217,27 @@ export function TransferBody(props: PaletteProps): ReactNode {
         Transfer {plural(selected.size, 'selected item')} to another repository.
       </p>
       {stale ? (
-        <Flash variant="warning" role="status">
+        <p className="rgp-step-note" role="status">
           The selection changed. Pick a destination again to review.
-        </Flash>
+        </p>
       ) : null}
       {foreign > 0 ? (
-        <Flash variant="warning" role="status">
+        <p className="rgp-step-note" role="status">
           {foreign} selected {foreign === 1 ? 'issue belongs' : 'issues belong'} to another account
           and will be skipped.
-        </Flash>
+        </p>
       ) : null}
       {picker()}
       {snapshot ? (
         <>
           {skipped.length > 0 ? (
-            <Flash variant="warning" role="status">
+            <p className="rgp-step-note" role="status">
               {plural(skipped.length, 'item')} cannot be transferred to{' '}
               {snapshot.target.nameWithOwner}.{' '}
               {eligible > 0
                 ? `The other ${plural(eligible, 'issue')} can still move.`
                 : 'Nothing is left to transfer.'}
-            </Flash>
+            </p>
           ) : null}
           {skipped.length > 0 ? (
             <Button

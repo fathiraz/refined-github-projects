@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Flash, FormControl, Spinner, TextInput } from '@primer/react'
+import { Button, Checkbox, Dialog, FormControl, Spinner, TextInput } from '@primer/react'
 import { CheckIcon } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -9,7 +9,7 @@ import type { ProjectItem } from '@/lib/github'
 import { fetchItemDetails, type ItemDetails } from '@/lib/item-details'
 import { enqueueWrites } from '@/lib/write-queue'
 import { FieldEditor } from '@/ui/field-editor'
-import { BusyFlash } from '@/ui/palette'
+import { BusyNote, StepBanner } from '@/ui/palette'
 
 /** One row per carried-over section — absent data (no assignees, no parent,
  *  …) simply doesn't produce a row. Milestone is out of scope (deviation
@@ -110,7 +110,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
         onClose={onClose}
         returnFocusRef={RETURN_FOCUS}
       >
-        <Flash variant="danger" role="alert">{error.message || LOAD_ERROR}</Flash>
+        <StepBanner variant="critical" title={error.message || LOAD_ERROR} alert />
         <div className="rgp-palette-foot">
           <Button size="small" onClick={onClose}>
             Close
@@ -171,7 +171,7 @@ export function DuplicateDialog({ item, projectId, onClose }: DuplicateDialogPro
       returnFocusRef={RETURN_FOCUS}
     >
       <div className="rgp-dup-dialog">
-        {busy ? <BusyFlash /> : null}
+        {busy ? <BusyNote /> : null}
         <FormControl>
           <FormControl.Label>Title</FormControl.Label>
           <TextInput

@@ -14,6 +14,17 @@ const { ActionList } = await actual<Primer>('ActionList/index.js')
 const { ProgressBar } = await actual<Primer>('ProgressBar/index.js')
 const { default: Spinner } = await actual<{ default: Primer['Spinner'] }>('Spinner/Spinner.js')
 const { SegmentedControl } = await actual<Primer>('SegmentedControl/SegmentedControl.js')
+// A message is Primer's own Banner too: a `section` named by its title, so a test asserts the
+// landmark a screen reader hears, and how many there are on one surface.
+const { Banner } = await actual<Primer>('Banner/index.js')
+// A test that reads a field's validation message takes Primer's own FormControl and TextInput,
+// which wire the message to the input (`aria-describedby`, `aria-invalid`) the way a browser sees it.
+export const { default: realFormControl } = await actual<{ default: Primer['FormControl'] }>(
+  'FormControl/FormControl.js',
+)
+export const { default: realTextInput } = await actual<{ default: Primer['TextInput'] }>(
+  'TextInput/TextInput.js',
+)
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -87,6 +98,7 @@ export const primerStub = {
   Tooltip: ({ children, text }: Props) => createElement('span', { 'data-tooltip': text }, children),
   Spinner,
   Dialog,
+  Banner,
   Flash,
   FormControl,
   BaseStyles: host('div'),
