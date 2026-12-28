@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -382,5 +384,87 @@ describe('the queue card when staged fields cannot be applied to a new issue', (
     expect(text('.rgp-queue-title')).toBe('New issue · 1 item')
     await click(button('failed'))
     expect(failures()).toEqual(['#7', 'Another run is still in progress — fields not applied.'])
+  })
+})
+
+/** The phase-tint selectors the stylesheet really ships for one phase: every selector of a
+ *  rule that sets the attention or success colour and is scoped to `.rgp-queue-<phase> `. */
+function phaseTintSelectors(phase: string): string[] {
+  const css = readFileSync(resolve(process.cwd(), 'src/entries/content/style.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  )
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, , body]) => /color:\s*var\(--fgColor-(attention|success)\)/.test(body))
+    .flatMap(([, sel]) => sel.split(','))
+    .map((s) => s.trim())
+    .filter((s) => s.startsWith(`.rgp-queue-${phase} `) && s.includes('.rgp-queue-head'))
+}
+
+/** The stub's IconButton draws no icon, so put in the markup the real one has: an svg inside a button in the head. */
+function buttonIcon(): Element {
+  const button = document.createElement('button')
+  button.innerHTML = '<svg></svg>'
+  card().querySelector('.rgp-queue-head')!.append(button)
+  return button.querySelector('svg')!
+}
+
+const tinted = (phase: string, el: Element) => phaseTintSelectors(phase).some((s) => el.matches(s))
+
+describe('the phase tint, matched against the rendered card', () => {
+  it('tints the paused spinner, and never a button icon', async () => {
+    vi.useFakeTimers()
+    vi.mocked(retryDelayMs).mockReturnValue(30_000)
+    vi.mocked(executeGithubMutation).mockImplementation(((options: {
+      retryDelay: (failureCount: number, error: Error) => number
+    }) => {
+      options.retryDelay(
+        0,
+        new GithubError({ _tag: 'GithubRateLimitError', message: 'slow down', status: 403 }),
+      )
+      return hold
+    }) as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await wait(0)
+
+    expect(card().className).toContain('rgp-queue-paused')
+    const spinner = card().querySelector('svg[class*="Spinner"]')!
+    expect(spinner.parentElement?.classList.contains('rgp-queue-head')).toBe(false) // Primer boxes it
+    expect(tinted('paused', spinner)).toBe(true)
+    expect(tinted('paused', buttonIcon())).toBe(false)
+  })
+
+  it('tints the partial status icon, not a button icon', async () => {
+    vi.useFakeTimers()
+    vi.mocked(executeGithubMutation).mockRejectedValue(new Error('boom'))
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await wait(600)
+
+    expect(card().className).toContain('rgp-queue-partial')
+    const status = card().querySelector('.rgp-queue-head > svg')!
+    expect(tinted('partial', status)).toBe(true)
+    expect(tinted('partial', buttonIcon())).toBe(false)
+  })
+
+  it('tints the done status icon, not a button icon', async () => {
+    vi.mocked(executeGithubMutation).mockResolvedValue(undefined as never)
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(card().className).toContain('rgp-queue-done')
+    const status = card().querySelector('.rgp-queue-head > svg')!
+    expect(tinted('done', status)).toBe(true)
+    expect(tinted('done', buttonIcon())).toBe(false)
   })
 })

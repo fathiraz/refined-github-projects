@@ -911,7 +911,8 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 /* Amber everywhere while paused, so the meaning never rests on the bar alone. */
 .rgp-queue-paused .rgp-queue-title,
 .rgp-queue-paused .rgp-queue-count,
-.rgp-queue-paused .rgp-queue-head > svg {
+.rgp-queue-paused .rgp-queue-head > svg,
+.rgp-queue-paused .rgp-queue-head .rgp-queue-busy { /* Primer boxes the spinner's svg in a span, so it is no direct child */
   color: var(--fgColor-attention);
 }
 
