@@ -1,9 +1,30 @@
-import { AlertIcon, CheckIcon, DashIcon, EyeClosedIcon, EyeIcon, XIcon } from '@primer/octicons-react'
-import { Banner, Button, FormControl, Label, Spinner, TextInput, VisuallyHidden } from '@primer/react'
+import {
+  AlertIcon,
+  CheckIcon,
+  DashIcon,
+  EyeClosedIcon,
+  EyeIcon,
+  XIcon,
+} from '@primer/octicons-react'
+import {
+  Banner,
+  Button,
+  FormControl,
+  Label,
+  Spinner,
+  TextInput,
+  VisuallyHidden,
+} from '@primer/react'
 import type { ReactNode } from 'react'
 import type { TokenInfo } from '@/lib/messages'
 import { type PopupKind, statusCallout } from '@/lib/popup-state'
-import { missingScopes, PAT_URL, REQUIRED_SCOPES, type ScopeStatus, scopeStatus } from '@/lib/scopes'
+import {
+  missingScopes,
+  PAT_URL,
+  REQUIRED_SCOPES,
+  type ScopeStatus,
+  scopeStatus,
+} from '@/lib/scopes'
 import type { UseToken } from '@/lib/use-token'
 import './token.css'
 
@@ -39,7 +60,11 @@ const VARIANT = {
 
 /** One status per surface: a compact Banner in a plain `role="status"` wrapper, so a change of
  *  state is announced. */
-export function StatusCallout(props: { kind: PopupKind; login?: string | null; error?: string | null }) {
+export function StatusCallout(props: {
+  kind: PopupKind
+  login?: string | null
+  error?: string | null
+}) {
   const view = statusCallout(props.kind, { login: props.login, error: props.error })
   if (!view) return null
   return (
@@ -155,7 +180,10 @@ export function DisconnectConfirm({
 /** The token field and its one button, the same on the popup and the setup page. A page adds only
  *  what is its own (the popup's "Open full setup") as `children`, after the button. */
 export function TokenForm(
-  props: Pick<UseToken, 'view' | 'token' | 'showToken' | 'editToken' | 'toggleReveal' | 'validate'> & {
+  props: Pick<
+    UseToken,
+    'view' | 'token' | 'showToken' | 'editToken' | 'toggleReveal' | 'validate'
+  > & {
     children?: ReactNode
   },
 ) {
