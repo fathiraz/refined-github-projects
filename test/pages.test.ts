@@ -308,6 +308,27 @@ describe('the popup and the setup page', () => {
     }
   })
 
+  it('leave "checked …" out of the account row when the token has no check time, and keep it when it has one', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      for (const [info, kind] of [
+        [{ login: 'example-user', scopes: null, checkedAt: 0 }, 'Fine-grained token'],
+        [{ login: 'example-user', scopes: ['repo'], checkedAt: 0 }, 'Classic token'],
+      ] as const) {
+        const root = await mount(page, info)
+        const meta = root.querySelector('.rgp-acct-meta')!
+        expect(meta.textContent, `${page} ${kind}`).toBe(kind)
+      }
+      const root = await mount(page, {
+        ...CONNECTED,
+        scopes: null,
+        checkedAt: Date.now() - 120_000,
+      })
+      expect(root.querySelector('.rgp-acct-meta')?.textContent, page).toBe(
+        'Fine-grained token · checked 2m ago',
+      )
+    }
+  })
+
   it('turn off spell check and autofill on the token field, revealed or not', async () => {
     for (const page of ['popup', 'options'] as const) {
       const root = await mount(page, null)
