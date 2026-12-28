@@ -17,15 +17,8 @@ import {
   snapshotTransfer,
   transferOwner,
 } from '@/lib/transfer-plan'
-import {
-  Group,
-  OptionList,
-  type PaletteProps,
-  PaletteRow,
-  StepBanner,
-  StepFoot,
-  runStep,
-} from '@/ui/palette'
+import { Group, OptionList, type PaletteProps, PaletteRow, StepFoot, runStep } from '@/ui/palette'
+import { StepBanner } from '@/ui/palette'
 
 /** Destinations used this session, newest first. Module state: the palette
  *  unmounts when it closes, and the next Transfer should still lead with where
