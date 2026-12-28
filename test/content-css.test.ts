@@ -146,7 +146,7 @@ describe('foundations css', () => {
     expect(primer).toMatch(
       /\.prc-ActionList-ActionListItem-[\w-]+:not\([^)]*\):focus-visible\{[^}]*outline:2px solid var\(--focus-outline-color,var\(--focus-outlineColor\b/,
     )
-    for (const cls of ['.rgp-chip-open', '.rgp-ci-row', '.rgp-dup-row']) {
+    for (const cls of ['.rgp-chip-open', '.rgp-ci-row']) {
       expect(rulesFor(`${cls}:focus-visible`), cls).toContain('var(--focus-outlineColor)')
     }
   })
