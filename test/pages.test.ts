@@ -209,7 +209,7 @@ describe('the setup page', () => {
     for (const scopes of [['repo', 'project', 'read:org'], null]) {
       const root = await mount('options', { ...CONNECTED, scopes })
       expect(root.querySelector('.rgp-scope-chips-warning'), String(scopes)).toBeNull()
-      expect(root.textContent, String(scopes)).not.toContain("won't load without")
+      expect(root.textContent, String(scopes)).not.toContain("won't work without")
     }
   })
 

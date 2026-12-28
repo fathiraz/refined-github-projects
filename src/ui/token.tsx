@@ -99,7 +99,7 @@ export function ScopeMark({ status, className }: { status: ScopeStatus; classNam
 export function ScopeWarning({ missing }: { missing: string[] }) {
   return (
     <p className="rgp-scope-chips-warning">
-      Organization projects won't load without <code>{missing.join(', ')}</code>.{' '}
+      Some features won't work without <code>{missing.join(', ')}</code>.{' '}
       <a href={PAT_URL} target="_blank" rel="noreferrer">
         Create a token with these permissions
       </a>
