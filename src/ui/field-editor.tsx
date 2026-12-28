@@ -22,6 +22,7 @@ import {
   type ReactNode,
   useDeferredValue,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -202,6 +203,19 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
 
   const deferred = useDeferredValue(query)
 
+  // The search box keeps focus, so an arrow key can move the highlight past the list's visible
+  // area. Only a keyboard move scrolls: a hover moves the highlight under a resting pointer, and
+  // scrolling then would make the rows jump.
+  const keyMoved = useRef(false)
+  useLayoutEffect(() => {
+    if (!keyMoved.current) return
+    keyMoved.current = false
+    document
+      .getElementById(listId)
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' })
+  }, [cursor, listId])
+
   const { data: repoOptions, isPending: repoPending } = useQuery({
     queryKey: ['repoOptions', field.dataType, owner, repoName, deferred],
     queryFn: () => fetchRepoOptions(field.dataType, owner, repoName, deferred),
@@ -247,10 +261,15 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
       const at = Math.min(cursor, count - 1)
       if (e.key === 'Enter') {
         e.preventDefault()
-        if (count > 0) pick(at)
+        // The rows follow the deferred query, which lags the box for a render: Enter then would
+        // commit a row of the previous query.
+        if (count > 0 && query === deferred) pick(at)
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
-        setCursor(Math.max(0, Math.min(count - 1, at + (e.key === 'ArrowDown' ? 1 : -1))))
+        const next = Math.max(0, Math.min(count - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))
+        // Mark a move that renders (the effect on `cursor` consumes the mark).
+        keyMoved.current = next !== cursor
+        setCursor(next)
       }
     }
   }
