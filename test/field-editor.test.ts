@@ -230,6 +230,53 @@ describe('FieldEditor: the pickers', () => {
     expect(onCommit).toHaveBeenCalledTimes(1)
   })
 
+  it('scrolls the newly active row into view on an arrow key, and not on a mouse hover', async () => {
+    const scrolled = vi.fn(function (this: Element) {})
+    const proto = Element.prototype as { scrollIntoView?: unknown }
+    const had = Object.getOwnPropertyDescriptor(proto, 'scrollIntoView')
+    proto.scrollIntoView = scrolled
+    try {
+      await show(editor('rgp:assignees', { items }))
+      await vi.waitFor(() => expect(rows()).toHaveLength(2))
+      scrolled.mockClear()
+      await press(input(), 'ArrowDown')
+      expect(scrolled).toHaveBeenCalledTimes(1)
+      expect(scrolled.mock.contexts[0]).toBe(rows()[1])
+      expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' })
+      scrolled.mockClear()
+      await act(async () => {
+        rows()[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      })
+      expect(rows()[0].getAttribute('aria-selected')).toBe('true')
+      expect(scrolled).not.toHaveBeenCalled()
+    } finally {
+      if (had) Object.defineProperty(proto, 'scrollIntoView', had)
+      else delete proto.scrollIntoView
+    }
+  })
+
+  it('does not commit a row while the list still shows the previous query', async () => {
+    const onCommit = vi.fn()
+    await show(editor('rgp:assignees', { items, onCommit }))
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
+    // One act batch: the input event renders the new query at once, and the deferred value
+    // (so the rows) catches up only when the batch ends, so Enter lands in the stale window.
+    let prevented = false
+    await act(async () => {
+      const el = input()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, 'gr')
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      el.dispatchEvent(enter)
+      prevented = enter.defaultPrevented
+    })
+    expect(prevented).toBe(true)
+    expect(onCommit).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(rows().length).toBeGreaterThan(0))
+    await press(input(), 'Enter')
+    expect(onCommit).toHaveBeenCalledTimes(1)
+  })
+
   it('still commits a clicked row', async () => {
     const onCommit = vi.fn()
     await show(editor('rgp:assignees', { items, onCommit }))
