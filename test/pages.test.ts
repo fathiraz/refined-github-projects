@@ -18,7 +18,13 @@ vi.mock('react-dom/client', async (original) => {
     },
   }
 })
-vi.mock('@primer/react', async () => (await import('./primer-stub')).primerStub)
+// The token field is Primer's own TextInput, so FormControl's label-to-input link (`for`/`id`) is
+// the real one and a test can assert it. Its reveal button is Primer's too, named through a
+// Tooltip (`aria-labelledby`), the way a screen reader hears it.
+vi.mock('@primer/react', async () => {
+  const { primerStub, realTextInput } = await import('./primer-stub')
+  return { ...primerStub, TextInput: realTextInput }
+})
 // The real provider pulls in Primer's CSS, which vitest cannot load. This keeps the one thing the
 // pages decide: the colour mode they hand it, shown as the attribute the real provider sets.
 vi.mock('@primer/react/next', async () => {
@@ -91,6 +97,11 @@ const type = (input: HTMLInputElement, text: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
+/** A button's name as the browser computes it: the text of the element `aria-labelledby` points at. */
+const named = (root: ParentNode, name: string) =>
+  [...root.querySelectorAll('button')].filter(
+    (b) => document.getElementById(b.getAttribute('aria-labelledby') ?? '')?.textContent === name,
+  )
 const click = (el: Element) => act(async () => (el as HTMLElement).click())
 const button = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent === text)!
@@ -121,11 +132,11 @@ describe('the popup', () => {
     await type(field(), TOKEN)
     expect(field().type).toBe('password')
 
-    await click(root.querySelector('[aria-label="Show token"]')!)
+    await click(named(root, 'Show token')[0])
     expect(field().type).toBe('text')
     expect(field().value).toBe(TOKEN)
 
-    await click(root.querySelector('[aria-label="Hide token"]')!)
+    await click(named(root, 'Hide token')[0])
     expect(field().type).toBe('password')
     expect(field().value).toBe(TOKEN)
   })
@@ -241,7 +252,6 @@ const field = (root: HTMLElement) => {
   const label = [...root.querySelectorAll('label')].find(
     (l) => l.textContent === 'Personal access token',
   )!
-  // The stub TextInput does not read FormControl's context, so the label's `for` is not asserted.
   return { label, input: root.querySelector<HTMLInputElement>('input')! }
 }
 
@@ -251,9 +261,12 @@ describe('the popup and the setup page', () => {
       const root = await mount(page, null)
       const { label, input } = field(root)
       expect(label, page).toBeDefined()
+      expect(input.id, page).not.toBe('')
+      expect(label.htmlFor, page).toBe(input.id)
+      expect([...input.labels!], page).toContain(label)
       expect(input?.type, page).toBe('password')
       expect(input?.getAttribute('placeholder'), page).toBe('ghp_xxxxxxxxxxxxxxxxxxxx')
-      expect(root.querySelectorAll('[aria-label="Show token"]'), page).toHaveLength(1)
+      expect(named(root, 'Show token'), page).toHaveLength(1)
       const saves = [...root.querySelectorAll('button')].filter((b) =>
         /save/i.test(b.textContent ?? ''),
       )
@@ -301,7 +314,7 @@ describe('the popup and the setup page', () => {
       const { input } = field(root)
       expect(input.getAttribute('spellcheck'), page).toBe('false')
       expect(input.getAttribute('autocomplete'), page).toBe('off')
-      await click(root.querySelector('[aria-label="Show token"]')!)
+      await click(named(root, 'Show token')[0])
       expect(field(root).input.type, page).toBe('text')
       expect(field(root).input.getAttribute('spellcheck'), page).toBe('false')
       expect(field(root).input.getAttribute('autocomplete'), page).toBe('off')
