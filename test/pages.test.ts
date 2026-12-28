@@ -91,11 +91,18 @@ describe('the popup', () => {
     expect(root.querySelector('.rgp-popup-title')?.textContent).toBe('Refined GitHub Projects')
     expect(root.querySelector('.rgp-popup-version')?.textContent).toBe('v9.9.9')
     expect(root.querySelector('.rgp-popup-tagline')?.textContent).toBe(
-      'Bulk power tools for GitHub Projects.',
+      'Change many project items at once.',
     )
     const footer = root.querySelector('.rgp-popup-footer')!
     expect(footer.textContent).toContain('Open a GitHub Projects table to start.')
-    expect([...footer.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘A', 'Esc'])
+    expect([...footer.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual([
+      'Ctrl+A',
+      '⌘A',
+      'Esc',
+    ])
+    expect(footer.querySelector('.rgp-popup-keys')?.textContent).toBe(
+      'Ctrl+A or ⌘A selects all · Esc clears',
+    )
   })
 
   it('toggles the typed token between hidden and shown with the eye button, keeping what was typed', async () => {
@@ -113,12 +120,12 @@ describe('the popup', () => {
     expect(field().value).toBe(TOKEN)
   })
 
-  it('links "Need one? Generate a PAT with the right scopes." to the GitHub new-token page prefilled with the project, read:org and repo scopes and the extension name', async () => {
+  it('links "Create a token on GitHub" to the GitHub new-token page prefilled with the project, read:org and repo scopes and the extension name', async () => {
     const root = await mount('popup', null)
     const link = [...root.querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Generate a PAT with the right scopes'),
+      a.textContent?.includes('Create a token on GitHub'),
     )!
-    expect(link.textContent).toBe('Need one? Generate a PAT with the right scopes.')
+    expect(link.textContent).toBe('Create a token on GitHub')
     expect(link.getAttribute('href')).toBe(PAT_URL)
     const url = new URL(link.getAttribute('href')!)
     expect(`${url.origin}${url.pathname}`).toBe('https://github.com/settings/tokens/new')
@@ -157,6 +164,26 @@ describe('the popup', () => {
 })
 
 describe('the setup page', () => {
+  it('lists the permissions once, in the panel, and draws no second scope chip row', async () => {
+    const root = await mount('options', { ...CONNECTED, scopes: ['repo', 'project'] })
+    expect(root.querySelector('.rgp-scope-chips')).toBeNull()
+    const panel = root.querySelector('.rgp-setup-scopes-panel')!
+    expect(panel.querySelector('.rgp-setup-scopes-title')?.textContent).toBe(
+      'Permissions the token needs',
+    )
+    const rows = [...panel.querySelectorAll('.rgp-setup-scope-row')].map((r) => r.textContent ?? '')
+    expect(rows).toHaveLength(3)
+    for (const [i, [scope, state]] of [
+      ['project', 'Granted'],
+      ['read:org', 'Missing'],
+      ['repo', 'Granted'],
+    ].entries()) {
+      expect(rows[i]).toContain(scope)
+      expect(rows[i]).toContain(state)
+    }
+    expect(root.textContent).not.toContain('Required scopes')
+  })
+
   it('opens as its own tab, with the hero, a four-point checklist and the token card', async () => {
     const html = readFileSync('src/entries/options/index.html', 'utf8')
     expect(html).toContain('<meta name="manifest.open_in_tab" content="true" />')
@@ -164,6 +191,14 @@ describe('the setup page', () => {
     const root = await mount('options', null)
     expect(root.querySelector('.rgp-setup-hero-title')?.textContent).toBe('Refined GitHub Projects')
     expect(root.querySelectorAll('.rgp-setup-checklist li')).toHaveLength(4)
+    expect(root.querySelector('.rgp-setup-hero-subtitle')?.textContent).toBe(
+      'Set up once. Then it just works.',
+    )
+    expect(root.querySelector('.rgp-setup-hero-desc')).not.toBeNull()
+    expect(root.textContent).not.toContain('Save once and all features')
+    expect(root.querySelectorAll('.rgp-setup-checklist li')[3]?.textContent).toBe(
+      'Ctrl+A or ⌘A selects all · Esc clears',
+    )
     expect(root.querySelector('.rgp-setup-token-title')?.textContent).toBe(
       'Connect your GitHub token',
     )
@@ -173,7 +208,64 @@ describe('the setup page', () => {
   })
 })
 
+const field = (root: HTMLElement) => {
+  const label = [...root.querySelectorAll('label')].find(
+    (l) => l.textContent === 'Personal access token',
+  )!
+  // The stub TextInput does not read FormControl's context, so the label's `for` is not asserted.
+  return { label, input: root.querySelector<HTMLInputElement>('input')! }
+}
+
 describe('the popup and the setup page', () => {
+  it('render the same token form: one labelled password field and the one button "Save token"', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      const root = await mount(page, null)
+      const { label, input } = field(root)
+      expect(label, page).toBeDefined()
+      expect(input?.type, page).toBe('password')
+      expect(input?.getAttribute('placeholder'), page).toBe('ghp_xxxxxxxxxxxxxxxxxxxx')
+      expect(root.querySelectorAll('[aria-label="Show token"]'), page).toHaveLength(1)
+      const saves = [...root.querySelectorAll('button')].filter((b) =>
+        /save/i.test(b.textContent ?? ''),
+      )
+      expect(
+        saves.map((b) => b.textContent),
+        page,
+      ).toEqual(['Save token'])
+      expect(saves[0].disabled, page).toBe(true)
+      await type(input, TOKEN)
+      expect(saves[0].disabled, page).toBe(false)
+      const link = [...root.querySelectorAll('a')].find((a) => a.href === PAT_URL)
+      expect(link?.textContent, page).toBe('Create a token on GitHub')
+      expect(root.textContent, page).not.toContain('Validate and save')
+    }
+  })
+
+  it('save the typed token from the same button', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      const root = await mount(page, null)
+      await type(field(root).input, TOKEN)
+      send.mockClear()
+      await click(button(root, 'Save token'))
+      expect(send, page).toHaveBeenCalledWith('validateToken', { token: TOKEN })
+    }
+  })
+
+  it('show a connected token the same way: the account row with an Active label, and the footer with Disconnect', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      const root = await mount(page, CONNECTED)
+      expect(root.querySelector('.rgp-acct')?.textContent, page).toContain('@example-user')
+      expect(root.querySelector('.rgp-acct [data-variant="success"]')?.textContent, page).toBe(
+        'Active',
+      )
+      const footer = root.querySelector('.rgp-acct-footer')!
+      expect(footer.textContent, page).toContain('Stored in this browser only')
+      await click(button(footer as HTMLElement, 'Disconnect'))
+      expect(button(root, 'Stay connected'), page).toBeDefined()
+      expect(root.textContent, page).not.toContain('Keep it')
+    }
+  })
+
   it('hand the theme provider the system colour mode', async () => {
     for (const page of ['popup', 'options'] as const) {
       const root = await mount(page, null)
