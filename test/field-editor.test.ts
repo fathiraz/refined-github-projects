@@ -5,9 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A form's field is named by its label only when Primer's own FormControl wires them, so these
 // tests take Primer's text input beside the stub's other parts (as rename-step.test.ts does).
+// The formatting buttons are Primer's own IconButton too: it names each one through its Tooltip
+// (`aria-labelledby`), which is what a screen reader hears, not an `aria-label` on the button.
 vi.mock('@primer/react', async () => {
   const { primerStub, realTextInput } = await import('./primer-stub')
-  return { ...primerStub, TextInput: realTextInput }
+  const { IconButton } = await vi.importActual<typeof import('@primer/react')>(
+    '../node_modules/@primer/react/dist/Button/IconButton.js',
+  )
+  return { ...primerStub, TextInput: realTextInput, IconButton }
 })
 const request = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/query-client', async (original) => ({
@@ -101,16 +106,19 @@ const click = (el: Element | null) => act(async () => (el as HTMLElement).click(
 
 describe('FieldEditor: the Description editor', () => {
   const textarea = () => host.querySelector('textarea')!
-  const tool = (name: string) =>
-    host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!
+  // A button's name as the browser computes it: the text of the element `aria-labelledby` points at.
+  const nameOf = (b: Element) =>
+    b.getAttribute('aria-labelledby')
+      ? document.getElementById(b.getAttribute('aria-labelledby')!)?.textContent
+      : b.getAttribute('aria-label')
+  const toolbar = () => [...host.querySelectorAll<HTMLButtonElement>('[role=group] button')]
+  const tool = (name: string) => toolbar().find((b) => nameOf(b) === name)!
 
   it('names the textarea by its label, and keeps the formatting buttons outside that label', async () => {
     await show(editor('rgp:body'))
     expect(labelFor(textarea())).toBe('Description')
     const names = ['Bold', 'Italic', 'Quote', 'Code', 'Link']
-    expect(
-      [...host.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')),
-    ).toEqual(names)
+    expect(toolbar().map(nameOf)).toEqual(names)
     for (const name of names) expect(tool(name).closest('label')).toBeNull()
   })
 
