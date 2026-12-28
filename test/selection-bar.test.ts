@@ -1015,7 +1015,7 @@ describe("the bar's buttons", () => {
     press('Enter')
     press('Enter')
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
-    await click(barButton('Apply ⏎'))
+    await click(barButton('Apply to 1 item'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     expect(palette.snapshot()).toBeNull()
     expect(document.activeElement).toBe(barButton('Edit fields'))

@@ -173,7 +173,7 @@ async function pick(field: string, option: string, search?: string, mode?: strin
   }
   await click(optionOf(option))
 }
-const apply = () => click(buttons('Apply ⏎')[0])
+const apply = () => click(buttons('Apply to')[0])
 const written = () => enqueue.mock.calls[0][0] as { query: string; variables: unknown }[]
 
 describe('labels, assignees and issue types', () => {
@@ -612,14 +612,14 @@ describe('Apply with nothing to write', () => {
     await pick('Issue type', 'Bug')
     await apply()
     expect(enqueue).not.toHaveBeenCalled()
-    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).toContain('This change only works on issues. Select at least one issue.')
     expect(host.textContent).not.toContain(BUSY_MESSAGE)
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
   })
 })
 
 describe('the Nothing to change warning', () => {
-  const NOTHING = 'Nothing to change on the selected items.'
+  const NOTHING = 'This change only works on issues. Select at least one issue.'
   async function trigger() {
     select(PR_3)
     request.mockImplementation(async () => ({
@@ -774,13 +774,13 @@ describe('relationships', () => {
     expect(host.textContent).not.toContain('will be skipped')
     await pick('Parent', 'Blocker nine', 'Blocker')
     // pr5 is not selected, so it is not counted.
-    expect(host.textContent).toContain('2 pull requests in the selection will be skipped')
+    expect(host.textContent).toContain('2 pull requests will be skipped')
     await apply()
     expect(written().map((w) => w.variables)).toEqual([{ parent: 'N_9', child: 'C_R_1_1' }])
     select(ISSUE_1, PR_3)
     await rerender()
     await pick('Parent', 'Blocker nine', 'Blocker')
-    expect(host.textContent).toContain('1 pull request in the selection will be skipped')
+    expect(host.textContent).toContain('1 pull request will be skipped')
   })
 
   it('does not warn when the selection holds issues only', async () => {
