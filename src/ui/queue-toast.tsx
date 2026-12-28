@@ -91,7 +91,7 @@ export function QueueToast() {
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            {open ? 'Hide' : 'Show'} {s.failed} failed
+            {open ? 'Hide' : 'Show'} {plural(s.failed, 'failed item')}
           </button>
           {open ? (
             <>
@@ -125,7 +125,7 @@ export function QueueToast() {
                     )
                   }
                 >
-                  Copy failed titles
+                  Copy failed items
                 </Button>
               </div>
             </>

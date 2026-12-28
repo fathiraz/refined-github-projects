@@ -182,9 +182,24 @@ describe('the queue card once a run has settled', () => {
     await wait(600)
 
     expect(card().className).toContain('rgp-queue-partial')
-    await click(button('Show 2 failed'))
-    await click(button('Copy failed titles'))
+    await click(button('Show 2 failed items'))
+    await click(button('Copy failed items'))
     expect(writeText).toHaveBeenCalledWith('Example task 1\nExample task 2')
+  })
+})
+
+describe('the failed-items toggle on the queue card', () => {
+  it('says item after the count, Show and Hide alike', async () => {
+    vi.useFakeTimers()
+    vi.mocked(executeGithubMutation).mockRejectedValue(new Error('boom'))
+    await act(async () => root.render(createElement(QueueToast)))
+    await act(async () => {
+      enqueueWrites([task(1)], CLOSE)
+    })
+    await wait(600)
+
+    await click(button('Show 1 failed item'))
+    expect(button('Hide 1 failed item')).toBeDefined()
   })
 })
 
