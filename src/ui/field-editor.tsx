@@ -3,7 +3,6 @@ import {
   Button,
   FormControl,
   IconButton,
-  IssueLabelToken,
   SegmentedControl,
   Spinner,
   TextInput,
@@ -35,7 +34,7 @@ import {
   optionDomId,
   parseValue,
 } from '@/lib/command-bar'
-import { optionSwatch } from '@/lib/field-colors'
+import { hexSwatch, optionSwatch } from '@/lib/field-colors'
 import { REPO_SCOPED, distinctRepos, editorOf, isMulti } from '@/lib/field-kinds'
 import {
   type FieldOption,
@@ -439,7 +438,9 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
                 }
                 label={
                   editor === 'label' && o.color ? (
-                    <IssueLabelToken text={o.name} fillColor={`#${o.color}`} size="small" />
+                    <span style={{ ...hexSwatch(o.color), padding: '2px 8px', borderRadius: 999 }}>
+                      {o.name}
+                    </span>
                   ) : (
                     o.name
                   )

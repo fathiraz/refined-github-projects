@@ -1070,6 +1070,12 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   color: var(--fgColor-muted);
 }
 
+.rgp-hover-pill {
+  border-radius: var(--borderRadius-full);
+  padding: 1px 8px;
+  font-size: var(--text-body-size-small);
+}
+
 /* RGP's section inside GitHub's own create-issue dialog. It renders outside
    <BaseStyles>, but GitHub's page is Primer too, so these custom properties
    resolve against its theme — which is what makes the section match the

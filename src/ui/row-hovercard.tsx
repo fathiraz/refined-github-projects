@@ -9,8 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Avatar, IssueLabelToken, ProgressBar, Spinner, StateLabel } from '@primer/react'
-import { optionSwatch } from '@/lib/field-colors'
+import { Avatar, Label, ProgressBar, Spinner } from '@primer/react'
+import { hexSwatch, optionSwatch } from '@/lib/field-colors'
 import { fetchItemDetails, relationRows } from '@/lib/item-details'
 import { itemIdOf, itemKey } from '@/lib/project-table-dom'
 import { useProjectFields } from '@/lib/use-project-fields'
@@ -196,9 +196,9 @@ export function RowHovercard(): ReactNode {
             <span>
               {data.title} #{data.number}
             </span>
-            <StateLabel status={data.state === 'CLOSED' ? 'issueClosed' : 'issueOpened'} size="small">
+            <Label variant={data.state === 'CLOSED' ? 'secondary' : 'success'}>
               {data.state === 'CLOSED' ? 'Closed' : 'Open'}
-            </StateLabel>
+            </Label>
           </div>
           <div className="rgp-hover-grid">
             {data.fieldValues.map((v) => (
@@ -231,7 +231,9 @@ export function RowHovercard(): ReactNode {
                 <span className="rgp-hover-label">Labels</span>
                 <span className="rgp-hover-value rgp-hover-labels">
                   {data.labels.slice(0, 6).map((l) => (
-                    <IssueLabelToken key={l.id} text={l.name} fillColor={`#${l.color}`} size="small" />
+                    <span key={l.id} className="rgp-hover-pill" style={hexSwatch(l.color)}>
+                      {l.name}
+                    </span>
                   ))}
                 </span>
               </div>
