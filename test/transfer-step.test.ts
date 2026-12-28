@@ -295,7 +295,7 @@ describe('the transfer step opens on a repository list', () => {
 
   it('says the project has not loaded yet while there is nothing to resolve the selection against', async () => {
     await show(propsFor([], new Set(['example-org/repo-a#1']), { projectId: undefined }))
-    expect(text()).toContain('The project has not loaded yet.')
+    expect(text()).toContain('Still loading the project…')
     expect(button(/^Transfer/).disabled).toBe(true)
     expect(fetchRepos).not.toHaveBeenCalled()
   })

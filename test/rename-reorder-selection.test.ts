@@ -72,7 +72,7 @@ const button = (label: string) =>
 test('Rename keeps the selection once it is queued', async () => {
   const props = propsFor()
   await act(async () => root.render(createElement(RenameBody, props)))
-  await click(button('Prefix'))
+  await click(button('Add to start'))
   const prefix = host.querySelector('input')!
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(prefix, 'Q3 ')
@@ -88,7 +88,7 @@ test('Rename keeps the selection once it is queued', async () => {
 test('Reorder keeps the selection once it is queued', async () => {
   const props = propsFor()
   await act(async () => root.render(reorderBody(props)))
-  await click(button('Top of board'))
+  await click(button('Move to top'))
 
   expect(enqueue).toHaveBeenCalledTimes(1)
   expect(props.close).toHaveBeenCalledTimes(1)

@@ -2,7 +2,7 @@ import { ArrowRightIcon, LockIcon, RepoIcon } from '@primer/octicons-react'
 import { Button, Flash, TextInput, VisuallyHidden } from '@primer/react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
+import { LOADING_NOTE, PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
 import { type TransferRepo, fetchOwnerRepos } from '@/lib/github'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
@@ -173,7 +173,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
     if (owner === null) {
       return note(
         props.projectId === undefined
-          ? 'The project has not loaded yet.'
+          ? LOADING_NOTE
           : 'Select at least one issue. GitHub only transfers issues.',
       )
     }

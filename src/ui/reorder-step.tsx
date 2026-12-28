@@ -24,28 +24,28 @@ function fire(props: PaletteProps, action: MoveAction, targetItemId: string | nu
   )
 }
 
-/** Root reorder step, mockup 2f: Top/Bottom fire straight away, Custom
- *  position drills into the target picker below. */
+/** Root reorder step, mockup 2f: Top/Bottom fire straight away, Next to an
+ *  item drills into the target picker below. */
 const ROWS = [
   {
     key: 'top',
     Icon: ArrowUpIcon,
-    title: 'Top of board',
+    title: 'Move to top',
     hint: 'Place selected items at the top.',
     onClick: (props: PaletteProps) => fire(props, 'top'),
   },
   {
     key: 'bottom',
     Icon: ArrowDownIcon,
-    title: 'Bottom of board',
+    title: 'Move to bottom',
     hint: 'Place selected items at the bottom.',
     onClick: (props: PaletteProps) => fire(props, 'bottom'),
   },
   {
     key: 'target',
     Icon: ArrowRightIcon,
-    title: 'Custom position',
-    hint: 'Place before / after a chosen item.',
+    title: 'Next to an item',
+    hint: 'Put them before or after an item you pick',
     onClick: (props: PaletteProps) => props.goTo({ kind: 'target', action: 'before' }),
   },
 ]
@@ -57,7 +57,7 @@ export function reorderBody(props: PaletteProps): ReactNode {
   const { active, setActive } = props
   const disabled = props.items.length === 0
   return (
-    <OptionList label="Reorder">
+    <OptionList label="Move">
       {ROWS.map((row, i) => (
         <PaletteRow
           key={row.key}
@@ -76,7 +76,7 @@ export function reorderBody(props: PaletteProps): ReactNode {
   )
 }
 
-/** Custom position: a Before/After toggle, then the candidate
+/** Next to an item: a Before/After toggle, then the candidate
  *  list — `candidates` drops the selection itself, so it's never offered as
  *  its own target. */
 export function targetBody(props: PaletteProps, step: Extract<Step, { kind: 'target' }>): ReactNode {
@@ -94,11 +94,11 @@ export function targetBody(props: PaletteProps, step: Extract<Step, { kind: 'tar
           size="small"
           onChange={(i) => props.setStep({ kind: 'target', action: i === 0 ? 'before' : 'after' })}
         >
-          <SegmentedControl.Button selected={step.action === 'before'}>Before…</SegmentedControl.Button>
-          <SegmentedControl.Button selected={step.action === 'after'}>After…</SegmentedControl.Button>
+          <SegmentedControl.Button selected={step.action === 'before'}>Before</SegmentedControl.Button>
+          <SegmentedControl.Button selected={step.action === 'after'}>After</SegmentedControl.Button>
         </SegmentedControl>
       </div>
-      <OptionList label="Custom position">
+      <OptionList label="Next to an item">
         <Group label="All items">
           {candidates.map((item, i) => (
             <PaletteRow

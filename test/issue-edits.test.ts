@@ -835,7 +835,7 @@ describe('rename', () => {
 
   it('expands the tokens {n}, {title}, {number} and {date} for each row', async () => {
     await open(ISSUE_1, ISSUE_2)
-    await tab('Template')
+    await tab('Pattern')
     await setValue(inputs()[0], '[{n}] {title} #{number} {date}')
     expect(preview()).toEqual([
       expect.stringMatching(/^\[1\] Example task 1 #1 \d{4}-\d{2}-\d{2}$/),
@@ -849,7 +849,7 @@ describe('rename', () => {
     const second = item(42)
     project.items = [first, second]
     await open(first, second)
-    await tab('Template')
+    await tab('Pattern')
     const template = () => inputs()[0]
     const frame = () => act(async () => void (await new Promise((r) => requestAnimationFrame(r))))
     await setValue(template(), 'ab')

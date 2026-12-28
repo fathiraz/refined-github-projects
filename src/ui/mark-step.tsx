@@ -17,7 +17,7 @@ import {
   markRows,
   verbQuery,
 } from '@/lib/mark-verbs'
-import { plural } from '@/lib/command-bar'
+import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import type { ProjectItem } from '@/lib/github'
 import { issueStates, itemKey } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
@@ -77,9 +77,7 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   if (started && (verb === 'close' || verb === 'notPlanned' || verb === 'lock')) selection.clear()
 }
 
-const NotLoaded = () => (
-  <p className="rgp-step-note rgp-mark-note">The project has not loaded yet.</p>
-)
+const NotLoaded = () => <p className="rgp-step-note rgp-mark-note">{LOADING_NOTE}</p>
 
 function VerbIcon({ verb }: { verb: MarkVerb }) {
   switch (verb) {
@@ -117,7 +115,7 @@ export function markBody(props: PaletteProps): ReactNode {
           Unlock apply to pull requests.
         </p>
       ) : null}
-      <OptionList label="Mark">
+      <OptionList label="Mark as">
         {SECTIONS.map((section) => {
           const sectionRows = rows.filter((r) => r.section === section)
           if (sectionRows.length === 0) return null
@@ -152,13 +150,18 @@ const LOCK_CHOICES = [{ value: '', label: 'No reason' }, ...LOCK_REASONS] as con
  *  to "No reason" (what v1 always sent) so the footer button is never disabled. */
 export function LockBody(props: PaletteProps): ReactNode {
   const [reason, setReason] = useState<LockReason | ''>('')
+  const locking = loadedItems(props).length
 
   return (
     <>
       <p className="rgp-palette-lock-warning">
         Other users can't add new comments until the conversation is unlocked.
       </p>
-      {loadedItems(props).length === 0 ? <NotLoaded /> : null}
+      {locking === 0 ? (
+        <NotLoaded />
+      ) : (
+        <p className="rgp-step-note">Lock {plural(locking, 'conversation')}</p>
+      )}
       <div className="rgp-palette-lock-reasons">
         <RadioGroup name="lock-reason">
           <RadioGroup.Label visuallyHidden>Lock reason</RadioGroup.Label>

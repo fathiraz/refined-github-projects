@@ -270,7 +270,8 @@ describe('step titles and search boxes are not repeated', () => {
     expect(host.querySelector('.rgp-palette-heading')?.textContent).toBe('Lock conversations')
     expect(host.querySelector('.rgp-palette-lock-heading')).toBeNull()
     expect(host.querySelector('.rgp-step-title')).toBeNull()
-    expect(host.textContent).not.toMatch(/Lock \d+ conversations/)
+    // The count is one plain line (U4), never a title of its own.
+    expect(host.querySelector('.rgp-step-note')?.textContent).toMatch(/^Lock \d+ conversations$/)
   })
 })
 

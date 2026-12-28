@@ -2,7 +2,7 @@ import { IterationsIcon } from '@primer/octicons-react'
 import { Button, Flash, FormControl, ProgressBar, Select, Spinner, Tooltip } from '@primer/react'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useMemo, useState } from 'react'
-import { plural } from '@/lib/command-bar'
+import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import { fetchSprintData } from '@/lib/github'
 import { palette, usePaletteStep } from '@/lib/palette-store'
 import { contextFromUrl } from '@/lib/project-table-dom'
@@ -69,7 +69,7 @@ function Sprint(props: PaletteProps): ReactNode {
 
   function content(): ReactNode {
     if (projectId === undefined) {
-      return <p className="rgp-step-note">The project has not loaded yet.</p>
+      return <p className="rgp-step-note">{LOADING_NOTE}</p>
     }
     if (settings.isPending) {
       return (

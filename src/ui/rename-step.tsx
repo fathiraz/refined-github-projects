@@ -16,9 +16,9 @@ import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
 
 const TABS: { key: RenameTab; label: string }[] = [
   { key: 'replace', label: 'Replace' },
-  { key: 'prefix', label: 'Prefix' },
-  { key: 'suffix', label: 'Suffix' },
-  { key: 'template', label: 'Template' },
+  { key: 'prefix', label: 'Add to start' },
+  { key: 'suffix', label: 'Add to end' },
+  { key: 'template', label: 'Pattern' },
   { key: 'number', label: 'Number' },
 ]
 
@@ -100,7 +100,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
                   checked={rule.useRegex}
                   onChange={(e) => setRule({ ...rule, useRegex: e.target.checked })}
                 />
-                <FormControl.Label>Use regex</FormControl.Label>
+                <FormControl.Label>Use a regular expression</FormControl.Label>
               </FormControl>
               <FormControl>
                 <Checkbox
@@ -115,20 +115,20 @@ export function RenameBody(props: PaletteProps): ReactNode {
         ) : null}
         {rule.tab === 'prefix' ? (
           <label className="rgp-palette-field">
-            <span>Prefix</span>
+            <span>Add to start</span>
             <TextInput value={rule.prefix} onChange={(e) => setRule({ ...rule, prefix: e.target.value })} />
           </label>
         ) : null}
         {rule.tab === 'suffix' ? (
           <label className="rgp-palette-field">
-            <span>Suffix</span>
+            <span>Add to end</span>
             <TextInput value={rule.suffix} onChange={(e) => setRule({ ...rule, suffix: e.target.value })} />
           </label>
         ) : null}
         {rule.tab === 'template' ? (
           <>
             <label className="rgp-palette-field">
-              <span>Template</span>
+              <span>Pattern</span>
               <TextInput
                 ref={templateRef}
                 value={rule.template}
@@ -177,7 +177,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
       </div>
       <div className="rgp-rename-preview">
         <div className="rgp-rename-preview-head">
-          Preview · {changed} of {rows.length} will change
+          {changed} of {plural(rows.length, 'title')} will change
         </div>
         <div className="rgp-rename-preview-list">
           {rows.map((r) => (

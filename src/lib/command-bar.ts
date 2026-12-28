@@ -109,6 +109,9 @@ export function parseValue(f: ProjectField, raw: string): boolean {
   return true
 }
 
+/** The one sentence every step shows while the project's items are still on their way. */
+export const LOADING_NOTE = 'Still loading the project…'
+
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }

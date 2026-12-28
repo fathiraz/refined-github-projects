@@ -1,7 +1,7 @@
 import { Button, Flash, FormControl, TextInput } from '@primer/react'
 import { TrashIcon } from '@primer/octicons-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { plural } from '@/lib/command-bar'
+import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import {
   CONFIRM_WORD,
   DELETE_RUN,
@@ -50,12 +50,14 @@ export function DeleteBody(props: PaletteProps): ReactNode {
     <div className="rgp-delete">
       <p className="rgp-step-title">
         <TrashIcon size={14} />
-        {count === 0 ? 'Nothing to delete' : `Delete ${plural(count, 'item')}?`}
+        {count === 0 ? 'Nothing to remove' : `Remove ${plural(count, 'item')} from this project?`}
       </p>
-      {stale ? <Flash variant="warning">The selection changed. Reopen to review.</Flash> : null}
-      {snapshot.projectId === undefined ? (
-        <p className="rgp-step-note">The project has not loaded yet.</p>
+      {stale ? (
+        <Flash variant="warning">
+          The selection changed. Go back and open Remove from project again.
+        </Flash>
       ) : null}
+      {snapshot.projectId === undefined ? <p className="rgp-step-note">{LOADING_NOTE}</p> : null}
       {count > 0 ? (
         <>
           <Flash variant="warning">
@@ -83,7 +85,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
       {unresolved > 0 ? (
         <p className="rgp-step-note">
           {unresolved} selected {unresolved === 1 ? 'item is' : 'items are'} not loaded and will not
-          be deleted.
+          be removed.
         </p>
       ) : null}
       {typedRequired ? (
@@ -100,10 +102,12 @@ export function DeleteBody(props: PaletteProps): ReactNode {
           />
         </FormControl>
       ) : null}
-      <p className="rgp-delete-warn">This cannot be undone.</p>
+      <p className="rgp-delete-warn">
+        Their values in this project's fields are lost. This cannot be undone.
+      </p>
       <StepFoot cancelRef={cancelRef} onCancel={back}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
-          {count === 0 ? 'Delete' : `Delete ${plural(count, 'item')}`}
+          {count === 0 ? 'Remove' : `Remove ${plural(count, 'item')}`}
         </Button>
       </StepFoot>
     </div>

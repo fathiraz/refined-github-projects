@@ -273,7 +273,7 @@ describe('a project with no saved settings', () => {
 
   it('waits for the project to load instead of offering setup', async () => {
     await show(propsFor({ projectId: undefined, fields: [] }))
-    expect(text()).toContain('The project has not loaded yet')
+    expect(text()).toContain('Still loading the project…')
     expect(text()).not.toContain('Set Up Sprint')
   })
 

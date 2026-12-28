@@ -204,8 +204,7 @@ export interface PaletteProps {
 
 /** Mockup 2i's own ceiling frame, verbatim — the one line every refused
  *  `fire()`/`apply()` shows, defined once so it can't drift between steps. */
-export const BUSY_MESSAGE =
-  'A run is already in progress. Wait for one to finish before starting another.'
+export const BUSY_MESSAGE = 'Another change is still running. Try again when it finishes.'
 
 export function BusyFlash() {
   return (
