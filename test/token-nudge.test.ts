@@ -99,11 +99,14 @@ describe('the token nudge', () => {
     expect(banners()).toHaveLength(1)
     expect(nameOf(banners()[0])).toBe(MISSING_TEXT)
     expect(banners()[0].getAttribute('data-variant')).toBe('warning')
+    expect(banners()[0].closest('[role="status"]')).not.toBeNull()
     expect(host.querySelector('input')).toBeNull()
     expect(host.querySelector('.rgp-bar-count')).toBeNull()
     const buttons = [...host.querySelectorAll('button')]
-    // Banner draws its action twice and lets CSS show one, so both copies are the same button.
-    expect(new Set(buttons.map((b) => b.textContent))).toEqual(new Set(['Add token']))
+    // Banner draws its action twice and lets CSS show one: two copies, each in its own container.
+    expect(buttons.map((b) => b.textContent)).toEqual(['Add token', 'Add token'])
+    expect(buttons.map((b) => b.closest('[data-primary-action]')).filter(Boolean)).toHaveLength(2)
+    expect(host.querySelectorAll('[data-primary-action]')).toHaveLength(2)
 
     chord()
     expect(palette.snapshot()).toBeNull()
@@ -243,7 +246,7 @@ describe('the token nudge', () => {
     expect(nameOf(banners()[0])).toBe(UNREADABLE_TITLE)
     expect(banners()[0].textContent).toBe(UNREADABLE_TEXT)
     expect(banners()[0].querySelector('.BannerDescription')?.textContent).toBe(UNREADABLE_DETAIL)
-    expect(host.querySelector('[role="alert"]')).not.toBeNull()
+    expect(banners()[0].closest('[role="alert"]')).not.toBeNull()
     expect(host.querySelector('button')).toBeNull()
     expect(host.textContent).not.toContain('Add a GitHub token')
     expect(host.querySelector('input')).toBeNull()
