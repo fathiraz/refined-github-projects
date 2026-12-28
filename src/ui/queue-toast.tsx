@@ -1,6 +1,7 @@
 import { AlertIcon, CheckCircleIcon, XIcon } from '@primer/octicons-react'
 import { Button } from '@primer/react'
 import { useEffect, useState } from 'react'
+import { plural } from '@/lib/command-bar'
 import {
   canRetry,
   cancelQueue,
@@ -25,7 +26,11 @@ function PausedCountdown({ pausedUntil }: { pausedUntil: number }) {
   }, [])
 
   const seconds = Math.max(0, Math.ceil((pausedUntil - now) / 1000))
-  return <p className="rgp-queue-callout">Rate limited — retrying in {seconds}s</p>
+  return (
+    <p className="rgp-queue-callout">
+      GitHub asked us to slow down. Trying again in {plural(seconds, 'second')}.
+    </p>
+  )
 }
 
 export function QueueToast() {
@@ -86,7 +91,7 @@ export function QueueToast() {
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            {s.failed} failed {open ? '▴' : '▾'}
+            {open ? 'Hide' : 'Show'} {s.failed} failed
           </button>
           {open ? (
             <>
@@ -101,7 +106,7 @@ export function QueueToast() {
               <div className="rgp-queue-actions">
                 {canRetry(s) ? (
                   <Button size="small" onClick={retryFailed}>
-                    Retry Failed
+                    Try again
                   </Button>
                 ) : null}
                 <Button
@@ -109,7 +114,7 @@ export function QueueToast() {
                   variant="invisible"
                   onClick={() => void navigator.clipboard.writeText(errorLog(s.failures))}
                 >
-                  Copy Error Log
+                  Copy errors
                 </Button>
                 <Button
                   size="small"
@@ -120,7 +125,7 @@ export function QueueToast() {
                     )
                   }
                 >
-                  Copy Failed Items
+                  Copy failed titles
                 </Button>
               </div>
             </>
@@ -130,7 +135,7 @@ export function QueueToast() {
 
       {phase === 'done' ? (
         <div className="rgp-queue-status">
-          <span>All tasks complete — reload to see your changes.</span>
+          <span>Done. Reload to see the changes.</span>
           <Button size="small" onClick={() => location.reload()}>
             Reload
           </Button>
