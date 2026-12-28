@@ -1,13 +1,19 @@
-import { Children, cloneElement, createElement, type ReactElement, type ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { vi } from 'vitest'
 
 // The palette's rows are Primer's own ActionList, so tests check its real markup, not a copy.
 // Only its own module graph loads: the whole package is slow enough to time a test out.
 // Written against @primer/react 38.38.0. The path bypasses the package's `exports`, so a Primer
 // upgrade that moves its dist files fails every render test at load.
-const { ActionList } = await vi.importActual<typeof import('@primer/react')>(
-  '../node_modules/@primer/react/dist/ActionList/index.js',
-)
+const actual = <T>(path: string) =>
+  vi.importActual<T>(`../node_modules/@primer/react/dist/${path}`)
+type Primer = typeof import('@primer/react')
+const { ActionList } = await actual<Primer>('ActionList/index.js')
+// The queue card's bar and spinner and the rename control are Primer's own too, so a test reads
+// their real roles, names and values (`progressbar`, `aria-valuenow`, the selected button).
+const { ProgressBar } = await actual<Primer>('ProgressBar/index.js')
+const { default: Spinner } = await actual<{ default: Primer['Spinner'] }>('Spinner/Spinner.js')
+const { SegmentedControl } = await actual<Primer>('SegmentedControl/SegmentedControl.js')
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -75,24 +81,11 @@ export const primerStub = {
   Checkbox: host('input', { type: 'checkbox' }),
   Radio: host('input', { type: 'radio' }),
   RadioGroup: Object.assign(host('div'), { Label: host('span') }),
-  // A button reports its index to `onChange`, as Primer's does.
-  SegmentedControl: Object.assign(
-    ({ children, onChange, ...rest }: Props) =>
-      host('div')({
-        ...rest,
-        children: Children.map(children, (c, i) =>
-          cloneElement(c as ReactElement<Props>, { onClick: () => (onChange as (i: number) => void)?.(i) }),
-        ),
-      }),
-    {
-    Button: host('button'),
-    IconButton: host('button'),
-    },
-  ),
-  ProgressBar: host('span'),
+  SegmentedControl,
+  ProgressBar,
   // The tooltip text rides on the wrapper so a test can read it.
   Tooltip: ({ children, text }: Props) => createElement('span', { 'data-tooltip': text }, children),
-  Spinner: host('span'),
+  Spinner,
   Dialog,
   Flash,
   FormControl,

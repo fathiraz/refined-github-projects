@@ -248,8 +248,8 @@ describe('relations', () => {
     )
     await hover()
     const row = rowOf('Sub-issues · 1/7')
-    expect(row.querySelector('[progress]')!.getAttribute('progress')).toBe('14')
-    expect(row.querySelector('[progress]')!.getAttribute('aria-label')).toBe('Sub-issues · 1/7')
+    expect(row.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('14')
+    expect(row.querySelector('[role="progressbar"]')!.getAttribute('aria-label')).toBe('Sub-issues · 1/7')
     const entries = [...row.querySelectorAll('.rgp-hover-entry')]
     expect(entries.map((e) => e.textContent)).toEqual([
       '✓#2 Issue 2',
