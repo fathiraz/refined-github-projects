@@ -102,10 +102,11 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-cb')).toContain('border: 1px solid var(--control-borderColor-emphasis)')
   })
 
-  it("sets rename's Find label like the other field labels: 12px, normal weight, muted", () => {
+  it("sets rename's Find label like the other field labels: 12px, semibold, muted, 6px above its input", () => {
     const label = rulesFor('.rgp-rename-find label')
     expect(label).toContain('font-size: 12px')
-    expect(label).toContain('font-weight: normal')
+    expect(label).toContain('font-weight: 600')
+    expect(label).toContain('margin-bottom: 2px')
     expect(label).toContain('color: var(--fgColor-muted)')
   })
 

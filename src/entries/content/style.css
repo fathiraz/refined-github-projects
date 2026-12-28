@@ -509,7 +509,8 @@ label.rgp-palette-field {
 
 .rgp-rename-find label {
   font-size: 12px;
-  font-weight: normal;
+  font-weight: 600;
+  margin-bottom: 2px;
   color: var(--fgColor-muted);
 }
 
