@@ -589,6 +589,38 @@ describe('the field list', () => {
   })
 })
 
+describe('a staged chip', () => {
+  async function stage() {
+    await setValue(bar(), 'Status')
+    await press('Enter')
+    await press('Enter')
+  }
+  const chips = () => [...host.querySelectorAll('.rgp-chip')]
+
+  it('has a remove button named for its field and value, and it removes that chip', async () => {
+    await stage()
+    expect(chips()).toHaveLength(1)
+    const field = host.querySelector('.rgp-chip-field')!.textContent
+    const value = host.querySelector('.rgp-chip-value')!.textContent!.trim()
+    const remove = host.querySelector<HTMLElement>(`button[aria-label="Remove ${field} ${value}"]`)
+    expect(remove).not.toBeNull()
+    expect(remove!.tagName).toBe('BUTTON')
+    await click(remove!)
+    expect(chips()).toHaveLength(0)
+  })
+
+  it('opens its editor in place from the chip body, and says so with aria-expanded', async () => {
+    await stage()
+    const body = host.querySelector<HTMLElement>('.rgp-chip-open')!
+    expect(body.getAttribute('aria-expanded')).toBe('false')
+    await click(body)
+    expect(body.getAttribute('aria-expanded')).toBe('true')
+    expect(host.querySelector('.rgp-chip-unfold')).not.toBeNull()
+    await click(body)
+    expect(host.querySelector('.rgp-chip-unfold')).toBeNull()
+  })
+})
+
 describe('Apply that cannot start', () => {
   it('tells the user a run is already live instead of doing nothing, and keeps the staged edit', async () => {
     await setValue(bar(), 'Status')
@@ -814,8 +846,8 @@ describe('rename', () => {
     await act(async () => palette.set({ kind: 'rename' }))
   }
   const inputs = () => [...host.querySelectorAll<HTMLInputElement>('.rgp-rename-body input')]
-  const tab = (name: string) =>
-    click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name)!)
+  const modes = () => [...host.querySelectorAll<HTMLElement>('[aria-label="How to rename"] button')]
+  const tab = (name: string) => click(modes().find((t) => t.textContent === name)!)
   const preview = () => [...host.querySelectorAll('.rgp-rename-new')].map((n) => n.textContent)
 
   it('queues one title write per changed row, by content type, as one run named Rename', async () => {
@@ -840,6 +872,45 @@ describe('rename', () => {
       ],
       { title: 'Rename', verb: 'Renaming' },
     ])
+  })
+
+  it('picks its mode from a control named How to rename, with five buttons and the chosen one pressed', async () => {
+    await open(ISSUE_1, ISSUE_2)
+    expect(host.querySelector('[role="tablist"], [role="tab"]')).toBeNull()
+    expect(modes().map((b) => b.textContent)).toEqual([
+      'Replace',
+      'Add to start',
+      'Add to end',
+      'Pattern',
+      'Number',
+    ])
+    expect(modes().map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ])
+    await tab('Add to end')
+    expect(modes().map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+      'false',
+    ])
+  })
+
+  it('keeps the preview when the mode changes, and applies the new mode’s rule', async () => {
+    await open(ISSUE_1, ISSUE_2)
+    await setValue(inputs()[0], 'Example')
+    await setValue(inputs()[1], 'Sample')
+    expect(preview()).toEqual(['Sample task 1', 'Sample task 2'])
+    await tab('Add to start')
+    expect(host.querySelector('.rgp-rename-preview')).not.toBeNull()
+    expect(preview()).toEqual(['Example task 1', 'Example task 2'])
+    await setValue(inputs()[0], 'P: ')
+    expect(preview()).toEqual(['P: Example task 1', 'P: Example task 2'])
   })
 
   it('reads the find text as a regular expression, so $1 reuses a capture group', async () => {
@@ -943,7 +1014,7 @@ describe('two repositories that share an issue number', () => {
     // Rename.
     select(mine)
     await act(async () => palette.set({ kind: 'rename' }))
-    await click(host.querySelector<HTMLElement>('[role="tab"]:nth-child(2)')!)
+    await click(host.querySelectorAll<HTMLElement>('[aria-label="How to rename"] button')[1])
     await setValue(host.querySelector<HTMLInputElement>('.rgp-rename-body input')!, 'Example: ')
     await click(buttons('Rename')[0])
     expect(sent().map((w) => [w.query, w.variables.id])).toEqual([

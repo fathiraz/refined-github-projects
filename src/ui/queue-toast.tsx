@@ -1,11 +1,13 @@
 import { AlertIcon, CheckCircleIcon, XIcon } from '@primer/octicons-react'
-import { Button } from '@primer/react'
+import { Button, IconButton, ProgressBar, Spinner, VisuallyHidden } from '@primer/react'
 import { useEffect, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import {
   canRetry,
   cancelQueue,
   errorLog,
+  type QueuePhase,
+  type QueueState,
   queuePhase,
   queueTitle,
   retryFailed,
@@ -33,47 +35,81 @@ function PausedCountdown({ pausedUntil }: { pausedUntil: number }) {
   )
 }
 
+/** The card's one live region: a short sentence that moves with the phase, never with an item,
+ *  a percent or the countdown. The same element stays mounted while idle, so a screen reader is
+ *  already watching it when the first sentence lands. */
+const liveRegion = (text: string) => <VisuallyHidden role="status">{text}</VisuallyHidden>
+
+function sentence(s: QueueState, phase: QueuePhase): string {
+  switch (phase) {
+    case 'running':
+      return `${s.verb} ${plural(s.total, 'item')}.`
+    case 'paused':
+      return 'Paused. Trying again soon.'
+    case 'partial':
+      return `${s.done} of ${s.total} done, ${s.failed} failed.`
+    default:
+      return `Done. ${s.done} of ${s.total} updated. Reload to see the changes.`
+  }
+}
+
+const BAR_COLOUR = {
+  running: 'accent.emphasis',
+  paused: 'attention.emphasis',
+  partial: 'attention.emphasis',
+  done: 'success.emphasis',
+  idle: 'accent.emphasis',
+}
+
 export function QueueToast() {
   const s = useQueueState()
   const [open, setOpen] = useState(false)
   const phase = queuePhase(s)
 
-  if (phase === 'idle') return null
+  if (phase === 'idle') return <div>{liveRegion('')}</div>
 
   const settled = s.done + s.failed
   const pct = Math.round((settled / s.total) * 100)
   const live = phase === 'running' || phase === 'paused'
 
   return (
-    <div className={`rgp-queue rgp-queue-${phase}`} role="status" aria-live="polite">
+    <div className={`rgp-queue rgp-queue-${phase}`}>
+      {liveRegion(sentence(s, phase))}
       <div className="rgp-queue-head">
-        {live ? <span className="rgp-queue-spinner" /> : null}
+        {live ? <Spinner className="rgp-queue-busy" size="small" srText={null} /> : null}
         {phase === 'partial' ? <AlertIcon size={13} /> : null}
         {phase === 'done' ? <CheckCircleIcon size={13} /> : null}
         <span className="rgp-queue-title">{queueTitle(s)}</span>
         <span className="rgp-queue-count">
           {settled}/{s.total}
         </span>
-        <button
-          type="button"
-          className="rgp-queue-x"
-          aria-label={live ? 'Cancel' : 'Dismiss'}
-          onClick={cancelQueue}
-        >
-          <XIcon size={12} />
-        </button>
+        {live ? (
+          <Button size="small" onClick={cancelQueue}>
+            Stop
+          </Button>
+        ) : (
+          <IconButton
+            size="small"
+            variant="invisible"
+            icon={XIcon}
+            aria-label="Close"
+            onClick={cancelQueue}
+          />
+        )}
       </div>
 
       <div className="rgp-queue-bar">
-        <div className="rgp-rail">
-          <i style={{ width: `${pct}%` }} />
-        </div>
+        <ProgressBar
+          className="rgp-queue-meter"
+          progress={pct}
+          bg={BAR_COLOUR[phase]}
+          aria-label={`${s.done} of ${s.total} done${s.failed > 0 ? `, ${s.failed} failed` : ''}`}
+        />
         <span className="rgp-queue-pct">{pct}%</span>
       </div>
 
       {phase === 'running' ? (
         <p className="rgp-queue-status">
-          <span className="rgp-queue-pulse" />
           {s.verb} item {Math.min(settled + 1, s.total)} of {s.total}…
           {s.current ? ` (${s.current})` : ''}
         </p>

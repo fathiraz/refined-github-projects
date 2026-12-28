@@ -56,7 +56,7 @@ describe('FieldEditor: a selection with no repository', () => {
 })
 
 describe('FieldEditor: the Add or remove control', () => {
-  const group = () => host.querySelector('.rgp-target-toggle > div')!
+  const group = () => host.querySelector('.rgp-target-toggle ul')!
 
   it('is named for what its buttons say on the Parent field', async () => {
     await show(editor('rgp:parent'))

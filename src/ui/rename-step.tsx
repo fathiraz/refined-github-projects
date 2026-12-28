@@ -1,4 +1,4 @@
-import { Button, Checkbox, Flash, FormControl, Select, TextInput } from '@primer/react'
+import { Button, Checkbox, Flash, FormControl, SegmentedControl, Select, TextInput } from '@primer/react'
 import { type ReactNode, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { UPDATE_ISSUE_TITLE, UPDATE_PR_TITLE } from '@/lib/github'
@@ -62,19 +62,19 @@ export function RenameBody(props: PaletteProps): ReactNode {
 
   return (
     <>
-      <div className="rgp-rename-tabs" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={rule.tab === t.key}
-            className="rgp-rename-tab"
-            onClick={() => setRule({ ...rule, tab: t.key })}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="rgp-rename-modes">
+        <SegmentedControl
+          aria-label="How to rename"
+          size="small"
+          fullWidth
+          onChange={(i) => setRule({ ...rule, tab: TABS[i].key })}
+        >
+          {TABS.map((t) => (
+            <SegmentedControl.Button key={t.key} selected={rule.tab === t.key}>
+              {t.label}
+            </SegmentedControl.Button>
+          ))}
+        </SegmentedControl>
       </div>
       <div className="rgp-rename-body">
         {rule.tab === 'replace' ? (
