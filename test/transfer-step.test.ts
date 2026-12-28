@@ -369,6 +369,11 @@ describe('choosing a destination shows what will and will not move', () => {
         n.textContent?.startsWith('3 items cannot be transferred'),
       ),
     ).toBe(true)
+    // It appears after the user picks a destination, so it is announced.
+    const skippedNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('3 items cannot be transferred'),
+    )
+    expect(skippedNote?.closest('[role="status"]')).not.toBeNull()
     expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
     const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)
@@ -502,6 +507,10 @@ describe('a stale snapshot never transfers', () => {
     expect(button(/^Transfer 2 issues to/).disabled).toBe(false)
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
     expect(text()).toContain('The selection changed. Pick a destination again to review.')
+    const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('The selection changed.'),
+    )
+    expect(staleNote?.closest('[role="status"]')).not.toBeNull()
     expect(banners()).toHaveLength(0)
     expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
     await click(button(/^Transfer 2 issues to/))

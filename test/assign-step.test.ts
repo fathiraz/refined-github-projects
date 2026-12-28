@@ -369,6 +369,10 @@ describe('AssignBody: Apply', () => {
     expect(applyButton().disabled).toBe(false)
     await show(propsFor(all, keys(all.slice(0, 2))))
     expect(host.textContent).toContain('The selection changed')
+    const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('The selection changed'),
+    )
+    expect(staleNote?.closest('[role="status"]')).not.toBeNull()
     expect(host.querySelectorAll('section')).toHaveLength(0)
     expect(applyButton().disabled).toBe(true)
     await click(applyButton())
