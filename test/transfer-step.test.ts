@@ -295,6 +295,12 @@ describe('the transfer step opens on a repository list', () => {
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('1 selected issue belongs to another account and will be skipped.')
     expect(banners()).toHaveLength(0)
+    const foreignNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.includes('belongs to another account'),
+    )
+    expect(foreignNote).toBeTruthy()
+    // It comes from the live selection, so it can appear or change before a destination is picked.
+    expect(foreignNote!.closest('[role="status"]')).toBeTruthy()
     act(() => root.unmount())
     root = createRoot(host)
     const many = [...all, item(3, { repo: 'third-org/repo-y', repoId: 'R_y' })]
