@@ -618,6 +618,24 @@ describe('Apply with nothing to write', () => {
   })
 })
 
+describe('Apply with nothing to write on a selection that is not pull requests only', () => {
+  it('says neutrally that there is nothing to change, not that the change only works on issues', async () => {
+    const DRAFT = item(4, 'DraftIssue')
+    project.items = [PR_3, DRAFT]
+    select(PR_3, DRAFT)
+    request.mockImplementation(async () => ({
+      repository: {
+        issueTypes: { nodes: [{ id: 'T_bug', name: 'Bug', color: 'RED', isEnabled: true }] },
+      },
+    }))
+    await pick('Issue type', 'Bug')
+    await apply()
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).not.toContain('Select at least one issue.')
+  })
+})
+
 describe('the Nothing to change warning', () => {
   const NOTHING = 'This change only works on issues. Select at least one issue.'
   async function trigger() {

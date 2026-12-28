@@ -326,6 +326,8 @@ export function SelectionBar() {
   if (selected.size === 0 && step === null) return live
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
+  const pullRequestsOnly =
+    selectedItems.length === selected.size && selectedItems.every((i) => i.typename === 'PullRequest')
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
   const skipped = selectedItems.filter((i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0)).length
   // A label, assignee or issue type id belongs to one repository: the selection may have grown
@@ -564,7 +566,11 @@ export function SelectionBar() {
           this one covers Apply firing with the palette already closed. */}
         {busy && !step ? <BusyFlash /> : null}
         {nothing?.chips === chips && nothing.selected === selected ? (
-          <Flash variant="warning">This change only works on issues. Select at least one issue.</Flash>
+          <Flash variant="warning">
+            {pullRequestsOnly
+              ? 'This change only works on issues. Select at least one issue.'
+              : 'Nothing to change on the selected items.'}
+          </Flash>
         ) : null}
 
         {repoScoped ? <RepoScopeWarning name={repoScoped.fieldName} repos={repoCount} /> : null}
