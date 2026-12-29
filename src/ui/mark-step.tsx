@@ -130,7 +130,7 @@ export function markBody(props: PaletteProps): ReactNode {
                   setActive={props.setActive}
                   icon={<VerbIcon verb={row.verb} />}
                   label={row.label}
-                  kbd={row.kbd}
+                  kbd={props.showSingleKey === false ? undefined : row.kbd}
                   onSelect={() =>
                     row.verb === 'lock' ? props.goTo({ kind: 'lock' }) : fire(props, row.verb)
                   }

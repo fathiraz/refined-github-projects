@@ -51,3 +51,9 @@ export const v1SprintSettingsStorage = storage.defineItem<Record<string, SprintS
   'local:allSprintSettings',
   { fallback: {} },
 )
+
+/** When false, only ⌘/Ctrl combos fire (WCAG 2.1.4). */
+export const singleKeyShortcutsStorage = storage.defineItem<boolean>(
+  'local:rgp:singleKeyShortcuts',
+  { fallback: true },
+)

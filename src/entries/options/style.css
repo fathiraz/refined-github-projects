@@ -182,3 +182,32 @@ body {
   font-size: 10.5px;
   color: var(--fgColor-muted);
 }
+
+.rgp-setup-prefs {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 8px;
+  background: var(--bgColor-muted);
+}
+
+.rgp-setup-pref-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rgp-setup-pref-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fgColor-default);
+}
+
+.rgp-setup-pref-desc {
+  font-size: 12px;
+  color: var(--fgColor-muted);
+}

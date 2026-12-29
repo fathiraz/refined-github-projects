@@ -41,6 +41,7 @@ vi.mock('@/lib/messages', async (original) => ({
 }))
 
 import { PAT_URL } from '@/lib/scopes'
+import { singleKeyShortcutsStorage } from '@/lib/storage'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -245,6 +246,22 @@ describe('the setup page', () => {
     expect(root.querySelector('.rgp-setup-token-card input')).not.toBeNull()
     for (const gone of ['Run the demo', 'See it work first'])
       expect(root.textContent).not.toContain(gone)
+  })
+
+  it('shows the Single-key shortcuts switch defaulted on and persists toggling it off across reloads', async () => {
+    await singleKeyShortcutsStorage.removeValue()
+    let root = await mount('options', null)
+    const section = root.querySelector('.rgp-setup-prefs')!
+    expect(section.textContent).toContain('Single-key shortcuts')
+    const toggle = section.querySelector<HTMLButtonElement>('[role="switch"], button[aria-pressed]')!
+    expect(toggle.getAttribute('aria-pressed') ?? toggle.getAttribute('aria-checked')).toBe('true')
+
+    await click(toggle)
+    expect(await singleKeyShortcutsStorage.getValue()).toBe(false)
+
+    root = await mount('options', null)
+    const reloaded = root.querySelector('.rgp-setup-prefs [role="switch"], .rgp-setup-prefs button[aria-pressed]')!
+    expect(reloaded.getAttribute('aria-pressed') ?? reloaded.getAttribute('aria-checked')).toBe('false')
   })
 })
 

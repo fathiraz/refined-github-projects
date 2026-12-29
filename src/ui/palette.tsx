@@ -22,11 +22,12 @@ import {
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import { useId, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, type ReactNode, type Ref } from 'react'
 import { type Chip, type Step, PALETTE_ID, filterFields, optionDomId } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
 import type { ProjectField, ProjectItem } from '@/lib/github'
+import { formatCombo } from '@/lib/keyboard'
 import { backFrom } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { type QueueRun, type WriteTask, enqueueWrites } from '@/lib/write-queue'
@@ -214,6 +215,8 @@ export interface PaletteProps {
    *  `active`, shared by every step instead of each keeping its own. */
   busy: boolean
   setBusy: (busy: boolean) => void
+  /** Whether bare single-letter shortcuts are enabled; hides single-letter hints when off. */
+  showSingleKey?: boolean
 }
 
 /** Mockup 2i's own ceiling frame, verbatim — the one line every refused
@@ -221,7 +224,11 @@ export interface PaletteProps {
 export const BUSY_MESSAGE = 'Another change is still running. Try again when it finishes.'
 
 export function BusyNote() {
-  return <p className="rgp-step-note rgp-busy" role="status">{BUSY_MESSAGE}</p>
+  return (
+    <p className="rgp-step-note rgp-busy" role="status">
+      {BUSY_MESSAGE}
+    </p>
+  )
 }
 
 /** The one Banner of a step or dialog: a landmark named by its title, so a surface shows at most
@@ -284,6 +291,10 @@ export type PaletteRowSpec =
  *  always resolves. `bare` is for a list a search box of its own drives: it must not claim the
  *  bar's id. A listbox holds only options and `Group`s. Primer's ActionList draws it; its focus
  *  zone is off because focus stays in the input that drives the list. */
+/** Prevents a stationary pointer over a scrolled list from stealing the keyboard highlight. */
+let hoverLocked = false
+let lastPointer: { x: number; y: number } | null = null
+
 export function OptionList({
   label,
   bare,
@@ -296,6 +307,12 @@ export function OptionList({
   id?: string
   children: ReactNode
 }) {
+  useEffect(
+    () => () => {
+      hoverLocked = false
+    },
+    [],
+  )
   return (
     <ActionList
       id={id ?? (bare ? undefined : PALETTE_ID)}
@@ -303,6 +320,15 @@ export function OptionList({
       role="listbox"
       aria-label={label}
       disableFocusZone
+      onScroll={() => {
+        hoverLocked = true
+      }}
+      onMouseMove={(e) => {
+        if (lastPointer === null || e.clientX !== lastPointer.x || e.clientY !== lastPointer.y) {
+          lastPointer = { x: e.clientX, y: e.clientY }
+          hoverLocked = false
+        }
+      }}
     >
       {children}
     </ActionList>
@@ -446,7 +472,17 @@ export function PaletteRow(p: RowProps) {
       disabled={p.disabled}
       tabIndex={p.disabled ? -1 : (p.tabIndex ?? 0)}
       onMouseDown={(e) => e.preventDefault()}
-      onMouseEnter={() => !p.disabled && p.index !== undefined && p.setActive?.(p.index)}
+      onMouseEnter={() => {
+        if (!hoverLocked && !p.disabled && p.index !== undefined) p.setActive?.(p.index)
+      }}
+      onMouseMove={(e) => {
+        if (!hoverLocked) return
+        if (lastPointer === null || e.clientX !== lastPointer.x || e.clientY !== lastPointer.y) {
+          lastPointer = { x: e.clientX, y: e.clientY }
+          hoverLocked = false
+          if (!p.disabled && p.index !== undefined) p.setActive?.(p.index)
+        }
+      }}
       onSelect={p.onSelect}
     >
       {p.icon ? <ActionList.LeadingVisual>{p.icon}</ActionList.LeadingVisual> : null}
@@ -454,7 +490,7 @@ export function PaletteRow(p: RowProps) {
       {p.hint ? <ActionList.Description variant="block">{p.hint}</ActionList.Description> : null}
       {p.kbd || p.chevron ? (
         <ActionList.TrailingVisual>
-          {p.kbd ? <kbd className="rgp-kbd">{p.kbd}</kbd> : null}
+          {p.kbd ? <kbd className="rgp-kbd">{formatCombo(p.kbd)}</kbd> : null}
           {p.chevron ? <ChevronRightIcon size={12} /> : null}
         </ActionList.TrailingVisual>
       ) : null}
@@ -507,7 +543,13 @@ function rootBody(props: PaletteProps, only: 'fields' | 'actions' | undefined): 
                 }
                 label={row.kind === 'field' ? row.field.name : row.action.label}
                 hint={row.kind === 'field' ? hintOf(row.field) : row.action.hint}
-                kbd={row.kind === 'action' ? row.action.kbd : undefined}
+                kbd={
+                  row.kind === 'action' &&
+                  row.action.kbd &&
+                  (props.showSingleKey !== false || row.action.kbd.includes('⌘'))
+                    ? row.action.kbd
+                    : undefined
+                }
                 chevron={row.kind === 'field'}
                 onSelect={() => selectRow(row, props.goTo, props.close)}
               />

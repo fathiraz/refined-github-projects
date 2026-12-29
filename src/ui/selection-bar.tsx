@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { chordFor } from '@/lib/chords'
 import {
   type Chip,
   type Step,
@@ -23,7 +22,7 @@ import {
 } from '@/lib/command-bar'
 import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
-import { isTypingTarget } from '@/lib/keyboard'
+import { chordFor, isTypingTarget } from '@/lib/keyboard'
 import {
   backFrom,
   palette,
@@ -42,6 +41,7 @@ import {
 } from '@/lib/project-table-dom'
 import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
+import { singleKeyShortcutsStorage } from '@/lib/storage'
 import { useProjectFields } from '@/lib/use-project-fields'
 import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
@@ -86,6 +86,11 @@ export function SelectionBar() {
     null,
   )
   const [recent, setRecent] = useState<readonly string[]>([])
+  const [singleKey, setSingleKey] = useState<boolean | null>(null)
+  useEffect(() => {
+    void singleKeyShortcutsStorage.getValue().then(setSingleKey)
+    return singleKeyShortcutsStorage.watch(setSingleKey)
+  }, [])
   const inputRef = useRef<HTMLInputElement | null>(null)
   // At zero selection the input only mounts once a step opens it (⌘K): focus waits for it.
   const focusPending = useRef(false)
@@ -164,6 +169,7 @@ export function SelectionBar() {
           inInput: typing,
         },
         selected.size,
+        singleKey === true,
       )
       if (!next) return
       e.preventDefault()
@@ -174,7 +180,7 @@ export function SelectionBar() {
     }
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
-  }, [selected.size, gate])
+  }, [selected.size, gate, singleKey])
 
   const items = allItems
   const byKey = useMemo(() => new Map(items.map((i) => [itemKey(i), i])), [items])
@@ -504,6 +510,7 @@ export function SelectionBar() {
             goTo={goTo}
             busy={busy}
             setBusy={setBusy}
+            showSingleKey={singleKey !== false}
           />
         ) : null}
 
@@ -531,7 +538,7 @@ export function SelectionBar() {
           />
           <Button
             size="small"
-            aria-keyshortcuts="E"
+            aria-keyshortcuts={singleKey !== false ? 'E' : undefined}
             disabled={none}
             {...opens({ kind: 'root', only: 'fields' })}
           >
@@ -540,13 +547,18 @@ export function SelectionBar() {
           <Button
             size="small"
             trailingVisual={TriangleDownIcon}
-            aria-keyshortcuts="M"
+            aria-keyshortcuts={singleKey !== false ? 'M' : undefined}
             disabled={none}
             {...opens({ kind: 'mark' })}
           >
             Mark as
           </Button>
-          <Button size="small" aria-keyshortcuts="R" disabled={none} {...opens({ kind: 'rename' })}>
+          <Button
+            size="small"
+            aria-keyshortcuts={singleKey !== false ? 'R' : undefined}
+            disabled={none}
+            {...opens({ kind: 'rename' })}
+          >
             Rename
           </Button>
           <Button size="small" {...opens({ kind: 'root', only: 'actions' })}>
