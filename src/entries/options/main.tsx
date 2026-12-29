@@ -1,10 +1,12 @@
 import { CheckIcon } from '@primer/octicons-react'
-import { BaseStyles, Button } from '@primer/react'
+import { BaseStyles, Button, ToggleSwitch } from '@primer/react'
 import { ThemeProvider } from '@primer/react/next'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { useEffect, useId, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { queryClient } from '@/lib/query-client'
 import { missingScopes, REQUIRED_SCOPES, scopeStatus } from '@/lib/scopes'
+import { singleKeyShortcutsStorage } from '@/lib/storage'
 import { useToken } from '@/lib/use-token'
 import {
   AccountFooter,
@@ -29,6 +31,13 @@ const CHECKLIST = [
 function Setup() {
   const tk = useToken()
   const { view, info } = tk
+  const [singleKey, setSingleKey] = useState(true)
+  const shortcutLabelId = useId()
+
+  useEffect(() => {
+    void singleKeyShortcutsStorage.getValue().then(setSingleKey)
+    return singleKeyShortcutsStorage.watch(setSingleKey)
+  }, [])
   // Neutral dots until validation actually returns — otherwise a fresh page
   // would show three green checks before anything has been verified.
   const grantedScopes =
@@ -111,6 +120,25 @@ function Setup() {
                   </div>
                 </div>
               )}
+            </section>
+
+            <section className="rgp-setup-prefs">
+              <div className="rgp-setup-pref-text">
+                <span id={shortcutLabelId} className="rgp-setup-pref-title">
+                  Single-key shortcuts
+                </span>
+                <span className="rgp-setup-pref-desc">
+                  Use single-letter shortcuts like e, m, and a when items are selected.
+                </span>
+              </div>
+              <ToggleSwitch
+                aria-labelledby={shortcutLabelId}
+                checked={singleKey}
+                onChange={(next) => {
+                  setSingleKey(next)
+                  void singleKeyShortcutsStorage.setValue(next)
+                }}
+              />
             </section>
           </div>
         </div>

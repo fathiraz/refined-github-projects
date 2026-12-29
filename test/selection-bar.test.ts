@@ -53,6 +53,7 @@ vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 import { installShortcuts } from '@/lib/keyboard'
 import { PALETTE_ID } from '@/lib/command-bar'
 import { palette, sprintOverlay } from '@/lib/palette-store'
+import { singleKeyShortcutsStorage } from '@/lib/storage'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
@@ -760,6 +761,61 @@ describe("the bar's buttons", () => {
       'R',
       null,
     ])
+  })
+
+  it('ignores single-key chords and drops single-key hints when singleKeyShortcuts is false, keeping combos', async () => {
+    await act(async () => {
+      await singleKeyShortcutsStorage.setValue(false)
+    })
+
+    expect(barButton('Edit fields').getAttribute('aria-keyshortcuts')).toBeNull()
+    expect(barButton('Mark as').getAttribute('aria-keyshortcuts')).toBeNull()
+    expect(barButton('Rename').getAttribute('aria-keyshortcuts')).toBeNull()
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
+    })
+    expect(palette.snapshot()).toBeNull()
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
+    })
+    expect(palette.snapshot()).toEqual({ kind: 'root' })
+    const kbds = [...host.querySelectorAll('.rgp-kbd')].map((k) => k.textContent)
+    expect(kbds).not.toContain('R')
+    expect(kbds.some((k) => k?.includes('V'))).toBe(true)
+
+    await act(async () => {
+      await singleKeyShortcutsStorage.setValue(true)
+    })
+  })
+
+  it('does not let a stationary pointer steal active highlight after keyboard scroll until the pointer moves', async () => {
+    await act(async () => input().focus())
+    const list = host.querySelector<HTMLElement>('.rgp-palette-list')!
+    const rows = () => [...host.querySelectorAll<HTMLElement>('.rgp-palette [role="option"]')]
+    expect(rows()[0].getAttribute('aria-selected')).toBe('true')
+
+    await act(async () => {
+      list.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 120, clientY: 200 }))
+    })
+    press('ArrowDown')
+    await act(async () => {
+      list.dispatchEvent(new Event('scroll'))
+      rows()[0].dispatchEvent(
+        new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }),
+      )
+    })
+    expect(rows()[1].getAttribute('aria-selected')).toBe('true')
+
+    await act(async () => {
+      list.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 124, clientY: 205 }))
+      rows()[0].dispatchEvent(
+        new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }),
+      )
+    })
+    expect(rows()[0].getAttribute('aria-selected')).toBe('true')
   })
 
   it('Edit fields lists no action row and More lists no field row, until the user types', async () => {

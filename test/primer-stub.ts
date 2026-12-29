@@ -32,6 +32,9 @@ const { default: Checkbox } = await actual<{ default: Primer['Checkbox'] }>('Che
 const { default: Textarea } = await actual<{ default: Primer['Textarea'] }>('Textarea/Textarea.js')
 const { useAnchoredPosition } = await actual<Primer>('hooks/useAnchoredPosition.js')
 const { AnchoredOverlay } = await actual<Primer>('AnchoredOverlay/AnchoredOverlay.js')
+const { default: ToggleSwitch } = await actual<{ default: Primer['ToggleSwitch'] }>(
+  'ToggleSwitch/ToggleSwitch.js',
+)
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -124,6 +127,7 @@ export const primerStub = {
   // Marked so a test can read a label's visible text apart from what only a screen reader hears.
   VisuallyHidden: host('span', { 'data-visually-hidden': '' }),
   AnchoredOverlay,
+  ToggleSwitch,
   useAnchoredPosition,
   registerPortalRoot: () => {},
 }
