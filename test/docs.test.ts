@@ -520,6 +520,13 @@ describe('docs', () => {
       expect(INDEX).toContain(`images/${img}`)
     }
     expect(INDEX).not.toMatch(/[\u{1F4CB}\u{1F501}\u{1F3C3}\u{1F512}\u26A1\u2398\u{1F4C5}\u21E8\u270E\u2B07\u{1F5D1}\u{1F6E1}\u{1F511}\u{1F419}]/u)
+    // All three showcase panels stay visible in static HTML until JS enhances them; theme button keeps a steady toggle label matching aria-pressed.
+    expect(INDEX).not.toMatch(/id="panel-(?:preview|queue)"[^>]*\bhidden\b/)
+    expect(INDEX).toContain('rgp-js')
+    expect(INDEX).toContain('aria-label="Dark theme"')
+    expect(INDEX).not.toContain('Switch to light theme')
+    expect(INDEX).not.toContain('rgp-eyebrow')
+    expect(INDEX).not.toContain('ic-project')
   })
 
   it('the landing page stylesheet sets focus rings, themes, hover gating, and reduced motion', () => {
@@ -527,8 +534,11 @@ describe('docs', () => {
     expect(css).toContain(':focus-visible')
     expect(css).toContain('.rgp-skip-link')
     expect(css).toContain('scroll-padding-block-start:')
+    expect(css).not.toContain('scroll-margin-top:')
     expect(css).toContain('[data-theme="dark"]')
+    expect(css).toContain('light-dark(')
     expect(css).toContain('.rgp-no-transitions')
+    expect(css).toContain('.lp-arch-chevron')
     expect(css).toContain('font-variant-numeric: tabular-nums')
     expect(css).not.toContain("font-feature-settings: 'tnum'")
     expect(css).not.toContain('word-break: break-all')

@@ -9,8 +9,9 @@
 <meta property="og:description" content="Bulk operations and sprint tooling GitHub Projects V2 should have shipped with." />
 <link rel="icon" type="image/svg+xml" href="images/icon.svg" />
 <link rel="stylesheet" href="style.css" />
+<script>document.documentElement.classList.add('rgp-js')</script>
 </head>
-<body>
+<body id="top">
 
 <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
   <symbol id="ic-sparkle" viewBox="0 0 16 16"><path d="M9.6 2.279a.426.426 0 0 1 .8 0l.407 1.112a6.386 6.386 0 0 0 3.802 3.802l1.112.407a.426.426 0 0 1 0 .8l-1.112.407a6.386 6.386 0 0 0-3.802 3.802l-.407 1.112a.426.426 0 0 1-.8 0l-.407-1.112a6.386 6.386 0 0 0-3.802-3.802L4.279 8.4a.426.426 0 0 1 0-.8l1.112-.407a6.386 6.386 0 0 0 3.802-3.802L9.6 2.279Zm-4.267 8.837a.178.178 0 0 1 .334 0l.169.464a2.662 2.662 0 0 0 1.584 1.584l.464.169a.178.178 0 0 1 0 .334l-.464.169a2.662 2.662 0 0 0-1.584 1.584l-.169.464a.178.178 0 0 1-.334 0l-.169-.464a2.662 2.662 0 0 0-1.584-1.584l-.464-.169a.178.178 0 0 1 0-.334l.464-.169a2.662 2.662 0 0 0 1.584-1.584l.169-.464ZM2.8.14a.213.213 0 0 1 .4 0l.203.556a3.2 3.2 0 0 0 1.901 1.901l.556.203a.213.213 0 0 1 0 .4l-.556.203a3.2 3.2 0 0 0-1.901 1.901L3.2 5.86a.213.213 0 0 1-.4 0l-.203-.556A3.2 3.2 0 0 0 .696 3.403L.14 3.2a.213.213 0 0 1 0-.4l.556-.203A3.2 3.2 0 0 0 2.597.696L2.8.14Z"/></symbol>
@@ -31,7 +32,7 @@
   <symbol id="ic-moon" viewBox="0 0 16 16"><path d="M9.598 1.591a.749.749 0 0 1 .785-.175 7.001 7.001 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786Zm1.616 1.945a7 7 0 0 1-7.678 7.678 5.499 5.499 0 1 0 7.678-7.678Z"/></symbol>
   <symbol id="ic-check" viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></symbol>
   <symbol id="ic-x" viewBox="0 0 16 16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></symbol>
-  <symbol id="ic-project" viewBox="0 0 16 16"><path d="M1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25V1.75C0 .784.784 0 1.75 0ZM1.5 1.75v12.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25ZM11.75 3a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-1.5 0v-7.5a.75.75 0 0 1 .75-.75Zm-8.25.75a.75.75 0 0 1 1.5 0v5.5a.75.75 0 0 1-1.5 0ZM8 3a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 3Z"/></symbol>
+  <symbol id="ic-chevron-down" viewBox="0 0 16 16"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"/></symbol>
   <symbol id="ic-clock" viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z"/></symbol>
   <symbol id="ic-checklist" viewBox="0 0 16 16"><path d="M2.5 1.75v11.5c0 .138.112.25.25.25h3.17a.75.75 0 0 1 0 1.5H2.75A1.75 1.75 0 0 1 1 13.25V1.75C1 .784 1.784 0 2.75 0h8.5C12.216 0 13 .784 13 1.75v7.736a.75.75 0 0 1-1.5 0V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25Zm13.274 9.537v-.001l-4.557 4.45a.75.75 0 0 1-1.055-.008l-1.943-1.95a.75.75 0 0 1 1.062-1.058l1.419 1.425 4.026-3.932a.75.75 0 1 1 1.048 1.074ZM4.75 4h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM4 7.75A.75.75 0 0 1 4.75 7h2a.75.75 0 0 1 0 1.5h-2A.75.75 0 0 1 4 7.75Z"/></symbol>
   <symbol id="ic-terminal" viewBox="0 0 16 16"><path d="M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z"/></symbol>
@@ -42,7 +43,7 @@
 
 <header class="rgp-header">
   <div class="rgp-header-inner">
-    <a class="rgp-header-brand" href="#">
+    <a class="rgp-header-brand" href="#top">
       <img class="rgp-brand-icon" src="images/icon.svg" alt="" width="28" height="28" />
       Refined GitHub Projects
     </a>
@@ -56,7 +57,7 @@
     </nav>
     <span class="rgp-header-spacer"></span>
     <div class="rgp-header-actions">
-      <button type="button" class="rgp-btn rgp-btn-small" id="rgp-theme-toggle" aria-label="Switch color theme" aria-pressed="false">
+      <button type="button" class="rgp-btn rgp-btn-small rgp-js-only" id="rgp-theme-toggle" aria-label="Dark theme" aria-pressed="false">
         <svg class="rgp-ic rgp-theme-sun" width="14" height="14" aria-hidden="true"><use href="#ic-sun" /></svg>
         <svg class="rgp-ic rgp-theme-moon" width="14" height="14" aria-hidden="true"><use href="#ic-moon" /></svg>
         <span class="rgp-theme-label">Theme</span>
@@ -75,10 +76,6 @@
   <section class="lp-hero rgp-section">
     <div class="lp-hero-grid">
       <div class="lp-hero-copy">
-        <div class="lp-badge">
-          <svg class="rgp-ic" width="12" height="12" aria-hidden="true"><use href="#ic-sparkle" /></svg>
-          v2.0.0 · Primer React UI · Light &amp; dark · No backend
-        </div>
         <h1 class="lp-h1">
           The bulk operations<br />
           <span class="lp-h1-accent">GitHub Projects forgot.</span>
@@ -99,6 +96,10 @@
             <svg class="rgp-ic" width="14" height="14" aria-hidden="true"><use href="#ic-github" /></svg>
             GitHub
           </a>
+        </div>
+        <div class="lp-badge">
+          <svg class="rgp-ic" width="12" height="12" aria-hidden="true"><use href="#ic-sparkle" /></svg>
+          v2.0.0 · Primer React UI · Light &amp; dark · No backend
         </div>
         <div class="lp-hero-stats">
           <div class="lp-hs"><div class="lp-hs-num">3</div><div class="lp-hs-label">browsers supported</div></div>
@@ -187,7 +188,7 @@
             <span class="lp-bulk-count"><strong id="lp-hero-count">4</strong> selected</span>
             <span class="lp-bulk-divider"></span>
             <span class="rgp-btn rgp-btn-small">Edit fields</span>
-            <span class="rgp-btn rgp-btn-small">Mark as ▾</span>
+            <span class="rgp-btn rgp-btn-small">Mark as <svg class="rgp-ic" width="12" height="12" aria-hidden="true"><use href="#ic-chevron-down" /></svg></span>
             <span class="rgp-btn rgp-btn-small">Rename</span>
             <span class="rgp-btn rgp-btn-small">More</span>
             <span class="lp-bulk-spacer"></span>
@@ -206,11 +207,10 @@
   <section class="lp-section rgp-section lp-showcase" id="showcase">
     <div class="lp-showcase-head">
       <div>
-        <div class="rgp-eyebrow">Real v2.0.0 interface</div>
-        <h2 class="rgp-h2">Built with Primer React, right inside GitHub.</h2>
+        <h2 class="rgp-h2">Built with Primer React in v2.0.0, right inside GitHub.</h2>
         <p class="rgp-lede">Native-feeling controls, live staged chips, and a transparent write queue — inspect how each step looks on a real board.</p>
       </div>
-      <div class="lp-tabs" role="tablist" aria-label="v2.0.0 UI screenshots">
+      <div class="lp-tabs rgp-js-only" role="tablist" aria-label="v2.0.0 UI screenshots">
         <button type="button" class="lp-tab is-active" role="tab" id="tab-palette" aria-selected="true" aria-controls="panel-palette">Command palette</button>
         <button type="button" class="lp-tab" role="tab" id="tab-preview" aria-selected="false" aria-controls="panel-preview" tabindex="-1">Staged preview</button>
         <button type="button" class="lp-tab" role="tab" id="tab-queue" aria-selected="false" aria-controls="panel-queue" tabindex="-1">Live queue</button>
@@ -224,13 +224,13 @@
           <figcaption><strong>Selection bar + ⌘K palette:</strong> Quick action buttons sit beside typeahead search across Recent fields, Issue fields, and bulk actions.</figcaption>
         </figure>
       </div>
-      <div class="lp-stage-panel" role="tabpanel" id="panel-preview" aria-labelledby="tab-preview" hidden>
+      <div class="lp-stage-panel" role="tabpanel" id="panel-preview" aria-labelledby="tab-preview">
         <figure class="lp-stage-figure">
           <img src="images/field-preview.png" alt="Staged Estimate 5 chip inside the bar showing Estimate -> 5 on 2 items with Apply to 2 items button" width="1100" height="856" />
-          <figcaption><strong>Staged diff before write:</strong> Multiple field edits compose as removable chips with a dry summary before you click <em>Apply</em>.</figcaption>
+          <figcaption><strong>Staged diff before write:</strong> Multiple field edits compose as removable chips with a summary of changes before you click <em>Apply</em>.</figcaption>
         </figure>
       </div>
-      <div class="lp-stage-panel" role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" hidden>
+      <div class="lp-stage-panel" role="tabpanel" id="panel-queue" aria-labelledby="tab-queue">
         <figure class="lp-stage-figure lp-stage-figure-compact">
           <img src="images/queue-card.png" alt="Queue card mid-run showing Bulk update 3 items, 0/3 counter, Stop button, and progress bar" width="412" height="145" />
           <figcaption><strong>Paced queue card:</strong> Writes execute sequentially 500 ms apart with <em>Stop</em>, <em>Retry-After</em> countdowns, and <em>Try again</em> on failures.</figcaption>
@@ -241,7 +241,6 @@
 
   <!-- Why it exists -->
   <section class="lp-section rgp-section" id="problem">
-    <div class="rgp-eyebrow">Why it exists</div>
     <h2 class="rgp-h2">GitHub Projects is powerful. Managing it at scale isn't.</h2>
     <p class="rgp-lede">Refined GitHub Projects fixes the gaps that slow down every sprint planning session.</p>
 
@@ -299,7 +298,6 @@
 
   <!-- Features -->
   <section class="lp-section rgp-section" id="features">
-    <div class="rgp-eyebrow">Features</div>
     <h2 class="rgp-h2">Every bulk operation, one queue, zero backend.</h2>
 
     <div class="lp-feature-grid">
@@ -365,7 +363,6 @@
 
   <!-- How it works -->
   <section class="lp-section rgp-section" id="how">
-    <div class="rgp-eyebrow">How it works</div>
     <h2 class="rgp-h2">Your token. Your browser. No middleman.</h2>
     <p class="rgp-lede">Refined GitHub Projects is a browser extension. There is no SaaS. There is no proxy. Your PAT lives in browser extension storage and goes one place — api.github.com.</p>
 
@@ -385,7 +382,7 @@
       <div class="lp-arch-arrow" aria-hidden="true">
         <div class="lp-arch-arrow-label">sendMessage</div>
         <div class="lp-arch-arrow-line"></div>
-        <div class="lp-arch-arrow-tip">→</div>
+        <div class="lp-arch-arrow-tip"><svg class="rgp-ic lp-arch-chevron" width="14" height="14" aria-hidden="true"><use href="#ic-arrow-right" /></svg></div>
       </div>
       <div class="lp-arch-col is-highlight">
         <div class="lp-arch-icon"><svg class="rgp-ic" width="16" height="16" aria-hidden="true"><use href="#ic-zap" /></svg></div>
@@ -400,7 +397,7 @@
       <div class="lp-arch-arrow" aria-hidden="true">
         <div class="lp-arch-arrow-label">GraphQL</div>
         <div class="lp-arch-arrow-line"></div>
-        <div class="lp-arch-arrow-tip">→</div>
+        <div class="lp-arch-arrow-tip"><svg class="rgp-ic lp-arch-chevron" width="14" height="14" aria-hidden="true"><use href="#ic-arrow-right" /></svg></div>
       </div>
       <div class="lp-arch-col">
         <div class="lp-arch-icon"><svg class="rgp-ic" width="16" height="16" aria-hidden="true"><use href="#ic-github" /></svg></div>
@@ -434,7 +431,6 @@
 
   <!-- Install -->
   <section class="lp-section rgp-section" id="install">
-    <div class="rgp-eyebrow">Installation</div>
     <h2 class="rgp-h2">Up and running in under two minutes.</h2>
     <div class="lp-install-grid">
       <div class="lp-install">
@@ -475,7 +471,7 @@
           <div class="lp-pat-title">Required PAT scopes</div>
           <div class="lp-pat-sub">Your token is stored locally and goes only to api.github.com — never to any server we control.</div>
         </div>
-        <a class="rgp-btn" href="https://github.com/settings/tokens/new?scopes=project,read:org,repo&amp;description=Refined+GitHub+Projects">Generate token →</a>
+        <a class="rgp-btn" href="https://github.com/settings/tokens/new?scopes=project,read:org,repo&amp;description=Refined+GitHub+Projects">Generate token <svg class="rgp-ic" width="14" height="14" aria-hidden="true"><use href="#ic-arrow-right" /></svg></a>
       </div>
       <div class="lp-pat-scopes">
         <div class="lp-pat-scope"><code>project</code><span>Write to project items and fields</span></div>
@@ -491,7 +487,7 @@
           <div class="lp-pat-title">Install with an AI agent</div>
           <div class="lp-pat-sub">Copy these instructions into your coding assistant to install the extension and prepare your PAT securely.</div>
         </div>
-        <button type="button" class="rgp-btn rgp-btn-small" id="rgp-copy-prompt">
+        <button type="button" class="rgp-btn rgp-btn-small rgp-js-only" id="rgp-copy-prompt">
           <svg class="rgp-ic lp-copy-ic" width="14" height="14" aria-hidden="true"><use href="#ic-copy" /></svg>
           <svg class="rgp-ic lp-check-ic" width="14" height="14" aria-hidden="true"><use href="#ic-check" /></svg>
           <span class="lp-copy-text">Copy prompt</span>
@@ -507,8 +503,7 @@ Then tell the user to create a token with the project, read:org and repo scopes 
 
   <!-- Roadmap -->
   <section class="lp-section rgp-section" id="roadmap">
-    <div class="rgp-eyebrow">What ships in v2.0.0</div>
-    <h2 class="rgp-h2">Everything in the extension today.</h2>
+    <h2 class="rgp-h2">Everything shipping in v2.0.0.</h2>
     <div class="lp-roadmap">
       <div class="lp-rd"><span class="lp-rd-check"><svg class="rgp-ic" width="12" height="12" aria-hidden="true"><use href="#ic-check" /></svg></span><span>Edit fields, title, description, comment, assignees, labels, issue type, parent and dependencies</span></div>
       <div class="lp-rd"><span class="lp-rd-check"><svg class="rgp-ic" width="12" height="12" aria-hidden="true"><use href="#ic-check" /></svg></span><span>Mark as: close, reopen, lock, unlock, pin and unpin</span></div>
@@ -566,9 +561,7 @@ Then tell the user to create a token with the project, read:org and repo scopes 
   const activeTheme = () => root.getAttribute('data-theme') || (prefersDark() ? 'dark' : 'light');
   const syncThemeBtn = () => {
     if (!themeBtn) return;
-    const isDark = activeTheme() === 'dark';
-    themeBtn.setAttribute('aria-pressed', String(isDark));
-    themeBtn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeBtn.setAttribute('aria-pressed', String(activeTheme() === 'dark'));
   };
   syncThemeBtn();
   if (themeBtn) {
@@ -638,15 +631,22 @@ Then tell the user to create a token with the project, read:org and repo scopes 
     });
     if (moveFocus) tab.focus();
   };
-  tabs.forEach((tab, idx) => {
-    tab.addEventListener('click', () => activateTab(tab, false));
-    tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-      activateTab(next, true);
+  if (tabs.length && panels.length) {
+    activateTab(tabs[0], false);
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => activateTab(tab, false));
+      tab.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx === -1) return;
+        e.preventDefault();
+        activateTab(tabs[nextIdx], true);
+      });
     });
-  });
+  }
 
   // 1-click AI prompt copy with stateful visual & screen-reader confirmation
   const copyBtn = document.getElementById('rgp-copy-prompt');
