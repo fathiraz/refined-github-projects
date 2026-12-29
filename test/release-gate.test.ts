@@ -306,9 +306,11 @@ describe('release gate', () => {
   it('release-please opens release pull requests from main that bump the version and write CHANGELOG.md', () => {
     const rp = lines('.github/workflows/release-please.yml')
     inOrder(rp, 'push:', 'branches:', '- main', 'workflow_dispatch:', 'uses: googleapis/release-please-action@v5')
+    expect(job('.github/workflows/release-please.yml', 'release-please')).toContain(
+      "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
+    )
     expect(rp).toEqual(
       expect.arrayContaining([
-        "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
         'release-type: node',
         'contents: write',
         'issues: write',
