@@ -33,7 +33,7 @@ Use Refined GitHub Projects for hands-on work in the table you are looking at:
 
 - **Select by sight.** Tick rows or whole groups in your current filtered, grouped view. No query, no item ids.
 - **See it before it happens.** Field edits, renames, assignments, deletes and transfers show what they will write and to how many items before you apply. Delete and transfer act only on the items you reviewed. Mark and Reorder act on the click, and the queue card shows each write.
-- **Safe by default.** One write at a time, and it waits out GitHub's \`Retry-After\`. Cancel stops it; Retry re-sends only what failed.
+- **Safe by default.** One write at a time, and it waits out GitHub's \`Retry-After\`. Stop halts queued writes; Try again re-sends only what failed.
 - **Fast and free.** A few keystrokes. No prompt, no terminal, no AI tokens.
 - **Private.** Your token stays in the extension. Your board never goes to an AI provider or a server.`
 
@@ -113,6 +113,19 @@ describe('docs', () => {
     expect(README).toContain(RELEASES)
     for (const { scope } of REQUIRED_SCOPES) expect(README).toContain(`\`${scope}\``)
     expect(README).toContain(PAT_URL)
+    expect(README).toContain('https://fathiraz.github.io/refined-github-projects/')
+    for (const label of [
+      'Edit fields',
+      'Mark as',
+      'Rename',
+      'More',
+      'Duplicate with links',
+      'Remove from project',
+      'Stop',
+      'Try again',
+    ]) {
+      expect(README).toContain(label)
+    }
 
     for (const cmd of [
       'bun install',
@@ -159,7 +172,7 @@ describe('docs', () => {
       '`enqueueWrites`',
       "pauses it for GitHub's `Retry-After`",
       'a request that hangs for 30 seconds fails that item instead of freezing the queue',
-      'After Cancel, nothing more is sent, but a request already in flight still completes.',
+      'After Stop, nothing more is sent, but a request already in flight still completes.',
       '**No telemetry.**',
       'no server of ours',
     ]) {
