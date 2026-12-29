@@ -3,6 +3,7 @@ node_modules/
 dist/
 .wxt/
 .output/
+coverage/
 
 
 # START Ruler Generated Files

@@ -52,6 +52,8 @@ const APPROVED_CUTS: Readonly<Record<string, string>> = {
   'pat-error-categories': '2026-12-25',
   'injected-ui-error-boundary': '2026-12-25',
   'publish-scripts': '2026-12-25',
+  'check-firefox': '2026-12-29',
+  'check-transfer-live': '2026-12-29',
 }
 
 /** Every feature id test/parity.md must carry, no more and no fewer. */
