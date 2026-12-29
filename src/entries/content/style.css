@@ -439,6 +439,15 @@ label.rgp-palette-field {
   padding: 10px 12px 0;
 }
 
+.rgp-sprint-panel {
+  width: 380px;
+  max-width: calc(100vw - 36px);
+}
+
+.rgp-sprint:focus {
+  outline: none;
+}
+
 /* Shared by the step panels. */
 .rgp-step-title {
   display: flex;

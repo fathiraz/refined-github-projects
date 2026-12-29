@@ -110,7 +110,7 @@ const text = () => host.textContent ?? ''
 const flash = () => host.querySelector('section[data-variant="critical"]')
 
 describe('the export step', () => {
-  it('downloads the CSV once, then closes the palette and leaves the selection alone', async () => {
+  it('downloads the CSV once, confirms the count, closes on Done, and leaves the selection alone', async () => {
     fetchValues.mockResolvedValue([values(1), values(3)])
     const props = propsFor()
     await show(props, true)
@@ -120,6 +120,11 @@ describe('the export step', () => {
     const [csv, now] = download.mock.calls[0]
     expect(csv).toBe('"Title"\r\n"Example task 1"\r\n"Example task 3"')
     expect(now).toBeInstanceOf(Date)
+    expect(props.close).not.toHaveBeenCalled()
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Downloaded 2 items.')
+    const done = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')
+    expect(done).toBeDefined()
+    act(() => done!.click())
     expect(props.close).toHaveBeenCalledTimes(1)
     expect(clearSelection).not.toHaveBeenCalled()
     expect(enqueue).not.toHaveBeenCalled()

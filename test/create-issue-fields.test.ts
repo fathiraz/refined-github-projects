@@ -364,4 +364,27 @@ describe('the field pickers', () => {
       ].sort(),
     )
   })
+
+  it('Escape inside an open field editor closes only the editor, restores focus, and never reaches the dialog', async () => {
+    await openDialog()
+    const dialog = page.querySelector('[role="dialog"]')!
+    const dialogEsc = vi.fn()
+    dialog.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === 'Escape') dialogEsc()
+    })
+
+    const statusBtn = row('Status').querySelector<HTMLButtonElement>('.rgp-ci-row')!
+    await click(statusBtn)
+    expect(row('Status').querySelector('.rgp-chip-unfold')).not.toBeNull()
+
+    const target = row('Status').querySelector<HTMLElement>('.rgp-chip-unfold [role="option"]')!
+    await act(async () => {
+      target.focus()
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+
+    expect(dialogEsc).not.toHaveBeenCalled()
+    expect(row('Status').querySelector('.rgp-chip-unfold')).toBeNull()
+    expect(document.activeElement).toBe(statusBtn)
+  })
 })

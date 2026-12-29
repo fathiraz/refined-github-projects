@@ -52,7 +52,7 @@ vi.mock('@/lib/use-project-fields', () => ({ useProjectFields: () => project }))
 
 import { installShortcuts } from '@/lib/keyboard'
 import { PALETTE_ID } from '@/lib/command-bar'
-import { palette } from '@/lib/palette-store'
+import { palette, sprintOverlay } from '@/lib/palette-store'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
 import { selection } from '@/lib/selection-store'
@@ -314,29 +314,34 @@ describe('the Sprint button', () => {
 
   afterEach(() => {
     nav.remove()
-    act(() => sweepSlots())
+    act(() => {
+      sprintOverlay.set(false, null)
+      sweepSlots()
+    })
   })
 
-  it('is a Sprint button with a Sprint panel tooltip that toggles the sprint step and shows it pressed', async () => {
+  it('is a Sprint button without a tooltip that toggles the Sprint overlay with aria-expanded and no 0-selected bar', async () => {
     expect(sprintButton().textContent).toContain('Sprint')
-    expect(nav.querySelector('[data-tooltip]')?.getAttribute('data-tooltip')).toBe('Sprint panel')
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+    expect(nav.querySelector('[data-tooltip]')).toBeNull()
+    expect(sprintButton().getAttribute('aria-expanded')).toBe('false')
+    expect(sprintButton().getAttribute('aria-haspopup')).toBe('dialog')
 
+    await act(async () => selection.clear())
     await act(async () => sprintButton().click())
-    expect(palette.snapshot()).toEqual({ kind: 'sprint' })
-    expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
+    expect(host.querySelector('.rgp-bar')).toBeNull()
+    expect(document.querySelector('.rgp-sprint-overlay .rgp-sprint')).not.toBeNull()
+    expect(sprintButton().getAttribute('aria-expanded')).toBe('true')
     expect(sprintButton().getAttribute('data-variant')).toBe('default')
 
     await act(async () => sprintButton().click())
-    expect(palette.snapshot()).toBeNull()
-    expect(host.querySelector('.rgp-palette-sprint')).toBeNull()
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.rgp-sprint-overlay')).toBeNull()
+    expect(sprintButton().getAttribute('aria-expanded')).toBe('false')
+    expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
   })
 
-  it('follows the palette: picking its own Sprint row presses the button, and leaving clears it', async () => {
+  it('follows the palette: picking its own Sprint row marks the button expanded, and leaving clears it', async () => {
     expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+    expect(sprintButton().getAttribute('aria-expanded')).toBe('false')
 
     await act(async () => input().focus())
     const row = [...host.querySelectorAll<HTMLElement>('[role="option"]')].find(
@@ -344,43 +349,27 @@ describe('the Sprint button', () => {
     )!
     await act(async () => row.click())
     expect(palette.snapshot()).toEqual({ kind: 'sprint' })
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('true')
+    expect(sprintButton().getAttribute('aria-expanded')).toBe('true')
     expect(sprintButton().getAttribute('data-variant')).toBe('default')
 
     await press('Escape')
     await press('Escape')
     expect(palette.snapshot()).toBeNull()
-    expect(sprintButton().getAttribute('aria-pressed')).toBe('false')
+    expect(sprintButton().getAttribute('aria-expanded')).toBe('false')
     expect(sprintButton().getAttribute('data-variant')).toBe('invisible')
   })
 
-  it('opens the step with the input empty, no stale busy notice and focus in the bar input', async () => {
-    stageStatus()
-    press('Escape')
-    enqueue.mockReturnValue(false)
-    press('Enter')
-    expect(host.querySelector('.rgp-busy')).not.toBeNull()
-    type('sta')
-    expect(input().value).toBe('sta')
-
+  it('returns focus to the Sprint button when the Sprint overlay closes on Escape', async () => {
+    await act(async () => selection.clear())
     await act(async () => sprintButton().click())
-    expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
-    expect(input().value).toBe('')
-    expect(host.querySelector('.rgp-busy')).toBeNull()
-    expect(document.activeElement).toBe(input())
-
-    // Focus in the input is what lets Escape work: sprint goes to root, root closes.
-    press('Escape')
-    expect(palette.snapshot()).toEqual({ kind: 'root' })
-    press('Escape')
-    expect(palette.snapshot()).toBeNull()
-  })
-
-  it('opens at zero selection too, and puts focus in the bar input once it exists', async () => {
-    selection.clear()
-    await act(async () => sprintButton().click())
-    expect(host.querySelector('.rgp-palette-sprint')).not.toBeNull()
-    expect(document.activeElement).toBe(input())
+    const sprintEl = document.querySelector<HTMLElement>('.rgp-sprint-overlay .rgp-sprint')!
+    expect(sprintEl).not.toBeNull()
+    expect(document.activeElement).toBe(sprintEl)
+    await act(async () => {
+      sprintEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(document.querySelector('.rgp-sprint-overlay')).toBeNull()
+    expect(document.activeElement).toBe(sprintButton())
   })
 })
 

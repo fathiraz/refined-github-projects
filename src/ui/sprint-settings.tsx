@@ -1,7 +1,7 @@
 import { PlusIcon, XIcon } from '@primer/octicons-react'
-import { Button, Flash, FormControl, Radio, RadioGroup, Select, TextInput } from '@primer/react'
+import { Banner, Button, FormControl, Radio, RadioGroup, Select, TextInput } from '@primer/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import type { ProjectField } from '@/lib/github'
 import { advancedHint, hasAdvancedSettings } from '@/lib/sprint-plan'
@@ -39,8 +39,15 @@ export function SettingsForm(props: {
   const [pointsFieldId, setPointsFieldId] = useState(current?.pointsFieldId ?? '')
   const [notStartedId, setNotStartedId] = useState(current?.notStartedOptionId ?? '')
   const [advancedOpen, setAdvancedOpen] = useState(() => hasAdvancedSettings(current))
+  const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const sprintRef = useRef<HTMLSelectElement | null>(null)
+  const doneRef = useRef<HTMLSelectElement | null>(null)
+  const doneTextRef = useRef<HTMLInputElement | null>(null)
+  const firstRadioRef = useRef<HTMLInputElement | null>(null)
+  const ruleFieldRefs = useRef(new Map<number, HTMLSelectElement | null>())
+  const ruleValueRefs = useRef(new Map<number, HTMLSelectElement | HTMLInputElement | null>())
 
   const iterationFields = props.fields.filter((f) => f.dataType === 'ITERATION')
   const doneFields = props.fields.filter(
@@ -53,11 +60,10 @@ export function SettingsForm(props: {
   const notStarted = doneField?.options.find((o) => o.id === notStartedId)
   const isText = doneField?.dataType === 'TEXT'
 
-  const canSave =
-    sprintField !== undefined &&
+  const doneValid =
     doneField !== undefined &&
-    (isText ? doneText.trim() !== '' : doneField.options.some((o) => o.id === doneOptionId)) &&
-    !rules.some((c) => incomplete(c, doneFields))
+    (isText ? doneText.trim() !== '' : doneField.options.some((o) => o.id === doneOptionId))
+  const badRuleIndex = rules.findIndex((c) => incomplete(c, doneFields))
 
   const hint = advancedHint({
     notStartedOptionName: notStarted?.name,
@@ -69,7 +75,28 @@ export function SettingsForm(props: {
     setRules((now) => now.map((c, at) => (at === i ? { ...c, ...patch } : c)))
 
   async function save() {
-    if (!canSave || !sprintField || !doneField) return
+    setTried(true)
+    if (!sprintField) {
+      sprintRef.current?.focus()
+      return
+    }
+    if (!doneField) {
+      doneRef.current?.focus()
+      return
+    }
+    if (!doneValid) {
+      ;(isText ? doneTextRef.current : firstRadioRef.current)?.focus()
+      return
+    }
+    if (badRuleIndex !== -1) {
+      setAdvancedOpen(true)
+      const bad = rules[badRuleIndex]
+      const focusTarget = doneFields.some((f) => f.id === bad.fieldId)
+        ? ruleValueRefs.current.get(badRuleIndex)
+        : ruleFieldRefs.current.get(badRuleIndex)
+      focusTarget?.focus()
+      return
+    }
     setSaving(true)
     const settings: SprintSettings = {
       sprintFieldId,
@@ -113,10 +140,16 @@ export function SettingsForm(props: {
 
   return (
     <>
-      {error ? <Flash variant="danger">{error}</Flash> : null}
+      {error ? (
+        <div role="alert">
+          <Banner variant="critical" layout="compact" title={error} />
+        </div>
+      ) : null}
       <FormControl>
         <FormControl.Label>Sprint field</FormControl.Label>
         <Select
+          ref={sprintRef}
+          validationStatus={tried && !sprintField ? 'error' : undefined}
           value={sprintFieldId}
           onChange={(e) => setSprintFieldId(e.currentTarget.value)}
           block
@@ -128,6 +161,9 @@ export function SettingsForm(props: {
             </Select.Option>
           ))}
         </Select>
+        {tried && !sprintField ? (
+          <FormControl.Validation variant="error">Select a sprint field.</FormControl.Validation>
+        ) : null}
         {sprintField ? (
           <FormControl.Caption>
             {plural(sprintField.options.length, 'upcoming iteration')}
@@ -138,6 +174,8 @@ export function SettingsForm(props: {
       <FormControl>
         <FormControl.Label>Field that marks an item done</FormControl.Label>
         <Select
+          ref={doneRef}
+          validationStatus={tried && !doneField ? 'error' : undefined}
           value={doneFieldId}
           onChange={(e) => {
             setDoneFieldId(e.currentTarget.value)
@@ -153,14 +191,18 @@ export function SettingsForm(props: {
             </Select.Option>
           ))}
         </Select>
+        {tried && !doneField ? (
+          <FormControl.Validation variant="error">Select a done field.</FormControl.Validation>
+        ) : null}
       </FormControl>
 
       {doneField && !isText ? (
         <RadioGroup name="sprint-done-option">
           <RadioGroup.Label>Done means</RadioGroup.Label>
-          {doneField.options.map((o) => (
+          {doneField.options.map((o, idx) => (
             <FormControl key={o.id}>
               <Radio
+                ref={idx === 0 ? firstRadioRef : undefined}
                 value={o.id}
                 checked={doneOptionId === o.id}
                 onChange={() => {
@@ -172,6 +214,9 @@ export function SettingsForm(props: {
               <FormControl.Label>{o.name}</FormControl.Label>
             </FormControl>
           ))}
+          {tried && !doneValid ? (
+            <RadioGroup.Validation variant="error">Choose a done option.</RadioGroup.Validation>
+          ) : null}
         </RadioGroup>
       ) : null}
 
@@ -179,12 +224,17 @@ export function SettingsForm(props: {
         <FormControl>
           <FormControl.Label>Done value</FormControl.Label>
           <TextInput
+            ref={doneTextRef}
+            validationStatus={tried && !doneValid ? 'error' : undefined}
             block
             autoComplete="off"
             placeholder="e.g. Done"
             value={doneText}
             onChange={(e) => setDoneText(e.currentTarget.value)}
           />
+          {tried && !doneValid ? (
+            <FormControl.Validation variant="error">Enter a done value.</FormControl.Validation>
+          ) : null}
         </FormControl>
       ) : null}
 
@@ -231,6 +281,10 @@ export function SettingsForm(props: {
               return (
                 <div key={i} className="rgp-sprint-rule">
                   <Select
+                    ref={(el: HTMLSelectElement | null) => {
+                      if (el) ruleFieldRefs.current.set(i, el)
+                      else ruleFieldRefs.current.delete(i)
+                    }}
                     aria-label="Exclusion field"
                     value={c.fieldId}
                     onChange={(e) => {
@@ -253,6 +307,10 @@ export function SettingsForm(props: {
                   </Select>
                   {field?.dataType === 'SINGLE_SELECT' ? (
                     <Select
+                      ref={(el: HTMLSelectElement | null) => {
+                        if (el) ruleValueRefs.current.set(i, el)
+                        else ruleValueRefs.current.delete(i)
+                      }}
                       aria-label="Exclusion option"
                       value={c.optionId}
                       onChange={(e) =>
@@ -273,6 +331,10 @@ export function SettingsForm(props: {
                   ) : null}
                   {field?.dataType === 'TEXT' ? (
                     <TextInput
+                      ref={(el) => {
+                        if (el) ruleValueRefs.current.set(i, el)
+                        else ruleValueRefs.current.delete(i)
+                      }}
                       aria-label="Exclusion text"
                       autoComplete="off"
                       placeholder="Exact text value"
@@ -311,6 +373,11 @@ export function SettingsForm(props: {
             >
               Add a rule
             </Button>
+            {tried && badRuleIndex !== -1 ? (
+              <FormControl.Validation variant="error">
+                Complete or remove every rule.
+              </FormControl.Validation>
+            ) : null}
           </div>
 
           {numberFields.length > 0 ? (
@@ -335,12 +402,7 @@ export function SettingsForm(props: {
       </details>
 
       <StepFoot onCancel={props.onDone}>
-        <Button
-          size="small"
-          variant="primary"
-          disabled={!canSave || saving}
-          onClick={() => void save()}
-        >
+        <Button size="small" variant="primary" disabled={saving} onClick={() => void save()}>
           Save
         </Button>
       </StepFoot>
