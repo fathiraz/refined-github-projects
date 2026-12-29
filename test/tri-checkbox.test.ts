@@ -2,7 +2,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { selection } from '@/lib/selection-store'
-import { TriCheckbox } from '@/ui/tri-checkbox'
+import { TriCheckbox } from '@/entries/content/mount-rows'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

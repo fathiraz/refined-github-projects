@@ -439,69 +439,33 @@ label.rgp-palette-field {
   padding: 10px 12px 0;
 }
 
-.rgp-sprint-panel {
-  width: 380px;
-  max-width: calc(100vw - 36px);
-}
-
-.rgp-sprint:focus {
-  outline: none;
-}
+.rgp-sprint-panel { width: 380px; max-width: calc(100vw - 36px); }
+.rgp-sprint:focus { outline: none; }
 
 /* Shared by the step panels. */
-.rgp-step-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.rgp-step-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
+.rgp-step-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; }
+.rgp-step-note { margin: 0; font-size: 12px; color: var(--fgColor-muted); }
 
 /* A note that sits straight in the bar or the palette, outside any step's own padding. */
 .rgp-bar > .rgp-step-note,
-.rgp-palette > .rgp-step-note {
-  padding: 6px 12px;
-}
+.rgp-palette > .rgp-step-note { padding: 6px 12px; }
 
 /* Rename's Find field: Primer's FormControl, inset like the other fields on the step, its label
    set like theirs (label.rgp-palette-field) instead of Primer's 14px semibold. */
 .rgp-rename-find,
-.rgp-step-field {
-  padding: 10px 12px;
-}
+.rgp-step-field { padding: 10px 12px; }
 
 .rgp-rename-find label,
-.rgp-step-field label {
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 2px;
-  color: var(--fgColor-muted);
-}
+.rgp-step-field label { font-size: 12px; font-weight: 600; margin-bottom: 2px; color: var(--fgColor-muted); }
 
 /* The Description and Comment editor's formatting buttons, above the field they act on. */
-.rgp-md-toolbar {
-  display: flex;
-  gap: 2px;
-  padding: 6px 12px 0;
-}
+.rgp-md-toolbar { display: flex; gap: 2px; padding: 6px 12px 0; }
 
 /* Mark's notes sit above the list, not in it: keep the inset the list's own
    padding (6px) used to give them. */
-.rgp-mark-note {
-  padding: 6px 6px 0;
-}
-
+.rgp-mark-note { padding: 6px 6px 0; }
 /* ...and the list right after them must not add its own 6px on top. */
-.rgp-mark-note + .rgp-palette-list {
-  padding-top: 0;
-}
+.rgp-mark-note + .rgp-palette-list { padding-top: 0; }
 
 .rgp-step-list {
   margin: 0;
@@ -559,53 +523,18 @@ label.rgp-palette-field {
 
 .rgp-assign-row:hover { background: var(--bgColor-neutral-muted); }
 
-.rgp-assign-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-assign-count {
-  color: var(--fgColor-muted);
-  white-space: nowrap;
-}
-
-.rgp-assign-strategy summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
-
-.rgp-export-wait {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 10px;
-}
+.rgp-assign-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgp-assign-count { color: var(--fgColor-muted); white-space: nowrap; }
+.rgp-assign-strategy summary { cursor: pointer; font-size: 12px; color: var(--fgColor-muted); }
+.rgp-export-wait { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
 
 /* Sprint: progress header, metric bars and the settings form. Static; the bar's own fill is
    Primer's. The step is tall in its settings view, so it scrolls inside itself on a short window. */
-.rgp-palette-sprint {
-  max-height: calc(100vh - 160px);
-  overflow-y: auto;
-}
+.rgp-palette-sprint { max-height: calc(100vh - 160px); overflow-y: auto; }
 
-.rgp-sprint-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
+.rgp-sprint-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .rgp-sprint-head .rgp-step-note { margin: 2px 0 0; }
-
-.rgp-sprint-name {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
+.rgp-sprint-name { margin: 0; font-size: 13px; font-weight: 600; }
 
 .rgp-sprint-days {
   flex-shrink: 0;
@@ -725,42 +654,13 @@ label.rgp-palette-field {
   background: var(--bgColor-muted);
 }
 
-.rgp-transfer-panel-title {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
+.rgp-transfer-panel-title { margin: 0 0 4px; font-weight: 600; }
+.rgp-transfer-panel ul { margin: 0; padding-left: 16px; color: var(--fgColor-muted); }
 
-.rgp-transfer-panel ul {
-  margin: 0;
-  padding-left: 16px;
-  color: var(--fgColor-muted);
-}
-
-.rgp-rename-modes {
-  padding: 8px 12px 4px;
-}
-
-.rgp-rename-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 0 8px;
-  max-height: 220px;
-  overflow: auto;
-}
-
-.rgp-rename-checks {
-  display: flex;
-  gap: 16px;
-  padding: 4px 12px;
-}
-
-.rgp-rename-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 8px;
-}
+.rgp-rename-modes { padding: 8px 12px 4px; }
+.rgp-rename-body { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px; max-height: 220px; overflow: auto; }
+.rgp-rename-checks { display: flex; gap: 16px; padding: 4px 12px; }
+.rgp-rename-tokens { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
 
 .rgp-rename-token {
   padding: 3px 8px;
@@ -804,32 +704,15 @@ label.rgp-palette-field {
 }
 
 /* Unchanged rows stay visible, just dimmed, rather than being hidden. */
-.rgp-rename-noop {
-  opacity: 0.55;
-}
-
-.rgp-rename-old,
-.rgp-rename-new {
-  flex: 1 1 50%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rgp-rename-arrow {
-  flex: 0 0 auto;
-  color: var(--fgColor-muted);
-}
+.rgp-rename-noop { opacity: 0.55; }
+.rgp-rename-old, .rgp-rename-new { flex: 1 1 50%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rgp-rename-arrow { flex: 0 0 auto; color: var(--fgColor-muted); }
 
 /* 2f — reorder's Custom position step: Before/After toggle, then the search
    box, then the candidate list (`.rgp-palette-list` and its rows, same as the
    other pickers). */
-.rgp-target-toggle {
-  padding: 10px 12px 4px;
-}
-.rgp-target-search {
-  padding: 4px 12px 8px;
-}
+.rgp-target-toggle { padding: 10px 12px 4px; }
+.rgp-target-search { padding: 4px 12px 8px; }
 .rgp-target-scale {
   margin-right: auto;
   font-size: 12px;
@@ -855,37 +738,12 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), calc(100vh - 300px - 16px));
 }
 
-.rgp-queue-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 0;
-}
-
-.rgp-queue-title {
-  flex: 1 1 auto;
-  font-weight: 600;
-}
-
-.rgp-queue-count {
-  font: 400 var(--text-body-size-small) var(--fontStack-monospace, ui-monospace);
-  color: var(--fgColor-muted);
-}
-
-.rgp-queue-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px 10px;
-}
-
-.rgp-queue-meter {
-  flex: 1 1 auto;
-}
-
-.rgp-queue-pct {
-  color: var(--fgColor-muted);
-}
+.rgp-queue-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; }
+.rgp-queue-title { flex: 1 1 auto; font-weight: 600; }
+.rgp-queue-count { font: 400 var(--text-body-size-small) var(--fontStack-monospace, ui-monospace); color: var(--fgColor-muted); }
+.rgp-queue-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; }
+.rgp-queue-meter { flex: 1 1 auto; }
+.rgp-queue-pct { color: var(--fgColor-muted); }
 
 .rgp-queue-status {
   display: flex;
@@ -918,22 +776,9 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 /* A failed write still advances the counter, so the bar reads 100%. The icon
    colour is what says the run wasn't clean. */
 .rgp-queue-partial .rgp-queue-title,
-.rgp-queue-partial .rgp-queue-head > svg {
-  color: var(--fgColor-attention);
-}
-
-.rgp-queue-done .rgp-queue-head > svg {
-  color: var(--fgColor-success);
-}
-
-.rgp-queue-expand {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fgColor-danger);
-  font: inherit;
-  cursor: pointer;
-}
+.rgp-queue-partial .rgp-queue-head > svg { color: var(--fgColor-attention); }
+.rgp-queue-done .rgp-queue-head > svg { color: var(--fgColor-success); }
+.rgp-queue-expand { padding: 0; border: 0; background: transparent; color: var(--fgColor-danger); font: inherit; cursor: pointer; }
 
 .rgp-queue-failures {
   box-sizing: border-box; /* the 132px cap is the whole list, so the card stays within 300px */
@@ -947,27 +792,10 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   list-style: none;
 }
 
-.rgp-queue-failures li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0;
-}
-
-.rgp-queue-failures li,
-.rgp-queue-failures li span {
-  overflow-wrap: anywhere;
-}
-
-.rgp-queue-error {
-  color: var(--fgColor-danger);
-}
-
-.rgp-queue-actions {
-  display: flex;
-  gap: 6px;
-  width: 100%;
-}
+.rgp-queue-failures li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.rgp-queue-failures li, .rgp-queue-failures li span { overflow-wrap: anywhere; }
+.rgp-queue-error { color: var(--fgColor-danger); }
+.rgp-queue-actions { display: flex; gap: 6px; width: 100%; }
 
 /* 1g row hovercard — anchored on RGP's own gutter cell, not GitHub's title
    link, so it never races GitHub's own hovercard for the same anchor. */
@@ -986,100 +814,23 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
 }
 
 @keyframes rgp-hover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
+  from { opacity: 0; transform: scale(0.97); }
 }
 
-.rgp-hover-loading {
-  color: var(--fgColor-muted);
-}
-
-.rgp-hover-crumb {
-  overflow: hidden;
-  margin-bottom: 4px;
-  color: var(--fgColor-muted);
-  font-size: var(--text-body-size-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-hover-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-weight: 600;
-}
-
-.rgp-hover-grid {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 12px;
-}
-
-.rgp-hover-row {
-  display: contents;
-}
-
-.rgp-hover-label {
-  color: var(--fgColor-muted);
-}
-
-.rgp-hover-value {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-hover-labels {
-  flex-wrap: wrap;
-  white-space: normal;
-}
-
-.rgp-hover-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.rgp-hover-entry {
-  display: flex;
-  gap: 4px;
-}
-
-.rgp-hover-mark {
-  flex: none;
-}
-
-.rgp-hover-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-hover-done {
-  color: var(--fgColor-muted);
-  text-decoration: line-through;
-}
-
-.rgp-hover-more {
-  color: var(--fgColor-muted);
-}
-
-.rgp-hover-pill {
-  border-radius: var(--borderRadius-full);
-  padding: 1px 8px;
-  font-size: var(--text-body-size-small);
-}
+.rgp-hover-loading, .rgp-hover-done, .rgp-hover-more { color: var(--fgColor-muted); }
+.rgp-hover-crumb { overflow: hidden; margin-bottom: 4px; color: var(--fgColor-muted); font-size: var(--text-body-size-small); text-overflow: ellipsis; white-space: nowrap; }
+.rgp-hover-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; font-weight: 600; }
+.rgp-hover-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.rgp-hover-row { display: contents; }
+.rgp-hover-label { color: var(--fgColor-muted); }
+.rgp-hover-value { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgp-hover-labels { flex-wrap: wrap; white-space: normal; }
+.rgp-hover-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rgp-hover-entry { display: flex; gap: 4px; }
+.rgp-hover-mark { flex: none; }
+.rgp-hover-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgp-hover-done { text-decoration: line-through; }
+.rgp-hover-pill { border-radius: var(--borderRadius-full); padding: 1px 8px; font-size: var(--text-body-size-small); }
 
 /* RGP's section inside GitHub's own create-issue dialog. It renders outside
    <BaseStyles>, but GitHub's page is Primer too, so these custom properties
@@ -1107,19 +858,11 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   cursor: pointer;
 }
 
-.rgp-ci-note {
-  padding: 0 12px 8px;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
+.rgp-ci-note { padding: 0 12px 8px; font-size: 12px; color: var(--fgColor-muted); }
 
 /* Mockup 9b: four fields or forty, the section is the same height, so the
    dialog's own Create button never moves. */
-.rgp-ci-list {
-  max-height: 168px;
-  overflow-y: auto;
-  border-top: 1px solid var(--borderColor-muted);
-}
+.rgp-ci-list { max-height: 168px; overflow-y: auto; border-top: 1px solid var(--borderColor-muted); }
 
 .rgp-ci-row {
   display: flex;
@@ -1137,18 +880,11 @@ body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap an
   cursor: pointer;
 }
 
-.rgp-ci-row:hover {
-  background: var(--bgColor-neutral-muted);
-}
-
-.rgp-ci-value {
-  color: var(--fgColor-muted);
-}
+.rgp-ci-row:hover { background: var(--bgColor-neutral-muted); }
+.rgp-ci-value { color: var(--fgColor-muted); }
 
 /* The Banner brings its own layout; inside the bar it only drops its margin. */
-.rgp-bar .rgp-bar-nudge {
-  margin: 0;
-}
+.rgp-bar .rgp-bar-nudge { margin: 0; }
 
 /* Every transition and animation in this file, switched off in one place so a new one cannot
    be added without seeing the list it belongs on. */

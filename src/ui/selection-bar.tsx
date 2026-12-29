@@ -1,6 +1,8 @@
-import { Button, IconButton, VisuallyHidden } from '@primer/react'
+import { Banner, Button, IconButton, VisuallyHidden } from '@primer/react'
 import { TriangleDownIcon, XIcon } from '@primer/octicons-react'
+import { useQuery } from '@tanstack/react-query'
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   useCallback,
@@ -20,9 +22,18 @@ import {
   isTyped,
   plural,
 } from '@/lib/command-bar'
-import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
-import type { ProjectField } from '@/lib/github'
+import {
+  NATIVE_FIELDS,
+  REPO_SCOPED,
+  chipKey,
+  distinctRepos,
+  editorOf,
+  pushRecent,
+  tasksForChip,
+} from '@/lib/field-kinds'
+import type { ProjectField, ProjectItem } from '@/lib/github'
 import { chordFor, isTypingTarget } from '@/lib/keyboard'
+import { sendMessage } from '@/lib/messages'
 import {
   backFrom,
   palette,
@@ -43,13 +54,12 @@ import { scopeSummary } from '@/lib/selection-scope'
 import { selection, useSelection } from '@/lib/selection-store'
 import { singleKeyShortcutsStorage } from '@/lib/storage'
 import { useProjectFields } from '@/lib/use-project-fields'
+import { tokenStatusQuery } from '@/lib/use-token'
 import { enqueueWrites } from '@/lib/write-queue'
 import { DuplicateDialog } from '@/ui/duplicate-dialog'
-import { FieldChipRow } from '@/ui/field-chip-row'
-import { RepoScopeWarning } from '@/ui/field-editor'
+import { FieldEditor, RepoScopeWarning } from '@/ui/field-editor'
 import { BusyNote, Palette, type PaletteRowSpec, paletteRows, selectRow } from '@/ui/palette'
 import { SprintPanel } from '@/ui/sprint-step'
-import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
  *  Palette's root/field-options render exactly (same filters, same order),
@@ -69,6 +79,120 @@ function focusRowBox(keys: ReadonlySet<string>) {
   const last = [...keys].at(-1)
   const boxes = [...document.querySelectorAll<HTMLElement>('.rgp-cb')]
   ;(boxes.find((b) => b.dataset.rgpKey === last) ?? boxes[0])?.focus()
+}
+
+type TokenGate = 'ok' | 'missing' | 'unreadable'
+
+/** `missing` once the background says there is no token; `unreadable` after three failed first
+ *  reads, 800 ms apart (a later refetch that fails keeps the last known state). Still loading
+ *  counts as `ok`, so the nudge never flashes. A stale read refetches on focus, so saving a token
+ *  on the setup tab clears the nudge when the user comes back. */
+function useTokenGate(): TokenGate {
+  const status = useQuery({ ...tokenStatusQuery, retry: 2, retryDelay: 800, staleTime: 0 })
+  if (status.isError && status.data === undefined) return 'unreadable'
+  return status.data === null ? 'missing' : 'ok'
+}
+
+function TokenNudge({ gate }: { gate: 'missing' | 'unreadable' }) {
+  return (
+    <div className="rgp-bar" role={gate === 'missing' ? 'status' : 'alert'}>
+      {gate === 'missing' ? (
+        <Banner
+          variant="warning"
+          className="rgp-bar-nudge"
+          title="Add a GitHub token to use Refined GitHub Projects."
+          primaryAction={
+            <Button size="small" onClick={() => void sendMessage('openOptions', undefined)}>
+              Add token
+            </Button>
+          }
+        />
+      ) : (
+        <Banner
+          variant="critical"
+          className="rgp-bar-nudge"
+          title="Could not verify GitHub access right now."
+          description="Reload the page or reopen the extension."
+        />
+      )}
+    </div>
+  )
+}
+
+interface FieldChipRowProps {
+  chips: Chip[]
+  setChips: (chips: Chip[]) => void
+  fields: readonly ProjectField[]
+  items: readonly ProjectItem[]
+  /** The selection has items the project has not resolved yet. */
+  pending?: boolean
+}
+
+/** The chip strip, plus — when a chip is open — its `FieldEditor` mounted
+ *  directly beneath the strip, inside the same container. Not a popover, not
+ *  a second panel: this is the "click a chip, it unfolds in place" mechanism
+ *  the command bar, duplicate and create-issue all share. */
+function FieldChipRow(props: FieldChipRowProps) {
+  const [open, setOpen] = useState<string | null>(null)
+  const all = [...NATIVE_FIELDS, ...props.fields]
+  const editing = props.chips.find((c) => chipKey(c) === open)
+  const field = editing ? all.find((f) => f.id === editing.fieldId) : undefined
+
+  return (
+    <div className="rgp-chiprow">
+      <div className="rgp-chips">
+        {props.chips.map((c) => {
+          const key = chipKey(c)
+          return (
+            <span key={key} className="rgp-chip" data-open={key === open || undefined}>
+              <button
+                type="button"
+                className="rgp-chip-open"
+                aria-expanded={key === open}
+                onClick={() => setOpen(key === open ? null : key)}
+              >
+                {/* `c.color` is already a CSS colour — resolved by
+                    `chipOfOption`. The neutral fallback lives in the
+                    stylesheet, shared with `.rgp-palette-dot`. */}
+                <span className="rgp-chip-dot" style={{ '--rgp-dot': c.color } as CSSProperties} />
+                <span className="rgp-chip-field">{c.fieldName}</span>
+                <span className="rgp-chip-value">
+                  {c.mode === 'remove' ? '− ' : c.mode === 'add' ? '+ ' : ''}
+                  {c.display}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="rgp-chip-x"
+                aria-label={`Remove ${c.fieldName} ${c.display}`}
+                onClick={() => {
+                  props.setChips(props.chips.filter((x) => chipKey(x) !== key))
+                  if (key === open) setOpen(null)
+                }}
+              >
+                <XIcon size={12} />
+              </button>
+            </span>
+          )
+        })}
+      </div>
+      {editing && field ? (
+        <div className="rgp-chip-unfold">
+          <FieldEditor
+            field={field}
+            items={props.items}
+            pending={props.pending}
+            initial={editing}
+            onCommit={(next) => {
+              props.setChips(props.chips.map((x) => (chipKey(x) === open ? next : x)))
+              setOpen(null)
+            }}
+            onCancel={() => setOpen(null)}
+          />
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 export function SelectionBar() {

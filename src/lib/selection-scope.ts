@@ -1,6 +1,6 @@
 /** `escalate` is the id set to select, not a sentence — the count and the
  *  copy belong in the JSX, which already renders `{selected.size} selected`. */
-export interface ScopeSummary {
+interface ScopeSummary {
   scope: string | null
   escalate: string[] | null
 }
