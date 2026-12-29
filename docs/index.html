@@ -214,6 +214,7 @@
         <button type="button" class="lp-tab is-active" role="tab" id="tab-palette" aria-selected="true" aria-controls="panel-palette">Command palette</button>
         <button type="button" class="lp-tab" role="tab" id="tab-preview" aria-selected="false" aria-controls="panel-preview" tabindex="-1">Staged preview</button>
         <button type="button" class="lp-tab" role="tab" id="tab-queue" aria-selected="false" aria-controls="panel-queue" tabindex="-1">Live queue</button>
+        <button type="button" class="lp-tab" role="tab" id="tab-walkthrough" aria-selected="false" aria-controls="panel-walkthrough" tabindex="-1">Walkthrough</button>
       </div>
     </div>
 
@@ -234,6 +235,15 @@
         <figure class="lp-stage-figure lp-stage-figure-compact">
           <img src="images/queue-card.png" alt="Queue card mid-run showing Bulk update 3 items, 0/3 counter, Stop button, and progress bar" width="412" height="145" />
           <figcaption><strong>Paced queue card:</strong> Writes execute sequentially 500 ms apart with <em>Stop</em>, <em>Retry-After</em> countdowns, and <em>Try again</em> on failures.</figcaption>
+        </figure>
+      </div>
+      <div class="lp-stage-panel" role="tabpanel" id="panel-walkthrough" aria-labelledby="tab-walkthrough">
+        <figure class="lp-stage-figure">
+          <picture>
+            <source srcset="images/bar-palette.png" media="(prefers-reduced-motion: reduce)" />
+            <img src="images/demo.gif" alt="Animated walkthrough of Refined GitHub Projects v2.0: row selection, Cmd+K palette, staged chips, 500 ms queue, Duplicate with links, and End sprint" width="960" height="600" />
+          </picture>
+          <figcaption><strong>End-to-end walkthrough:</strong> Select rows, stage chips with ⌘K, apply via the 500 ms queue, clone with links, and end sprints · <a href="images/demo.mp4">Download MP4 (1280×800)</a></figcaption>
         </figure>
       </div>
     </div>
