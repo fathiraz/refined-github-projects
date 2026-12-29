@@ -8,7 +8,7 @@
   <a href="https://github.com/fathiraz/refined-github-projects/releases"><img src="https://img.shields.io/github/v/release/fathiraz/refined-github-projects?style=for-the-badge" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/bun-000000?style=for-the-badge&logo=bun&logoColor=white" alt="bun" />
-  <!-- COVERAGE_BADGE_START --><img src="https://img.shields.io/badge/coverage-79.56%25-yellow?style=for-the-badge" alt="Coverage" /><!-- COVERAGE_BADGE_END -->
+  <!-- COVERAGE_BADGE_START --><img src="https://img.shields.io/badge/coverage-96.76%25-brightgreen?style=for-the-badge" alt="Coverage" /><!-- COVERAGE_BADGE_END -->
 </p>
 
 <p align="center">
@@ -160,12 +160,12 @@ Load the build folder at `chrome://extensions` or `edge://extensions`, or load t
 
 <!-- COVERAGE_REPORT_START -->
 
-![Code Coverage](https://img.shields.io/badge/Code%20Coverage-81%25-success?style=flat)
+![Code Coverage](https://img.shields.io/badge/Code%20Coverage-97%25-success?style=flat)
 
 Package | Line Rate | Branch Rate | Health
 -------- | --------- | ----------- | ------
-main | 81% | 77% | ✔
-**Summary** | **81%** (738 / 916) | **77%** (412 / 538) | ✔
+main | 97% | 94% | ✔
+**Summary** | **97%** (999 / 1027) | **94%** (873 / 933) | ✔
 
 <!-- COVERAGE_REPORT_END -->
 
