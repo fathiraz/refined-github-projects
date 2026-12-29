@@ -79,16 +79,8 @@ export function SettingsForm(props: {
     if (!advancedOpen || pendingRuleFocus.current === null) return
     const idx = pendingRuleFocus.current
     pendingRuleFocus.current = null
-    const bad = rules[idx]
-    const focusTarget =
-      bad &&
-      props.fields.some(
-        (f) => f.id === bad.fieldId && (f.dataType === 'SINGLE_SELECT' || f.dataType === 'TEXT'),
-      )
-        ? ruleValueRefs.current.get(idx)
-        : ruleFieldRefs.current.get(idx)
-    focusTarget?.focus()
-  }, [advancedOpen, rules, props.fields])
+    focusRule(idx)
+  })
 
   const hint = advancedHint({
     notStartedOptionName: notStarted?.name,

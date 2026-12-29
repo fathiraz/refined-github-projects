@@ -385,6 +385,7 @@ describe('the Sprint button', () => {
     })
     expect(document.querySelector('.rgp-sprint-overlay')).toBeNull()
     expect(host.querySelector('.rgp-palette')).not.toBeNull()
+    expect(document.activeElement).toBe(input())
   })
 })
 

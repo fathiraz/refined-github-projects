@@ -45,6 +45,7 @@ const sprintListeners = new Set<() => void>()
 
 export const sprintOverlay = {
   ref: sprintAnchorRef,
+  anchor: (): HTMLElement | null => sprintAnchorRef.current,
   snapshot: (): boolean => sprintOpen,
   subscribe(fn: () => void): () => void {
     sprintListeners.add(fn)

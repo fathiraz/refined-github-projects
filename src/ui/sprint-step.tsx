@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { LOADING_NOTE, plural } from '@/lib/command-bar'
+import { LOADING_NOTE, isTyped, plural } from '@/lib/command-bar'
 import { fetchSprintData } from '@/lib/github'
 import { palette, sprintOverlay, usePaletteStep, useSprintOpen } from '@/lib/palette-store'
 import { contextFromUrl } from '@/lib/project-table-dom'
@@ -443,10 +443,28 @@ export function SprintPanel(): ReactNode {
   const { projectId, fields } = useProjectFields()
   const [busy, setBusy] = useState(false)
   const panelFocusRef = useRef<HTMLDivElement | null>(null)
+  const wasOpen = useRef(false)
   const close = useCallback(() => {
     setBusy(false)
     sprintOverlay.set(false)
   }, [])
+
+  // When opening the palette closes the Sprint overlay, Overlay's unmount cleanup returns
+  // focus to the Sprint button; hand it back to the bar input when a palette step owns focus.
+  useEffect(() => {
+    const s = palette.snapshot()
+    if (
+      wasOpen.current &&
+      !open &&
+      s &&
+      s.kind !== 'duplicate' &&
+      !(s.kind === 'field' && isTyped(s.field)) &&
+      document.activeElement === sprintOverlay.anchor()
+    ) {
+      document.querySelector<HTMLInputElement>('.rgp-bar-input')?.focus()
+    }
+    wasOpen.current = open
+  }, [open])
 
   return (
     <AnchoredOverlay
