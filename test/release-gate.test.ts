@@ -305,7 +305,7 @@ describe('release gate', () => {
 
   it('release-please opens release pull requests from main that bump the version and write CHANGELOG.md', () => {
     const rp = lines('.github/workflows/release-please.yml')
-    inOrder(rp, 'push:', 'branches:', '- main', 'uses: googleapis/release-please-action@v5')
+    inOrder(rp, 'push:', 'branches:', '- main', 'workflow_dispatch:', 'uses: googleapis/release-please-action@v5')
     expect(rp).toEqual(
       expect.arrayContaining([
         'release-type: node',
