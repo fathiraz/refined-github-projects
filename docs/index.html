@@ -181,6 +181,7 @@
           </div>
           <div class="lp-hero-bulkbar" id="lp-hero-bar">
             <button type="button" class="rgp-check is-indeterminate" id="lp-hero-select-all" role="checkbox" aria-checked="mixed" aria-label="Toggle all sample rows">
+              <svg class="rgp-check-ic" width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>
               <span class="rgp-check-dash" aria-hidden="true"></span>
             </button>
             <span class="lp-bulk-count"><strong id="lp-hero-count">4</strong> selected</span>
@@ -532,7 +533,7 @@ Then tell the user to create a token with the project, read:org and repo scopes 
       <div class="lp-hero-actions">
         <a class="rgp-btn rgp-btn-primary rgp-btn-large" href="https://chromewebstore.google.com/detail/refined-github-projects/ljkfilkmedkcpckabpeeiacjefhnlplg">Install on Chrome</a>
         <a class="rgp-btn rgp-btn-large" href="https://addons.mozilla.org/en-US/firefox/addon/refined-github-projects/">Install on Firefox</a>
-        <a class="rgp-btn rgp-btn-large" href="https://github.com/fathiraz/refined-github-projects">github.com/fathiraz/refined-github-projects</a>
+        <a class="rgp-btn rgp-btn-large" href="https://github.com/fathiraz/refined-github-projects">View on GitHub</a>
       </div>
     </div>
   </section>
@@ -588,8 +589,6 @@ Then tell the user to create a token with the project, read:org and repo scopes 
   const bulkBar = document.getElementById('lp-hero-bar');
   if (table && allBtn && countEl && bulkBar) {
     const boxes = [...table.querySelectorAll('.rgp-check')];
-    const checkSvg = '<svg class="rgp-check-ic" width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>';
-    const dashHtml = '<span class="rgp-check-dash" aria-hidden="true"></span>';
     const syncHero = () => {
       const checked = boxes.filter((b) => b.getAttribute('aria-checked') === 'true').length;
       countEl.textContent = String(checked);
@@ -598,14 +597,11 @@ Then tell the user to create a token with the project, read:org and repo scopes 
       if (checked === boxes.length) {
         allBtn.setAttribute('aria-checked', 'true');
         allBtn.classList.add('is-checked');
-        allBtn.innerHTML = checkSvg;
       } else if (checked > 0) {
         allBtn.setAttribute('aria-checked', 'mixed');
         allBtn.classList.add('is-indeterminate');
-        allBtn.innerHTML = dashHtml;
       } else {
         allBtn.setAttribute('aria-checked', 'false');
-        allBtn.innerHTML = '';
       }
     };
     const setBox = (btn, on) => {
