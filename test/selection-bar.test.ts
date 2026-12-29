@@ -371,6 +371,21 @@ describe('the Sprint button', () => {
     expect(document.querySelector('.rgp-sprint-overlay')).toBeNull()
     expect(document.activeElement).toBe(sprintButton())
   })
+
+  it('closes an open palette when Sprint overlay opens, and closes Sprint overlay when a chord opens the palette', async () => {
+    await act(async () => input().focus())
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+
+    await act(async () => sprintButton().click())
+    expect(host.querySelector('.rgp-palette')).toBeNull()
+    expect(document.querySelector('.rgp-sprint-overlay')).not.toBeNull()
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
+    })
+    expect(document.querySelector('.rgp-sprint-overlay')).toBeNull()
+    expect(host.querySelector('.rgp-palette')).not.toBeNull()
+  })
 })
 
 describe('the bar', () => {

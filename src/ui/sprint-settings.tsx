@@ -1,7 +1,7 @@
 import { PlusIcon, XIcon } from '@primer/octicons-react'
 import { Banner, Button, FormControl, Radio, RadioGroup, Select, TextInput } from '@primer/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import type { ProjectField } from '@/lib/github'
 import { advancedHint, hasAdvancedSettings } from '@/lib/sprint-plan'
@@ -42,6 +42,7 @@ export function SettingsForm(props: {
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const pendingRuleFocus = useRef<number | null>(null)
   const sprintRef = useRef<HTMLSelectElement | null>(null)
   const doneRef = useRef<HTMLSelectElement | null>(null)
   const doneTextRef = useRef<HTMLInputElement | null>(null)
@@ -64,6 +65,30 @@ export function SettingsForm(props: {
     doneField !== undefined &&
     (isText ? doneText.trim() !== '' : doneField.options.some((o) => o.id === doneOptionId))
   const badRuleIndex = rules.findIndex((c) => incomplete(c, doneFields))
+
+  const focusRule = (idx: number) => {
+    const bad = rules[idx]
+    const focusTarget =
+      bad && doneFields.some((f) => f.id === bad.fieldId)
+        ? ruleValueRefs.current.get(idx)
+        : ruleFieldRefs.current.get(idx)
+    focusTarget?.focus()
+  }
+
+  useEffect(() => {
+    if (!advancedOpen || pendingRuleFocus.current === null) return
+    const idx = pendingRuleFocus.current
+    pendingRuleFocus.current = null
+    const bad = rules[idx]
+    const focusTarget =
+      bad &&
+      props.fields.some(
+        (f) => f.id === bad.fieldId && (f.dataType === 'SINGLE_SELECT' || f.dataType === 'TEXT'),
+      )
+        ? ruleValueRefs.current.get(idx)
+        : ruleFieldRefs.current.get(idx)
+    focusTarget?.focus()
+  }, [advancedOpen, rules, props.fields])
 
   const hint = advancedHint({
     notStartedOptionName: notStarted?.name,
@@ -89,12 +114,11 @@ export function SettingsForm(props: {
       return
     }
     if (badRuleIndex !== -1) {
-      setAdvancedOpen(true)
-      const bad = rules[badRuleIndex]
-      const focusTarget = doneFields.some((f) => f.id === bad.fieldId)
-        ? ruleValueRefs.current.get(badRuleIndex)
-        : ruleFieldRefs.current.get(badRuleIndex)
-      focusTarget?.focus()
+      if (advancedOpen) focusRule(badRuleIndex)
+      else {
+        pendingRuleFocus.current = badRuleIndex
+        setAdvancedOpen(true)
+      }
       return
     }
     setSaving(true)

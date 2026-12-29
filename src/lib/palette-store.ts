@@ -13,6 +13,10 @@ export const palette = {
     return () => listeners.delete(fn)
   },
   set(next: Step | null): void {
+    if (next !== null && sprintOpen) {
+      sprintOpen = false
+      for (const fn of sprintListeners) fn()
+    }
     if (Object.is(current, next)) return
     current = next
     for (const fn of listeners) fn()
@@ -47,6 +51,10 @@ export const sprintOverlay = {
     return () => sprintListeners.delete(fn)
   },
   set(open: boolean, anchor?: HTMLElement | null): void {
+    if (open && current !== null) {
+      current = null
+      for (const fn of listeners) fn()
+    }
     if (anchor !== undefined) sprintAnchorRef.current = anchor
     if (sprintOpen === open) return
     sprintOpen = open

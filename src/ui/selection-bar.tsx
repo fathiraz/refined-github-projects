@@ -24,7 +24,13 @@ import {
 import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 import { isTypingTarget } from '@/lib/keyboard'
-import { backFrom, palette, sprintOverlay, usePaletteStep } from '@/lib/palette-store'
+import {
+  backFrom,
+  palette,
+  sprintOverlay,
+  usePaletteStep,
+  useSprintOpen,
+} from '@/lib/palette-store'
 import {
   groupHeaderRows,
   groupItemIds,
@@ -70,6 +76,7 @@ export function SelectionBar() {
   const [chips, setChips] = useState<Chip[]>([])
   const [query, setQuery] = useState('')
   const step = usePaletteStep()
+  const sprintOpen = useSprintOpen()
   // The step this bar last set itself. A different one came from outside (the Sprint button).
   const ownStep = useRef<Step | null>(null)
   const [active, setActive] = useState(0)
@@ -201,14 +208,14 @@ export function SelectionBar() {
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [step])
 
-  // No step stays armed while the token nudge shows: one opened from outside (the Sprint button)
+  // No step or Sprint overlay stays armed while the token nudge shows: one opened from outside
   // would otherwise pop open once a token exists. Declared after the effect above, so it wins.
   useEffect(() => {
     if (gate !== 'ok') {
       if (step) closeQuietly()
-      sprintOverlay.set(false)
+      if (sprintOpen) sprintOverlay.set(false)
     }
-  }, [gate, step])
+  }, [gate, step, sprintOpen])
 
   // Resets the per-step scratch state (query, highlighted row, busy flag)
   // and hands focus back to the bar's own input — except into a typed

@@ -374,7 +374,7 @@ describe('the settings form', () => {
     expect((await saved()).doneOptionId).toBe('O_done')
   })
 
-  it('validates when a single-select rule names an option that was deleted', async () => {
+  it('validates when a single-select rule names an option that was deleted, even if Advanced is collapsed', async () => {
     await seed({
       ...SETTINGS,
       excludeConditions: [
@@ -389,9 +389,16 @@ describe('the settings form', () => {
     })
     await show()
     await click(button('Settings'))
+    const advanced = host.querySelector('details.rgp-sprint-advanced') as HTMLDetailsElement
+    await act(async () => {
+      advanced.open = false
+      advanced.dispatchEvent(new Event('toggle'))
+    })
     expect(saveButton().disabled).toBe(false)
     await click(saveButton())
+    expect(advanced.open).toBe(true)
     expect(text()).toContain('Complete or remove every rule.')
+    expect(document.activeElement).toBe(byLabel('Exclusion option'))
     await change(byLabel('Exclusion option'), 'O_doing')
     await click(saveButton())
     expect((await saved()).excludeConditions).toHaveLength(1)
