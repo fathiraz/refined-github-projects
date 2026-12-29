@@ -30,6 +30,7 @@ export const { default: realTextInput } = await actual<{ default: Primer['TextIn
 // here needs to read.
 const { default: Checkbox } = await actual<{ default: Primer['Checkbox'] }>('Checkbox/Checkbox.js')
 const { default: Textarea } = await actual<{ default: Primer['Textarea'] }>('Textarea/Textarea.js')
+const { useAnchoredPosition } = await actual<Primer>('hooks/useAnchoredPosition.js')
 
 /**
  * Stands in for `@primer/react` in render tests. The real package imports `.css`
@@ -121,5 +122,6 @@ export const primerStub = {
   BaseStyles: host('div'),
   // Marked so a test can read a label's visible text apart from what only a screen reader hears.
   VisuallyHidden: host('span', { 'data-visually-hidden': '' }),
+  useAnchoredPosition,
   registerPortalRoot: () => {},
 }
