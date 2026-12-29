@@ -521,4 +521,19 @@ describe('docs', () => {
     }
     expect(INDEX).not.toMatch(/[\u{1F4CB}\u{1F501}\u{1F3C3}\u{1F512}\u26A1\u2398\u{1F4C5}\u21E8\u270E\u2B07\u{1F5D1}\u{1F6E1}\u{1F511}\u{1F419}]/u)
   })
+
+  it('the landing page stylesheet sets focus rings, themes, hover gating, and reduced motion', () => {
+    const css = text('docs/style.css')
+    expect(css).toContain(':focus-visible')
+    expect(css).toContain('.rgp-skip-link')
+    expect(css).toContain('scroll-padding-block-start:')
+    expect(css).toContain('[data-theme="dark"]')
+    expect(css).toContain('.rgp-no-transitions')
+    expect(css).toContain('font-variant-numeric: tabular-nums')
+    expect(css).not.toContain("font-feature-settings: 'tnum'")
+    expect(css).not.toContain('word-break: break-all')
+    expect(css).toContain('@media (hover: hover)')
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(css).not.toMatch(/\.lp-feat:hover\s*\{[^}]*translateY/)
+  })
 })
