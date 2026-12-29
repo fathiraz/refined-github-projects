@@ -61,7 +61,7 @@ jobs:
 
   upload-release-assets:
     needs: build
-    if: ${{ github.event_name != 'workflow_dispatch' }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.tag_name }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -120,7 +120,7 @@ jobs:
           bunx publish-extension \
             --chrome-zip dist/*-chrome.zip
         env:
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.tag_name }}
           CHROME_API_VERSION: v2
           CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
@@ -157,7 +157,7 @@ jobs:
             --firefox-zip dist/*-firefox.zip \
             --firefox-sources-zip dist/*-sources.zip
         env:
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.tag_name }}
           FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}

@@ -308,6 +308,7 @@ describe('release gate', () => {
     inOrder(rp, 'push:', 'branches:', '- main', 'workflow_dispatch:', 'uses: googleapis/release-please-action@v5')
     expect(rp).toEqual(
       expect.arrayContaining([
+        "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
         'release-type: node',
         'contents: write',
         'issues: write',
@@ -366,7 +367,7 @@ describe('release gate', () => {
     expect(attach).toEqual(
       expect.arrayContaining([
         'needs: build',
-        "if: ${{ github.event_name != 'workflow_dispatch' }}",
+        "if: ${{ github.event_name != 'workflow_dispatch' || inputs.tag_name }}",
         'contents: write',
         'name: release-zips',
         'uses: softprops/action-gh-release@v3',
@@ -403,7 +404,7 @@ describe('release gate', () => {
         'access_token_scopes: https://www.googleapis.com/auth/chromewebstore',
         'bunx publish-extension \\',
         '--chrome-zip dist/*-chrome.zip',
-        "DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}",
+        "DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.tag_name }}",
         'CHROME_API_VERSION: v2',
         'CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}',
         'CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}',
@@ -424,7 +425,7 @@ describe('release gate', () => {
         'bunx publish-extension \\',
         '--firefox-zip dist/*-firefox.zip \\',
         '--firefox-sources-zip dist/*-sources.zip',
-        "DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}",
+        "DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.tag_name }}",
         'FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}',
         'FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}',
         'FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}',
