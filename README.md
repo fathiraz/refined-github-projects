@@ -19,6 +19,12 @@
 Refined GitHub Projects v2 adds an adaptive Primer React selection bar and command palette (matching GitHub's light and dark themes) directly inside the GitHub Projects V2 table view. Tick rows, pick what to change, see what it will write, then apply. Writes go out one at a time with your own token. There is no backend.
 
 <p align="center">
+  <img src="docs/images/demo.gif" alt="Refined GitHub Projects v2.0 walkthrough showing row selection, Cmd+K command palette, staged multi-field diff, 500 ms queue, Duplicate with links, and End sprint" width="100%" />
+  <br/>
+  <sub><a href="docs/images/demo.mp4">Watch / download MP4 (1280×800)</a> · <a href="docs/images/demo.gif">Direct GIF</a></sub>
+</p>
+
+<p align="center">
   <img src="docs/images/bar-palette.png" alt="Two rows ticked in a project table, with the selection bar and the field list open" width="100%" />
 </p>
 

@@ -99,7 +99,7 @@ describe('docs', () => {
     expect(order.every((at) => at >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
 
-    for (const img of ['bar-palette.png', 'field-preview.png', 'queue-card.png']) {
+    for (const img of ['demo.gif', 'demo.mp4', 'bar-palette.png', 'field-preview.png', 'queue-card.png']) {
       expect(README).toContain(`docs/images/${img}`)
     }
     for (const badge of ['chrome-webstore.png', 'firefox-addon.svg']) {
@@ -516,7 +516,7 @@ describe('docs', () => {
     expect(INDEX).toContain('<a class="rgp-skip-link" href="#main">')
     expect(INDEX).toContain('<main id="main"')
     expect(INDEX).toContain('images/icon.svg')
-    for (const img of ['bar-palette.png', 'field-preview.png', 'queue-card.png']) {
+    for (const img of ['bar-palette.png', 'field-preview.png', 'queue-card.png', 'demo.gif', 'demo.mp4']) {
       expect(INDEX).toContain(`images/${img}`)
     }
     expect(INDEX).not.toMatch(/[\u{1F4CB}\u{1F501}\u{1F3C3}\u{1F512}\u26A1\u2398\u{1F4C5}\u21E8\u270E\u2B07\u{1F5D1}\u{1F6E1}\u{1F511}\u{1F419}]/u)
