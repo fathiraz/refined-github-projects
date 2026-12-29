@@ -24,7 +24,13 @@ import {
 import { REPO_SCOPED, distinctRepos, editorOf, pushRecent, tasksForChip } from '@/lib/field-kinds'
 import type { ProjectField } from '@/lib/github'
 import { isTypingTarget } from '@/lib/keyboard'
-import { backFrom, palette, usePaletteStep } from '@/lib/palette-store'
+import {
+  backFrom,
+  palette,
+  sprintOverlay,
+  usePaletteStep,
+  useSprintOpen,
+} from '@/lib/palette-store'
 import {
   groupHeaderRows,
   groupItemIds,
@@ -42,6 +48,7 @@ import { DuplicateDialog } from '@/ui/duplicate-dialog'
 import { FieldChipRow } from '@/ui/field-chip-row'
 import { RepoScopeWarning } from '@/ui/field-editor'
 import { BusyNote, Palette, type PaletteRowSpec, paletteRows, selectRow } from '@/ui/palette'
+import { SprintPanel } from '@/ui/sprint-step'
 import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
 
 /** The bar's own view of "whichever step's rows are on screen" — mirrors
@@ -49,8 +56,7 @@ import { TokenNudge, useTokenGate } from '@/ui/token-nudge'
  *  so the arrow keys track the same list the mouse does, keyed the same way
  *  `optionDomId` is. */
 type Row =
-  | PaletteRowSpec
-  | { kind: 'option'; field: ProjectField; option: { id: string; name: string } }
+  PaletteRowSpec | { kind: 'option'; field: ProjectField; option: { id: string; name: string } }
 
 // Mark, Reorder and Custom position draw their own option rows: the bar reads those off the
 // palette, so the arrow keys, the active descendant and Enter track what is on screen.
@@ -70,12 +76,15 @@ export function SelectionBar() {
   const [chips, setChips] = useState<Chip[]>([])
   const [query, setQuery] = useState('')
   const step = usePaletteStep()
+  const sprintOpen = useSprintOpen()
   // The step this bar last set itself. A different one came from outside (the Sprint button).
   const ownStep = useRef<Step | null>(null)
   const [active, setActive] = useState(0)
   const [busy, setBusy] = useState(false)
   // What the "nothing to change" warning was raised for: it shows only while both still hold.
-  const [nothing, setNothing] = useState<{ chips: Chip[]; selected: ReadonlySet<string> } | null>(null)
+  const [nothing, setNothing] = useState<{ chips: Chip[]; selected: ReadonlySet<string> } | null>(
+    null,
+  )
   const [recent, setRecent] = useState<readonly string[]>([])
   const inputRef = useRef<HTMLInputElement | null>(null)
   // At zero selection the input only mounts once a step opens it (⌘K): focus waits for it.
@@ -131,6 +140,7 @@ export function SelectionBar() {
     lastProject.current = project
     setChips([])
     closeQuietly()
+    sprintOverlay.set(false)
   }, [project])
 
   // ⌘K opens the palette even with nothing selected — New issue is reachable
@@ -198,11 +208,14 @@ export function SelectionBar() {
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [step])
 
-  // No step stays armed while the token nudge shows: one opened from outside (the Sprint button)
+  // No step or Sprint overlay stays armed while the token nudge shows: one opened from outside
   // would otherwise pop open once a token exists. Declared after the effect above, so it wins.
   useEffect(() => {
-    if (gate !== 'ok' && step) closeQuietly()
-  }, [gate, step])
+    if (gate !== 'ok') {
+      if (step) closeQuietly()
+      if (sprintOpen) sprintOverlay.set(false)
+    }
+  }, [gate, step, sprintOpen])
 
   // Resets the per-step scratch state (query, highlighted row, busy flag)
   // and hands focus back to the bar's own input — except into a typed
@@ -233,7 +246,8 @@ export function SelectionBar() {
   // (New issue focuses GitHub's add-item row) keeps it there.
   function returnFocus(was: Step) {
     // An opener gone, or disabled since (the selection emptied with its step open), is skipped.
-    const kept = opener.current?.isConnected && !opener.current.matches(':disabled') ? opener.current : null
+    const kept =
+      opener.current?.isConnected && !opener.current.matches(':disabled') ? opener.current : null
     const quiet = quietClose.current
     opener.current = null
     quietClose.current = false
@@ -323,20 +337,31 @@ export function SelectionBar() {
 
   // Zero selection still renders once the palette is open — `step` already
   // tracks that, so there is no need for a second "is it open" boolean.
-  if (selected.size === 0 && step === null) return live
+  if (selected.size === 0 && step === null)
+    return (
+      <>
+        {live}
+        <SprintPanel />
+      </>
+    )
 
   const selectedItems = items.filter((i) => selected.has(itemKey(i)))
   const pullRequestsOnly =
-    selectedItems.length === selected.size && selectedItems.every((i) => i.typename === 'PullRequest')
+    selectedItems.length === selected.size &&
+    selectedItems.every((i) => i.typename === 'PullRequest')
   // A pull request is skipped when a staged chip yields no write for it (an issue-only edit).
-  const skipped = selectedItems.filter((i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0)).length
+  const skipped = selectedItems.filter(
+    (i) => i.typename !== 'Issue' && chips.some((c) => tasksForChip(c, i, '').length === 0),
+  ).length
   // A label, assignee or issue type id belongs to one repository: the selection may have grown
   // past it since the chip was staged, and repo A's id must never reach a repo B issue.
   const repoCount = distinctRepos(selectedItems).length
   const repoScoped =
     repoCount > 1
       ? chips.find((c) =>
-          REPO_SCOPED.includes(editorOf({ id: c.fieldId, name: c.fieldName, dataType: c.dataType, options: [] })),
+          REPO_SCOPED.includes(
+            editorOf({ id: c.fieldId, name: c.fieldName, dataType: c.dataType, options: [] }),
+          ),
         )
       : undefined
 
@@ -387,7 +412,12 @@ export function SelectionBar() {
       setBusy(true)
       return
     }
-    setRecent(pushRecent(recent, chips.map((c) => c.fieldId)))
+    setRecent(
+      pushRecent(
+        recent,
+        chips.map((c) => c.fieldId),
+      ),
+    )
     setChips([])
     goTo(null)
   }
@@ -452,6 +482,7 @@ export function SelectionBar() {
   return (
     <>
       {live}
+      <SprintPanel />
       <div ref={barRef} className="rgp-bar" role="region" aria-label="Bulk edit">
         {step && step.kind !== 'duplicate' ? (
           <Palette

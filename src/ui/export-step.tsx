@@ -32,6 +32,7 @@ export function ExportBody(props: PaletteProps): ReactNode {
     props.items.filter((i) => props.selected.has(itemKey(i))).map((i) => i.itemId),
   )
   const [error, setError] = useState<string | null>(null)
+  const [doneCount, setDoneCount] = useState<number | null>(null)
   // A ref, not state: React runs a StrictMode effect twice and must not read twice.
   const started = useRef(false)
   // The palette can be left while the read is pending; the file is not saved then.
@@ -45,7 +46,7 @@ export function ExportBody(props: PaletteProps): ReactNode {
         if (!mounted.current) return
         if (typeof rows === 'string') return setError(rows)
         downloadCsv(toCsv(props.fields, rows), new Date())
-        props.close()
+        setDoneCount(rows.length)
       })
     }
     return () => {
@@ -55,12 +56,7 @@ export function ExportBody(props: PaletteProps): ReactNode {
 
   return (
     <div className="rgp-export">
-      {error === null ? (
-        <p className="rgp-step-note rgp-export-wait">
-          <Spinner size="small" />
-          Reading {plural(ids.length, 'item')}…
-        </p>
-      ) : (
+      {error !== null ? (
         <>
           <StepBanner variant="critical" title={error} alert />
           <div className="rgp-palette-foot">
@@ -69,6 +65,22 @@ export function ExportBody(props: PaletteProps): ReactNode {
             </Button>
           </div>
         </>
+      ) : doneCount !== null ? (
+        <>
+          <p className="rgp-step-note" role="status">
+            Downloaded {plural(doneCount, 'item')}.
+          </p>
+          <div className="rgp-palette-foot">
+            <Button size="small" variant="primary" autoFocus onClick={props.close}>
+              Done
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="rgp-step-note rgp-export-wait">
+          <Spinner size="small" />
+          Reading {plural(ids.length, 'item')}…
+        </p>
       )}
     </div>
   )

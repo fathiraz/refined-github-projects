@@ -2,9 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-/** Flash is deprecated in Primer 38.37; a message is a Banner or a plain note. The two sprint
- *  files keep theirs until they are reworked, then this list empties and the test goes. */
-const STILL_FLASH = new Set(['src/ui/sprint-step.tsx', 'src/ui/sprint-settings.tsx'])
+/** Flash is deprecated in Primer 38.37; every message is a Banner or a plain note. */
+const STILL_FLASH = new Set<string>()
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -12,7 +11,7 @@ const files = (dir: string): string[] =>
   )
 
 describe('Primer Flash', () => {
-  it('is used nowhere but the two sprint files', () => {
+  it('is used nowhere in src', () => {
     const users = files('src')
       .filter((f) => /\.tsx?$/.test(f) && /\bFlash\b|BusyFlash/.test(readFileSync(f, 'utf8')))
       .map((f) => f.split(sep).join('/'))

@@ -323,42 +323,58 @@ describe('the settings form', () => {
     expect(control('Count everything as done except')).toBeUndefined()
   })
 
-  it('keeps Save disabled until the iteration field, a done condition and every rule are complete', async () => {
+  it('keeps Save enabled, shows inline validation and focuses the first missing field on submit', async () => {
     await open()
-    expect(saveButton().disabled).toBe(true)
+    expect(saveButton().disabled).toBe(false)
+
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Select a sprint field.')
+    expect(document.activeElement).toBe(control('Sprint field'))
 
     await change(control('Sprint field'), 'F_sprint')
-    expect(saveButton().disabled).toBe(true)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Select a done field.')
+    expect(document.activeElement).toBe(control('Field that marks an item done'))
 
     await change(control('Field that marks an item done'), 'F_status')
-    expect(saveButton().disabled).toBe(true)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Choose a done option.')
+    expect(document.activeElement).toBe(radio('Todo'))
 
     await click(radio('Done'))
-    expect(saveButton().disabled).toBe(false)
-
     await click(button('Add a rule'))
-    expect(saveButton().disabled).toBe(true)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Complete or remove every rule.')
+    expect(document.activeElement).toBe(byLabel('Exclusion field'))
 
     await change(byLabel('Exclusion field'), 'F_status')
-    expect(saveButton().disabled).toBe(true)
-    await change(byLabel('Exclusion option'), 'O_doing')
-    expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(document.activeElement).toBe(byLabel('Exclusion option'))
 
-    await click(byLabel('Remove rule'))
-    expect(saveButton().disabled).toBe(false)
+    await change(byLabel('Exclusion option'), 'O_doing')
+    await click(saveButton())
+    expect(await saved()).toMatchObject({ sprintFieldId: 'F_sprint', doneOptionId: 'O_done' })
   })
 
-  it('keeps Save disabled when the saved done option is no longer one of the field options', async () => {
+  it('validates when the saved done option is no longer one of the field options', async () => {
     await seed({ ...SETTINGS, doneOptionId: 'O_deleted', doneOptionName: 'Gone' })
     await show()
     await click(button('Settings'))
     expect(radio('Done') && (radio('Done') as HTMLInputElement).checked).toBe(false)
-    expect(saveButton().disabled).toBe(true)
-    await click(radio('Done'))
     expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect(text()).toContain('Choose a done option.')
+    await click(radio('Done'))
+    await click(saveButton())
+    expect((await saved()).doneOptionId).toBe('O_done')
   })
 
-  it('keeps Save disabled while a single-select rule names an option that was deleted', async () => {
+  it('validates when a single-select rule names an option that was deleted, even if Advanced is collapsed', async () => {
     await seed({
       ...SETTINGS,
       excludeConditions: [
@@ -373,9 +389,19 @@ describe('the settings form', () => {
     })
     await show()
     await click(button('Settings'))
-    expect(saveButton().disabled).toBe(true)
-    await change(byLabel('Exclusion option'), 'O_doing')
+    const advanced = host.querySelector('details.rgp-sprint-advanced') as HTMLDetailsElement
+    await act(async () => {
+      advanced.open = false
+      advanced.dispatchEvent(new Event('toggle'))
+    })
     expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect(advanced.open).toBe(true)
+    expect(text()).toContain('Complete or remove every rule.')
+    expect(document.activeElement).toBe(byLabel('Exclusion option'))
+    await change(byLabel('Exclusion option'), 'O_doing')
+    await click(saveButton())
+    expect((await saved()).excludeConditions).toHaveLength(1)
   })
 
   it('saves a text exclusion trimmed, so a trailing space cannot stop it matching', async () => {
@@ -395,18 +421,21 @@ describe('the settings form', () => {
     await open()
     await change(control('Sprint field'), 'F_sprint')
     await change(control('Field that marks an item done'), 'F_note')
-    expect(saveButton().disabled).toBe(true)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Enter a done value.')
+    expect(document.activeElement).toBe(control('Done value'))
     await change(control('Done value'), '  Shipped ')
-    expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect((await saved()).doneOptionName).toBe('Shipped')
   })
 
   it('saves per project by node id, fills the form again when reopened, and is empty on another project', async () => {
     await open()
-    expect(saveButton().disabled).toBe(true)
+    expect(saveButton().disabled).toBe(false)
     await change(control('Sprint field'), 'F_sprint')
     await change(control('Field that marks an item done'), 'F_status')
     await click(radio('Done'))
-    expect(saveButton().disabled).toBe(false)
     await click(saveButton())
     expect(await saved()).toMatchObject({
       sprintFieldId: 'F_sprint',
@@ -630,7 +659,7 @@ describe('the progress view', () => {
 
     fetchSprint.mockRejectedValue(new Error('boom'))
     await fresh()
-    expect(host.querySelector('[data-variant="warning"]')?.textContent).toContain(
+    expect(host.querySelector('section[data-variant="warning"]')?.textContent).toContain(
       'Could not load sprint progress',
     )
     expect(button('Settings')).toBeDefined()
@@ -871,7 +900,7 @@ describe('End Sprint', () => {
     await show()
     fetchSprint.mockRejectedValue(new Error('boom'))
     await click(button('End sprint'))
-    expect(host.querySelector('[data-variant="danger"]')?.textContent).toContain('boom')
+    expect(host.querySelector('section[data-variant="critical"]')?.textContent).toContain('boom')
     expect(confirm().disabled).toBe(true)
   })
 
