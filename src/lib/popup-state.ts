@@ -43,9 +43,9 @@ export function popupView(input: PopupInput): PopupView {
   }
 }
 
-export type StatusTone = 'accent' | 'attention' | 'danger' | 'success'
+type StatusTone = 'accent' | 'attention' | 'danger' | 'success'
 
-export interface StatusCalloutView {
+interface StatusCalloutView {
   tone: StatusTone
   text: string
 }

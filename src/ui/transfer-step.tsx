@@ -17,8 +17,16 @@ import {
   snapshotTransfer,
   transferOwner,
 } from '@/lib/transfer-plan'
-import { Group, OptionList, type PaletteProps, PaletteRow, StepFoot, runStep } from '@/ui/palette'
-import { StepBanner } from '@/ui/palette'
+import {
+  Group,
+  OptionList,
+  type PaletteProps,
+  PaletteRow,
+  StepBanner,
+  StepFoot,
+  listKeyDown,
+  runStep,
+} from '@/ui/palette'
 
 /** Destinations used this session, newest first. Module state: the palette
  *  unmounts when it closes, and the next Transfer should still lead with where
@@ -102,19 +110,14 @@ export function TransferBody(props: PaletteProps): ReactNode {
   }
 
   function onSearchKey(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      if (options[at] && pickable(options[at])) choose(options[at])
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      const step = e.key === 'ArrowDown' ? 1 : -1
-      for (let i = at + step; i >= 0 && i < options.length; i += step) {
-        if (pickable(options[i])) {
-          setCursor(i)
-          break
-        }
-      }
-    }
+    listKeyDown(
+      e,
+      at,
+      options.length,
+      (i) => choose(options[i]),
+      setCursor,
+      (i) => pickable(options[i]),
+    )
   }
 
   /** What sits under the search box while the list loads, fails, is empty or has rows. A

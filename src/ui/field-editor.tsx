@@ -47,7 +47,7 @@ import {
   SEARCH_ISSUES,
 } from '@/lib/github'
 import { request } from '@/lib/query-client'
-import { OptionList, PaletteRow, StepFoot } from '@/ui/palette'
+import { OptionList, PaletteRow, StepFoot, listKeyDown } from '@/ui/palette'
 
 /** Set only when the command bar's own `<input>` is what the user is typing
  *  into — the options list then filters and highlights from the bar's state
@@ -55,13 +55,13 @@ import { OptionList, PaletteRow, StepFoot } from '@/ui/palette'
  *  sets (that editor has no input of its own). Its presence is also what
  *  claims `PALETTE_ID`, so the chip row, duplicate and create-issue mounts
  *  never emit a second element under the id `aria-controls` points at. */
-export interface BarControl {
+interface BarControl {
   query: string
   active: number
   setActive: (i: number) => void
 }
 
-export interface FieldEditorProps {
+interface FieldEditorProps {
   field: ProjectField
   /** The items the value will be written to — the repo scope and the issue
    *  search's exclusion list both come from here. */
@@ -255,23 +255,23 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   /** The search box keeps focus while the list is driven from it: arrows move the row, Enter
    *  commits it. */
   function listKeys(count: number, pick: (i: number) => void) {
-    return (e: KeyboardEvent<HTMLInputElement>) => {
-      // The key that confirms an IME candidate belongs to the composition.
-      if (e.nativeEvent.isComposing) return
-      const at = Math.min(cursor, count - 1)
-      if (e.key === 'Enter') {
-        e.preventDefault()
-        // The rows follow the deferred query, which lags the box for a render: Enter then would
-        // commit a row of the previous query.
-        if (count > 0 && query === deferred) pick(at)
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault()
-        const next = Math.max(0, Math.min(count - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))
-        // Mark a move that renders (the effect on `cursor` consumes the mark).
-        keyMoved.current = next !== cursor
-        setCursor(next)
-      }
-    }
+    const at = Math.min(cursor, count - 1)
+    return (e: KeyboardEvent<HTMLInputElement>) =>
+      listKeyDown(
+        e,
+        at,
+        count,
+        (i) => {
+          // The rows follow the deferred query, which lags the box for a render: Enter then would
+          // commit a row of the previous query.
+          if (query === deferred) pick(i)
+        },
+        (next) => {
+          // Mark a move that renders (the effect on `cursor` consumes the mark).
+          keyMoved.current = next !== cursor
+          setCursor(next)
+        },
+      )
   }
 
   const ok = parseValue(field, draft)

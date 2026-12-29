@@ -41,7 +41,7 @@ function summary(rows: Row[], choices: DuplicateChoices): string {
   return `${on} of ${plural(total, 'section')}`
 }
 
-export interface DuplicateDialogProps {
+interface DuplicateDialogProps {
   /** The one selected item. `undefined` only while the project query is still
    *  in flight — the bar gates the action to a selection of one. */
   item: ProjectItem | undefined

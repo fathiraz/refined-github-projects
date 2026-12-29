@@ -22,7 +22,7 @@ import {
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import { useEffect, useId, type ReactNode, type Ref } from 'react'
+import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useId } from 'react'
 import { type Chip, type Step, PALETTE_ID, filterFields, optionDomId } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
@@ -69,7 +69,7 @@ const rootListName = (rows: readonly PaletteRowSpec[]) => {
   return fields && !actions ? 'Fields' : actions && !fields ? 'Actions' : 'Fields and actions'
 }
 
-export interface PaletteAction {
+interface PaletteAction {
   kind:
     | 'create'
     | Extract<
@@ -294,6 +294,30 @@ export type PaletteRowSpec =
 /** Prevents a stationary pointer over a scrolled list from stealing the keyboard highlight. */
 let hoverLocked = false
 let lastPointer: { x: number; y: number } | null = null
+
+export function listKeyDown(
+  e: KeyboardEvent<HTMLElement>,
+  at: number,
+  count: number,
+  onPick: (index: number) => void,
+  onMove: (index: number) => void,
+  canPick: (index: number) => boolean = () => true,
+): void {
+  if (e.nativeEvent.isComposing) return
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    if (at >= 0 && at < count && canPick(at)) onPick(at)
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const step = e.key === 'ArrowDown' ? 1 : -1
+    for (let i = at + step; i >= 0 && i < count; i += step) {
+      if (canPick(i)) {
+        onMove(i)
+        break
+      }
+    }
+  }
+}
 
 export function OptionList({
   label,
