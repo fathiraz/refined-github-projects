@@ -157,7 +157,7 @@ Cross-cutting modules:
    - GitHub's DOM updates frequently and is virtualised. When anchoring Content Script UI, prefer `[data-hovercard-subject-tag]` / ARIA roles over volatile CSS class names (see `src/lib/project-table-dom.ts`), and re-mount idempotently via a `MutationObserver` keyed on a `data-rgp` mark.
 
 4. **UI/UX (Strictly Enforced):**
-   - **Primer React is first-class** for real controls: `Button`, `FormControl`, `TextInput`, `ActionList`, `ActionMenu`, `Flash`, `ThemeProvider`, `BaseStyles`.
+   - **Primer React is first-class** for real controls: `Button`, `FormControl`, `TextInput`, `ActionList`, `ActionMenu`, `Banner`, `AnchoredOverlay`, `Dialog`, `ToggleSwitch`, `Tooltip`, `ThemeProvider`, `BaseStyles`.
    - **No `sx`, no `Box`.** Style with plain CSS files (see `src/entries/content/style.css`) using Primer functional CSS custom properties, never raw hex.
    - **All light DOM.** No shadow roots anywhere in this codebase.
    - **`@media (prefers-reduced-motion: reduce)` guards must cover every transitioned property on the element**, not just one.
