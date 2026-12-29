@@ -249,7 +249,7 @@ describe('the setup page', () => {
   })
 
   it('shows the Single-key shortcuts switch defaulted on and persists toggling it off across reloads', async () => {
-    await singleKeyShortcutsStorage.setValue(true)
+    await singleKeyShortcutsStorage.removeValue()
     let root = await mount('options', null)
     const section = root.querySelector('.rgp-setup-prefs')!
     expect(section.textContent).toContain('Single-key shortcuts')

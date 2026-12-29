@@ -810,10 +810,7 @@ describe("the bar's buttons", () => {
     expect(rows()[1].getAttribute('aria-selected')).toBe('true')
 
     await act(async () => {
-      list.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 124, clientY: 205 }))
-      rows()[0].dispatchEvent(
-        new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }),
-      )
+      rows()[0].dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 124, clientY: 205 }))
     })
     expect(rows()[0].getAttribute('aria-selected')).toBe('true')
   })

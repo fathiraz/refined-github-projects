@@ -86,7 +86,7 @@ export function SelectionBar() {
     null,
   )
   const [recent, setRecent] = useState<readonly string[]>([])
-  const [singleKey, setSingleKey] = useState(true)
+  const [singleKey, setSingleKey] = useState<boolean | null>(null)
   useEffect(() => {
     void singleKeyShortcutsStorage.getValue().then(setSingleKey)
     return singleKeyShortcutsStorage.watch(setSingleKey)
@@ -169,7 +169,7 @@ export function SelectionBar() {
           inInput: typing,
         },
         selected.size,
-        singleKey,
+        singleKey === true,
       )
       if (!next) return
       e.preventDefault()
@@ -510,7 +510,7 @@ export function SelectionBar() {
             goTo={goTo}
             busy={busy}
             setBusy={setBusy}
-            showSingleKey={singleKey}
+            showSingleKey={singleKey !== false}
           />
         ) : null}
 
@@ -538,7 +538,7 @@ export function SelectionBar() {
           />
           <Button
             size="small"
-            aria-keyshortcuts={singleKey ? 'E' : undefined}
+            aria-keyshortcuts={singleKey !== false ? 'E' : undefined}
             disabled={none}
             {...opens({ kind: 'root', only: 'fields' })}
           >
@@ -547,7 +547,7 @@ export function SelectionBar() {
           <Button
             size="small"
             trailingVisual={TriangleDownIcon}
-            aria-keyshortcuts={singleKey ? 'M' : undefined}
+            aria-keyshortcuts={singleKey !== false ? 'M' : undefined}
             disabled={none}
             {...opens({ kind: 'mark' })}
           >
@@ -555,7 +555,7 @@ export function SelectionBar() {
           </Button>
           <Button
             size="small"
-            aria-keyshortcuts={singleKey ? 'R' : undefined}
+            aria-keyshortcuts={singleKey !== false ? 'R' : undefined}
             disabled={none}
             {...opens({ kind: 'rename' })}
           >

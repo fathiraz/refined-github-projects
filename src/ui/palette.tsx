@@ -22,7 +22,7 @@ import {
   TrashIcon,
   TypographyIcon,
 } from '@primer/octicons-react'
-import { useId, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, type ReactNode, type Ref } from 'react'
 import { type Chip, type Step, PALETTE_ID, filterFields, optionDomId } from '@/lib/command-bar'
 import { focusAddItem } from '@/lib/create-issue-dom'
 import { NATIVE_FIELDS, SECTIONS, type Section, hintOf, sectionOf } from '@/lib/field-kinds'
@@ -307,6 +307,12 @@ export function OptionList({
   id?: string
   children: ReactNode
 }) {
+  useEffect(
+    () => () => {
+      hoverLocked = false
+    },
+    [],
+  )
   return (
     <ActionList
       id={id ?? (bare ? undefined : PALETTE_ID)}
@@ -468,6 +474,14 @@ export function PaletteRow(p: RowProps) {
       onMouseDown={(e) => e.preventDefault()}
       onMouseEnter={() => {
         if (!hoverLocked && !p.disabled && p.index !== undefined) p.setActive?.(p.index)
+      }}
+      onMouseMove={(e) => {
+        if (!hoverLocked) return
+        if (lastPointer === null || e.clientX !== lastPointer.x || e.clientY !== lastPointer.y) {
+          lastPointer = { x: e.clientX, y: e.clientY }
+          hoverLocked = false
+          if (!p.disabled && p.index !== undefined) p.setActive?.(p.index)
+        }
       }}
       onSelect={p.onSelect}
     >
