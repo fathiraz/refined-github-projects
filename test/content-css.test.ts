@@ -131,6 +131,11 @@ describe('foundations css', () => {
     expect(rulesFor('.rgp-cb::before')).toContain('inset: -6px')
   })
 
+  it('keeps at least 6px left margin on group slots so the 24px hit target clears the expand button', () => {
+    expect(rulesFor('.rgp-slot')).toContain('margin-left: 6px')
+    expect(rulesFor('.rgp-slot-group')).not.toContain('margin-left: 4px')
+  })
+
   it('rings the palette row, chip-open, create-issue row and duplicate checkbox on keyboard focus', () => {
     // A palette row is Primer's ActionList item: the ring it draws on keyboard focus ships in
     // Primer's own stylesheet, which the content script bundles.

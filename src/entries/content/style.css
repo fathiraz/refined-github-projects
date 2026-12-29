@@ -44,10 +44,6 @@
   margin-left: 6px;
 }
 
-.rgp-slot-group {
-  margin-left: 4px;
-}
-
 /* The Sprint button sits in GitHub's header actions row, which spaces its own children. */
 .rgp-slot-sprint {
   margin-left: 0;
