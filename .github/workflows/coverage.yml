@@ -24,9 +24,6 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v6
         with:
-          # Reuse the release-please PAT so the auto-commit can push to a
-          # potentially branch-protected `main`.
-          token: ${{ secrets.TOKEN }}
           fetch-depth: 0
 
       - name: Set up bun
@@ -59,7 +56,7 @@ jobs:
         run: bun scripts/update-coverage-badge.mjs --from-markdown code-coverage-results.md
 
       - name: Commit updated README
-        uses: stefanzweifel/git-auto-commit-action@v6
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'chore(coverage): update README coverage summary [skip ci]'
           file_pattern: README.md

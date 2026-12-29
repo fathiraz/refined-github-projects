@@ -3,15 +3,24 @@ name: Release
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag_name:
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.tag_name || github.ref }}
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
@@ -34,14 +43,14 @@ jobs:
         run: bun run zip:edge
 
       - name: Upload release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-zips
           path: dist/refined-github-projects-*.zip
           if-no-files-found: error
 
       - name: Upload store submission artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: store-zips
           path: |
@@ -52,6 +61,7 @@ jobs:
 
   upload-release-assets:
     needs: build
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -63,18 +73,22 @@ jobs:
           path: release-zips
 
       - name: Upload ZIPs to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
           files: release-zips/*.zip
 
   submit-chrome:
     needs: build
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.tag_name || github.ref }}
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
@@ -90,24 +104,38 @@ jobs:
           name: store-zips
           path: dist
 
+      - name: Authenticate with Google Cloud (OIDC)
+        id: gcp_auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+
       - name: Submit to Chrome Web Store
         run: |
-          bunx wxt submit \
+          bunx publish-extension \
             --chrome-zip dist/*-chrome.zip
         env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+          CHROME_API_VERSION: v2
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN: ${{ steps.gcp_auth.outputs.access_token }}
 
   submit-firefox:
     needs: build
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.tag_name || github.ref }}
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
@@ -125,10 +153,11 @@ jobs:
 
       - name: Submit to Firefox Add-ons
         run: |
-          bunx wxt submit \
+          bunx publish-extension \
             --firefox-zip dist/*-firefox.zip \
             --firefox-sources-zip dist/*-sources.zip
         env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
           FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}

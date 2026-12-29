@@ -130,8 +130,9 @@ describe('release gate', () => {
       'run: bun run test:coverage',
       'uses: irongut/CodeCoverageSummary@v1.3.0',
       'run: bun scripts/update-coverage-badge.mjs --from-markdown code-coverage-results.md',
-      'uses: stefanzweifel/git-auto-commit-action@v6',
+      'uses: stefanzweifel/git-auto-commit-action@v7',
     )
+    expect(coverage.join('\n')).not.toContain('secrets.TOKEN')
     expect(coverage).toContain('filename: coverage/cobertura-coverage.xml')
     expect(coverage).toContain('output: both')
     expect(coverage).toContain('file_pattern: README.md')
@@ -274,7 +275,7 @@ describe('release gate', () => {
     )
     inOrder(
       pages,
-      'uses: actions/upload-pages-artifact@v4',
+      'uses: actions/upload-pages-artifact@v5',
       'path: docs/',
       'uses: actions/deploy-pages@v5',
     )
@@ -304,16 +305,19 @@ describe('release gate', () => {
 
   it('release-please opens release pull requests from main that bump the version and write CHANGELOG.md', () => {
     const rp = lines('.github/workflows/release-please.yml')
-    inOrder(rp, 'push:', 'branches:', '- main', '- uses: googleapis/release-please-action@v4')
+    inOrder(rp, 'push:', 'branches:', '- main', 'uses: googleapis/release-please-action@v5')
     expect(rp).toEqual(
       expect.arrayContaining([
         'release-type: node',
-        'token: ${{ secrets.TOKEN }}',
         'contents: write',
         'issues: write',
         'pull-requests: write',
+        'uses: ./.github/workflows/release.yml',
+        "if: ${{ needs.release-please.outputs.release_created == 'true' }}",
+        'secrets: inherit',
       ]),
     )
+    expect(rp.join('\n')).not.toContain('secrets.TOKEN')
     // The node type bumps package.json's version and appends to CHANGELOG.md.
     expect(JSON.parse(text('package.json')).version).toMatch(/^\d+\.\d+\.\d+$/)
     expect(lines('CHANGELOG.md')[0]).toBe('# Changelog')
@@ -324,12 +328,20 @@ describe('release gate', () => {
 
   it('the release zips: publishing a release type-checks, builds the chrome, firefox and edge zips and attaches them', () => {
     const release = lines('.github/workflows/release.yml')
-    inOrder(release, 'release:', 'types: [published]', 'jobs:')
+    inOrder(
+      release,
+      'release:',
+      'types: [published]',
+      'workflow_call:',
+      'workflow_dispatch:',
+      'jobs:',
+    )
     runsOnBun('.github/workflows/release.yml')
 
     const build = job('.github/workflows/release.yml', 'build')
     inOrder(
       build,
+      "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
       'run: bun install --frozen-lockfile',
       'run: bun run typecheck',
       'run: bun run zip:chrome',
@@ -343,6 +355,7 @@ describe('release gate', () => {
     const uploadStep = upload.slice(0, upload.indexOf('- name: Upload store submission artifacts'))
     expect(uploadStep).toEqual(
       expect.arrayContaining([
+        'uses: actions/upload-artifact@v7',
         'path: dist/refined-github-projects-*.zip',
         'if-no-files-found: error',
       ]),
@@ -353,9 +366,11 @@ describe('release gate', () => {
     expect(attach).toEqual(
       expect.arrayContaining([
         'needs: build',
+        "if: ${{ github.event_name != 'workflow_dispatch' }}",
         'contents: write',
         'name: release-zips',
-        'uses: softprops/action-gh-release@v2',
+        'uses: softprops/action-gh-release@v3',
+        'tag_name: ${{ inputs.tag_name || github.ref_name }}',
         'files: release-zips/*.zip',
       ]),
     )
@@ -378,25 +393,38 @@ describe('release gate', () => {
     expect(chrome).toEqual(
       expect.arrayContaining([
         'needs: build',
+        "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
+        'id-token: write',
         'name: store-zips',
-        'bunx wxt submit \\',
+        'uses: google-github-actions/auth@v3',
+        'workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}',
+        'service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}',
+        'token_format: access_token',
+        'access_token_scopes: https://www.googleapis.com/auth/chromewebstore',
+        'bunx publish-extension \\',
         '--chrome-zip dist/*-chrome.zip',
+        "DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}",
+        'CHROME_API_VERSION: v2',
+        'CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}',
         'CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}',
-        'CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}',
-        'CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}',
-        'CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}',
+        'CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN: ${{ steps.gcp_auth.outputs.access_token }}',
       ]),
     )
     expect(chrome.join('\n')).not.toContain('firefox')
+    expect(chrome.join('\n')).not.toMatch(
+      /CHROME_(?:CLIENT|REFRESH_TOKEN|SERVICE_ACCOUNT_PRIVATE_KEY)/,
+    )
 
     const firefox = job(file, 'submit-firefox')
     expect(firefox).toEqual(
       expect.arrayContaining([
         'needs: build',
+        "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
         'name: store-zips',
-        'bunx wxt submit \\',
+        'bunx publish-extension \\',
         '--firefox-zip dist/*-firefox.zip \\',
         '--firefox-sources-zip dist/*-sources.zip',
+        "DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}",
         'FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}',
         'FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}',
         'FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}',
@@ -404,10 +432,14 @@ describe('release gate', () => {
     )
     expect(firefox.join('\n')).not.toContain('chrome')
 
-    // Every credential is read from a secret; none is written into the file.
-    const credentials = [...chrome, ...firefox].filter((l) => /^(?:CHROME|FIREFOX)_\w+:/.test(l))
-    expect(credentials).toHaveLength(7)
-    for (const l of credentials) expect(l).toMatch(/^\w+: \$\{\{ secrets\.\w+ \}\}$/)
+    // Every stored credential/identity is read from secrets; none is written into the file.
+    const secretLines = [...chrome, ...firefox].filter((l) =>
+      /^(?:CHROME_PUBLISHER_ID|CHROME_EXTENSION_ID|FIREFOX_\w+|workload_identity_provider|service_account):/.test(
+        l,
+      ),
+    )
+    expect(secretLines).toHaveLength(7)
+    for (const l of secretLines) expect(l).toMatch(/^[\w_]+: \$\{\{ secrets\.\w+ \}\}$/)
   })
 
   it('the token is kept only in extension storage and nothing relays it or sends telemetry', () => {
