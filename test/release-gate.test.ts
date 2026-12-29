@@ -341,6 +341,7 @@ describe('release gate', () => {
     const build = job('.github/workflows/release.yml', 'build')
     inOrder(
       build,
+      "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
       'run: bun install --frozen-lockfile',
       'run: bun run typecheck',
       'run: bun run zip:chrome',
@@ -392,6 +393,7 @@ describe('release gate', () => {
     expect(chrome).toEqual(
       expect.arrayContaining([
         'needs: build',
+        "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
         'id-token: write',
         'name: store-zips',
         'uses: google-github-actions/auth@v3',
@@ -417,6 +419,7 @@ describe('release gate', () => {
     expect(firefox).toEqual(
       expect.arrayContaining([
         'needs: build',
+        "if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main' }}",
         'name: store-zips',
         'bunx publish-extension \\',
         '--firefox-zip dist/*-firefox.zip \\',
