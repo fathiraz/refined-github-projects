@@ -13,16 +13,16 @@
 
 <p align="center">
   <em>Inspired by <a href="https://github.com/refined-github/refined-github">refined-github</a> — the gold standard for browser extensions that fix what GitHub won't.<br/>
-  ⚡ 90% built with multiple AI agents. By fathiraz.</em>
+  ⚡ 90% built with multiple AI agents. By fathiraz. · <a href="https://fathiraz.github.io/refined-github-projects/">Website &amp; docs</a> · <a href="CHANGELOG.md">Changelog</a></em>
 </p>
 
-Refined GitHub Projects adds a selection bar and a command palette to the GitHub Projects V2 table view. Tick rows, pick what to change, see exactly what it will write, then apply. Writes go out one at a time with your own token. There is no backend.
+Refined GitHub Projects v2 adds an adaptive Primer React selection bar and command palette (matching GitHub's light and dark themes) directly inside the GitHub Projects V2 table view. Tick rows, pick what to change, see what it will write, then apply. Writes go out one at a time with your own token. There is no backend.
 
 <p align="center">
   <img src="docs/images/bar-palette.png" alt="Two rows ticked in a project table, with the selection bar and the field list open" width="100%" />
 </p>
 
-Click the bar's input, or press `⌘K`, to list the fields and actions. A staged change shows what it will write before you apply it:
+Click **Edit fields**, **Mark as**, **Rename**, or **More** on the selection bar — or click the search box / press `⌘K` — to run bulk actions and stage field edits:
 
 <p align="center">
   <img src="docs/images/field-preview.png" alt="A staged Estimate edit reading Estimate → 5 on 2 items, with an Apply to 2 items button" width="100%" />
@@ -40,16 +40,16 @@ Every write runs through one queue card with live progress:
 - **Edit fields** on every selected item: any text, number, date, single-select or iteration field, plus title, description, a comment, assignees, labels, issue type, parent, blocked by and blocking. Issue type, parent, blocked by and blocking apply to issues only, and the bar says how many selected pull requests will be skipped.
 - **Mark** the selection: close (completed or not planned), reopen, lock (with a reason), unlock, pin, unpin.
 - **Rename titles** with find and replace (literal or regex), prefix, suffix or a template (`{n}`, `{title}`, `{number}`, `{date}`), with a preview of each new title.
-- **Reorder** to the top, the bottom, or before or after an item you pick.
-- **Random assign** the items across people you pick: balanced, random or round-robin, with a preview of each share.
+- **Move items (reorder)** to the top, the bottom, or before or after an item you pick.
+- **Share out between people (random assign)** across people you pick: balanced, random or round-robin, with a preview of each share.
 - **Transfer issues** to another repository of the same owner. Pull requests and items already there are listed as skipped.
-- **Deep duplicate** one item with its description, assignees, labels, issue type and project fields, and optionally its parent and blocked-by or blocking links.
-- **Delete** items from the project after a confirm step. The issues themselves stay.
+- **Duplicate with links (deep duplicate)** one item with its description, assignees, labels, issue type and project fields, and optionally its parent and blocked-by or blocking links.
+- **Remove from project (delete)** after a confirm step. The issues themselves stay.
 - **Export CSV** of the selected items.
 - **Sprint.** The Sprint button in the project header, or the Sprint row at `⌘K`, shows the active sprint's progress, per-project settings and End sprint, which moves the open items to a later iteration you pick.
-- **New issue with project fields.** Stage a value for each editable field in GitHub's New issue dialog; it is written once the issue exists.
+- **New issue with project fields.** Stage a value for each editable field in GitHub's New issue dialog (also reachable from **More → New issue**); staged fields apply once the issue exists.
 - **Row hover card** with an issue's fields, labels, assignees, parent, sub-issues and blocked-by or blocking links.
-- **Queue card** with progress, a rate-limit countdown, Cancel, Retry failed, and copy for the failed items.
+- **Queue card** with progress, a rate-limit countdown, **Stop**, **Try again**, **Copy errors**, and **Copy failed items**, plus a quick **Reload** button on completion.
 
 ## Keyboard shortcuts
 
@@ -82,7 +82,7 @@ Use Refined GitHub Projects for hands-on work in the table you are looking at:
 
 - **Select by sight.** Tick rows or whole groups in your current filtered, grouped view. No query, no item ids.
 - **See it before it happens.** Field edits, renames, assignments, deletes and transfers show what they will write and to how many items before you apply. Delete and transfer act only on the items you reviewed. Mark and Reorder act on the click, and the queue card shows each write.
-- **Safe by default.** One write at a time, and it waits out GitHub's `Retry-After`. Cancel stops it; Retry re-sends only what failed.
+- **Safe by default.** One write at a time, and it waits out GitHub's `Retry-After`. Stop halts queued writes; Try again re-sends only what failed.
 - **Fast and free.** A few keystrokes. No prompt, no terminal, no AI tokens.
 - **Private.** Your token stays in the extension. Your board never goes to an AI provider or a server.
 
@@ -139,7 +139,7 @@ page (content script)  --message-->  background worker  --fetch + token-->  api.
 
 - **The background owns the token and every request.** The content script never calls GitHub. It sends a message, and the background worker's `fetch` to `api.github.com/graphql` is the only call to GitHub. The token never reaches the page.
 - **Light DOM.** The bar, palette, queue card and hover card mount once, in one React root on the page, styled with Primer. Two `MutationObserver`s re-mount the parts that live inside GitHub's own markup when GitHub re-renders it: one the row, group and header checkboxes and the Sprint button, the other the staged-fields section of the New issue dialog.
-- **One write at a time, 500 ms apart.** Every write goes through one queue (`enqueueWrites`). A rate limit pauses it for GitHub's `Retry-After`, and a request that hangs for 30 seconds fails that item instead of freezing the queue. After Cancel, nothing more is sent, but a request already in flight still completes.
+- **One write at a time, 500 ms apart.** Every write goes through one queue (`enqueueWrites`). A rate limit pauses it for GitHub's `Retry-After`, and a request that hangs for 30 seconds fails that item instead of freezing the queue. After Stop, nothing more is sent, but a request already in flight still completes.
 - **No telemetry.** No analytics, no crash reports, no server of ours.
 
 ## Development

@@ -33,7 +33,7 @@ Use Refined GitHub Projects for hands-on work in the table you are looking at:
 
 - **Select by sight.** Tick rows or whole groups in your current filtered, grouped view. No query, no item ids.
 - **See it before it happens.** Field edits, renames, assignments, deletes and transfers show what they will write and to how many items before you apply. Delete and transfer act only on the items you reviewed. Mark and Reorder act on the click, and the queue card shows each write.
-- **Safe by default.** One write at a time, and it waits out GitHub's \`Retry-After\`. Cancel stops it; Retry re-sends only what failed.
+- **Safe by default.** One write at a time, and it waits out GitHub's \`Retry-After\`. Stop halts queued writes; Try again re-sends only what failed.
 - **Fast and free.** A few keystrokes. No prompt, no terminal, no AI tokens.
 - **Private.** Your token stays in the extension. Your board never goes to an AI provider or a server.`
 
@@ -113,6 +113,19 @@ describe('docs', () => {
     expect(README).toContain(RELEASES)
     for (const { scope } of REQUIRED_SCOPES) expect(README).toContain(`\`${scope}\``)
     expect(README).toContain(PAT_URL)
+    expect(README).toContain('https://fathiraz.github.io/refined-github-projects/')
+    for (const label of [
+      'Edit fields',
+      'Mark as',
+      'Rename',
+      'More',
+      'Duplicate with links',
+      'Remove from project',
+      'Stop',
+      'Try again',
+    ]) {
+      expect(README).toContain(label)
+    }
 
     for (const cmd of [
       'bun install',
@@ -159,7 +172,7 @@ describe('docs', () => {
       '`enqueueWrites`',
       "pauses it for GitHub's `Retry-After`",
       'a request that hangs for 30 seconds fails that item instead of freezing the queue',
-      'After Cancel, nothing more is sent, but a request already in flight still completes.',
+      'After Stop, nothing more is sent, but a request already in flight still completes.',
       '**No telemetry.**',
       'no server of ours',
     ]) {
@@ -482,15 +495,55 @@ describe('docs', () => {
     for (const feature of [
       /Edit fields/i,
       /Deep duplicate/i,
+      /Duplicate with links/,
+      /Remove from project/,
+      /New issue/,
+      /Row hover/i,
       /Sprint/,
       /Transfer/i,
       /Mark/,
       /Rename/i,
       /CSV/,
       /Delete/i,
+      /Stop/,
+      /Try again/,
       /500 ms/,
+      /v2\.0\.0/,
     ]) {
       expect(INDEX).toMatch(feature)
     }
+
+    expect(INDEX).toContain('<a class="rgp-skip-link" href="#main">')
+    expect(INDEX).toContain('<main id="main"')
+    expect(INDEX).toContain('images/icon.svg')
+    for (const img of ['bar-palette.png', 'field-preview.png', 'queue-card.png']) {
+      expect(INDEX).toContain(`images/${img}`)
+    }
+    expect(INDEX).not.toMatch(/[\u{1F4CB}\u{1F501}\u{1F3C3}\u{1F512}\u26A1\u2398\u{1F4C5}\u21E8\u270E\u2B07\u{1F5D1}\u{1F6E1}\u{1F511}\u{1F419}]/u)
+    // All three showcase panels stay visible in static HTML until JS enhances them; theme button keeps a steady toggle label matching aria-pressed.
+    expect(INDEX).not.toMatch(/id="panel-(?:preview|queue)"[^>]*\bhidden\b/)
+    expect(INDEX).toContain('rgp-js')
+    expect(INDEX).toContain('aria-label="Dark theme"')
+    expect(INDEX).not.toContain('Switch to light theme')
+    expect(INDEX).not.toContain('rgp-eyebrow')
+    expect(INDEX).not.toContain('ic-project')
+  })
+
+  it('the landing page stylesheet sets focus rings, themes, hover gating, and reduced motion', () => {
+    const css = text('docs/style.css')
+    expect(css).toContain(':focus-visible')
+    expect(css).toContain('.rgp-skip-link')
+    expect(css).toContain('scroll-padding-block-start:')
+    expect(css).not.toContain('scroll-margin-top:')
+    expect(css).toContain('[data-theme="dark"]')
+    expect(css).toContain('light-dark(')
+    expect(css).toContain('.rgp-no-transitions')
+    expect(css).toContain('.lp-arch-chevron')
+    expect(css).toContain('font-variant-numeric: tabular-nums')
+    expect(css).not.toContain("font-feature-settings: 'tnum'")
+    expect(css).not.toContain('word-break: break-all')
+    expect(css).toContain('@media (hover: hover)')
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(css).not.toMatch(/\.lp-feat:hover\s*\{[^}]*translateY/)
   })
 })
