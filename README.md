@@ -25,7 +25,7 @@ Refined GitHub Projects adds a selection bar and a command palette to the GitHub
 Click the bar's input, or press `⌘K`, to list the fields and actions. A staged change shows what it will write before you apply it:
 
 <p align="center">
-  <img src="docs/images/field-preview.png" alt="A staged Estimate edit reading Estimate → 5 on 2 items, 2 writes, with an Apply button" width="100%" />
+  <img src="docs/images/field-preview.png" alt="A staged Estimate edit reading Estimate → 5 on 2 items, with an Apply to 2 items button" width="100%" />
 </p>
 
 Every write runs through one queue card with live progress:
@@ -53,7 +53,7 @@ Every write runs through one queue card with live progress:
 
 ## Keyboard shortcuts
 
-`⌘` is `Ctrl` on Windows and Linux. Chords do nothing while you type in a field of the page, `⌘K` included, so GitHub's own keys keep working there; the bar's own input is the exception, where the `⌘` combos still work. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
+`⌘` is `Ctrl` on Windows and Linux. Chords do nothing while you type in a field of the page, `⌘K` included, so GitHub's own keys keep working there; the bar's own input is the exception, where the `⌘` combos still work. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, can be turned off in extension options, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
 
 | Keys | Does |
 |------|------|
