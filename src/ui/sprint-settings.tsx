@@ -1,11 +1,12 @@
-import { IterationsIcon, PlusIcon, XIcon } from '@primer/octicons-react'
-import { Button, Flash, FormControl, Radio, RadioGroup, Select, TextInput } from '@primer/react'
+import { PlusIcon, XIcon } from '@primer/octicons-react'
+import { Banner, Button, FormControl, Radio, RadioGroup, Select, TextInput } from '@primer/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import type { ProjectField } from '@/lib/github'
 import { advancedHint, hasAdvancedSettings } from '@/lib/sprint-plan'
 import { type ExcludeCondition, type SprintSettings, sprintSettingsStorage } from '@/lib/storage'
+import { StepFoot } from '@/ui/palette'
 
 /** Where the project's settings sit in the query cache. */
 export const settingsKey = (projectId: string | undefined) => ['sprintSettings', projectId]
@@ -38,8 +39,16 @@ export function SettingsForm(props: {
   const [pointsFieldId, setPointsFieldId] = useState(current?.pointsFieldId ?? '')
   const [notStartedId, setNotStartedId] = useState(current?.notStartedOptionId ?? '')
   const [advancedOpen, setAdvancedOpen] = useState(() => hasAdvancedSettings(current))
+  const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const pendingRuleFocus = useRef<number | null>(null)
+  const sprintRef = useRef<HTMLSelectElement | null>(null)
+  const doneRef = useRef<HTMLSelectElement | null>(null)
+  const doneTextRef = useRef<HTMLInputElement | null>(null)
+  const firstRadioRef = useRef<HTMLInputElement | null>(null)
+  const ruleFieldRefs = useRef(new Map<number, HTMLSelectElement | null>())
+  const ruleValueRefs = useRef(new Map<number, HTMLSelectElement | HTMLInputElement | null>())
 
   const iterationFields = props.fields.filter((f) => f.dataType === 'ITERATION')
   const doneFields = props.fields.filter(
@@ -52,11 +61,26 @@ export function SettingsForm(props: {
   const notStarted = doneField?.options.find((o) => o.id === notStartedId)
   const isText = doneField?.dataType === 'TEXT'
 
-  const canSave =
-    sprintField !== undefined &&
+  const doneValid =
     doneField !== undefined &&
-    (isText ? doneText.trim() !== '' : doneField.options.some((o) => o.id === doneOptionId)) &&
-    !rules.some((c) => incomplete(c, doneFields))
+    (isText ? doneText.trim() !== '' : doneField.options.some((o) => o.id === doneOptionId))
+  const badRuleIndex = rules.findIndex((c) => incomplete(c, doneFields))
+
+  const focusRule = (idx: number) => {
+    const bad = rules[idx]
+    const focusTarget =
+      bad && doneFields.some((f) => f.id === bad.fieldId)
+        ? ruleValueRefs.current.get(idx)
+        : ruleFieldRefs.current.get(idx)
+    focusTarget?.focus()
+  }
+
+  useEffect(() => {
+    if (!advancedOpen || pendingRuleFocus.current === null) return
+    const idx = pendingRuleFocus.current
+    pendingRuleFocus.current = null
+    focusRule(idx)
+  })
 
   const hint = advancedHint({
     notStartedOptionName: notStarted?.name,
@@ -68,7 +92,27 @@ export function SettingsForm(props: {
     setRules((now) => now.map((c, at) => (at === i ? { ...c, ...patch } : c)))
 
   async function save() {
-    if (!canSave || !sprintField || !doneField) return
+    setTried(true)
+    if (!sprintField) {
+      sprintRef.current?.focus()
+      return
+    }
+    if (!doneField) {
+      doneRef.current?.focus()
+      return
+    }
+    if (!doneValid) {
+      ;(isText ? doneTextRef.current : firstRadioRef.current)?.focus()
+      return
+    }
+    if (badRuleIndex !== -1) {
+      if (advancedOpen) focusRule(badRuleIndex)
+      else {
+        pendingRuleFocus.current = badRuleIndex
+        setAdvancedOpen(true)
+      }
+      return
+    }
     setSaving(true)
     const settings: SprintSettings = {
       sprintFieldId,
@@ -104,26 +148,24 @@ export function SettingsForm(props: {
   if (iterationFields.length === 0) {
     return (
       <>
-        <p className="rgp-step-note">This project has no iteration fields.</p>
-        <div className="rgp-palette-foot">
-          <Button size="small" variant="invisible" onClick={props.onDone}>
-            Cancel
-          </Button>
-        </div>
+        <p className="rgp-step-note">Add an iteration field to this project to use sprints.</p>
+        <StepFoot onCancel={props.onDone} />
       </>
     )
   }
 
   return (
     <>
-      <p className="rgp-step-title">
-        <IterationsIcon size={14} />
-        Sprint settings
-      </p>
-      {error ? <Flash variant="danger">{error}</Flash> : null}
+      {error ? (
+        <div role="alert">
+          <Banner variant="critical" layout="compact" title={error} />
+        </div>
+      ) : null}
       <FormControl>
-        <FormControl.Label>Sprint field (Iteration)</FormControl.Label>
+        <FormControl.Label>Sprint field</FormControl.Label>
         <Select
+          ref={sprintRef}
+          validationStatus={tried && !sprintField ? 'error' : undefined}
           value={sprintFieldId}
           onChange={(e) => setSprintFieldId(e.currentTarget.value)}
           block
@@ -135,6 +177,9 @@ export function SettingsForm(props: {
             </Select.Option>
           ))}
         </Select>
+        {tried && !sprintField ? (
+          <FormControl.Validation variant="error">Select a sprint field.</FormControl.Validation>
+        ) : null}
         {sprintField ? (
           <FormControl.Caption>
             {plural(sprintField.options.length, 'upcoming iteration')}
@@ -143,8 +188,10 @@ export function SettingsForm(props: {
       </FormControl>
 
       <FormControl>
-        <FormControl.Label>Done condition field</FormControl.Label>
+        <FormControl.Label>Field that marks an item done</FormControl.Label>
         <Select
+          ref={doneRef}
+          validationStatus={tried && !doneField ? 'error' : undefined}
           value={doneFieldId}
           onChange={(e) => {
             setDoneFieldId(e.currentTarget.value)
@@ -160,14 +207,18 @@ export function SettingsForm(props: {
             </Select.Option>
           ))}
         </Select>
+        {tried && !doneField ? (
+          <FormControl.Validation variant="error">Select a done field.</FormControl.Validation>
+        ) : null}
       </FormControl>
 
       {doneField && !isText ? (
         <RadioGroup name="sprint-done-option">
-          <RadioGroup.Label>Done option</RadioGroup.Label>
-          {doneField.options.map((o) => (
+          <RadioGroup.Label>Done means</RadioGroup.Label>
+          {doneField.options.map((o, idx) => (
             <FormControl key={o.id}>
               <Radio
+                ref={idx === 0 ? firstRadioRef : undefined}
                 value={o.id}
                 checked={doneOptionId === o.id}
                 onChange={() => {
@@ -179,6 +230,9 @@ export function SettingsForm(props: {
               <FormControl.Label>{o.name}</FormControl.Label>
             </FormControl>
           ))}
+          {tried && !doneValid ? (
+            <RadioGroup.Validation variant="error">Choose a done option.</RadioGroup.Validation>
+          ) : null}
         </RadioGroup>
       ) : null}
 
@@ -186,12 +240,17 @@ export function SettingsForm(props: {
         <FormControl>
           <FormControl.Label>Done value</FormControl.Label>
           <TextInput
+            ref={doneTextRef}
+            validationStatus={tried && !doneValid ? 'error' : undefined}
             block
             autoComplete="off"
             placeholder="e.g. Done"
             value={doneText}
             onChange={(e) => setDoneText(e.currentTarget.value)}
           />
+          {tried && !doneValid ? (
+            <FormControl.Validation variant="error">Enter a done value.</FormControl.Validation>
+          ) : null}
         </FormControl>
       ) : null}
 
@@ -207,13 +266,13 @@ export function SettingsForm(props: {
         <div className="rgp-sprint-advanced-body">
           {doneField && !isText ? (
             <FormControl>
-              <FormControl.Label>Not started option (optional)</FormControl.Label>
+              <FormControl.Label>Count everything as done except (optional)</FormControl.Label>
               <Select
                 value={notStartedId}
                 onChange={(e) => setNotStartedId(e.currentTarget.value)}
                 block
               >
-                <Select.Option value="">None (only count exact done option)</Select.Option>
+                <Select.Option value="">None (only count the done value)</Select.Option>
                 {doneField.options
                   .filter((o) => o.id !== doneOptionId)
                   .map((o) => (
@@ -222,17 +281,15 @@ export function SettingsForm(props: {
                     </Select.Option>
                   ))}
               </Select>
-              <FormControl.Caption>
-                When set, every status except this one counts as done, not just the done option.
-              </FormControl.Caption>
+              <FormControl.Caption>Leave empty to count only the done value.</FormControl.Caption>
             </FormControl>
           ) : null}
 
           <div className="rgp-sprint-rules">
-            <span className="rgp-step-note">Exclude from migration (optional)</span>
+            <span className="rgp-step-note">Leave these in the old sprint (optional)</span>
             {rules.length === 0 ? (
               <span className="rgp-step-note">
-                No exclusion rules yet. Matching open items stay in the ended sprint.
+                No rules yet. Matching open items stay in the old sprint.
               </span>
             ) : null}
             {rules.map((c, i) => {
@@ -240,6 +297,10 @@ export function SettingsForm(props: {
               return (
                 <div key={i} className="rgp-sprint-rule">
                   <Select
+                    ref={(el: HTMLSelectElement | null) => {
+                      if (el) ruleFieldRefs.current.set(i, el)
+                      else ruleFieldRefs.current.delete(i)
+                    }}
                     aria-label="Exclusion field"
                     value={c.fieldId}
                     onChange={(e) => {
@@ -262,6 +323,10 @@ export function SettingsForm(props: {
                   </Select>
                   {field?.dataType === 'SINGLE_SELECT' ? (
                     <Select
+                      ref={(el: HTMLSelectElement | null) => {
+                        if (el) ruleValueRefs.current.set(i, el)
+                        else ruleValueRefs.current.delete(i)
+                      }}
                       aria-label="Exclusion option"
                       value={c.optionId}
                       onChange={(e) =>
@@ -282,6 +347,10 @@ export function SettingsForm(props: {
                   ) : null}
                   {field?.dataType === 'TEXT' ? (
                     <TextInput
+                      ref={(el) => {
+                        if (el) ruleValueRefs.current.set(i, el)
+                        else ruleValueRefs.current.delete(i)
+                      }}
                       aria-label="Exclusion text"
                       autoComplete="off"
                       placeholder="Exact text value"
@@ -294,7 +363,7 @@ export function SettingsForm(props: {
                   <Button
                     size="small"
                     variant="invisible"
-                    aria-label="Remove exclusion"
+                    aria-label="Remove rule"
                     onClick={() => setRules((now) => now.filter((_, at) => at !== i))}
                   >
                     <XIcon size={12} />
@@ -318,13 +387,18 @@ export function SettingsForm(props: {
                 ])
               }
             >
-              Add exclusion
+              Add a rule
             </Button>
+            {tried && badRuleIndex !== -1 ? (
+              <FormControl.Validation variant="error">
+                Complete or remove every rule.
+              </FormControl.Validation>
+            ) : null}
           </div>
 
           {numberFields.length > 0 ? (
             <FormControl>
-              <FormControl.Label>Story points field (optional)</FormControl.Label>
+              <FormControl.Label>Points field (optional)</FormControl.Label>
               <Select
                 value={pointsFieldId}
                 onChange={(e) => setPointsFieldId(e.currentTarget.value)}
@@ -343,19 +417,11 @@ export function SettingsForm(props: {
         </div>
       </details>
 
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={props.onDone}>
-          Cancel
+      <StepFoot onCancel={props.onDone}>
+        <Button size="small" variant="primary" disabled={saving} onClick={() => void save()}>
+          Save
         </Button>
-        <Button
-          size="small"
-          variant="primary"
-          disabled={!canSave || saving}
-          onClick={() => void save()}
-        >
-          Save Settings
-        </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }

@@ -99,7 +99,7 @@ const button = (within: Element, label: string) =>
 async function stageTyped(name: string, text: string) {
   await click(row(name).querySelector('.rgp-ci-row')!)
   await type(row(name).querySelector('input')!, text)
-  await click(button(row(name), 'Apply'))
+  await click(button(row(name), 'Add'))
 }
 async function stageOption(name: string, option: string) {
   await click(row(name).querySelector('.rgp-ci-row')!)
@@ -217,7 +217,7 @@ describe('the staged fields', () => {
     expect(apply.mock.calls[0][0]).toMatchObject([{ fieldName: 'Estimate', display: '4' }])
 
     await openDialog()
-    expect(value('Estimate')).toBe('—')
+    expect(value('Estimate')).toBe('Not set')
   })
 
   it('say so on the queue card when the dialog closes while an earlier apply is still running', async () => {
@@ -238,7 +238,7 @@ describe('the staged fields', () => {
     expect(apply).toHaveBeenCalledTimes(1)
     expect(report).toHaveBeenCalledTimes(1)
     expect(report.mock.calls[0][0]).toMatchObject({ title: 'New issue' })
-    expect(report.mock.calls[0][2]).toContain('fields not applied')
+    expect(report.mock.calls[0][2]).toContain("Project fields weren't set on the new issue")
   })
 
   it('are dropped when the dialog is cancelled, and nothing is applied', async () => {
@@ -248,7 +248,7 @@ describe('the staged fields', () => {
     expect(apply).not.toHaveBeenCalled()
 
     await openDialog()
-    expect(value('Estimate')).toBe('—')
+    expect(value('Estimate')).toBe('Not set')
   })
 })
 
@@ -363,5 +363,28 @@ describe('the field pickers', () => {
         ['Sprint', 'ITERATION'],
       ].sort(),
     )
+  })
+
+  it('Escape inside an open field editor closes only the editor, restores focus, and never reaches the dialog', async () => {
+    await openDialog()
+    const dialog = page.querySelector('[role="dialog"]')!
+    const dialogEsc = vi.fn()
+    dialog.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === 'Escape') dialogEsc()
+    })
+
+    const statusBtn = row('Status').querySelector<HTMLButtonElement>('.rgp-ci-row')!
+    await click(statusBtn)
+    expect(row('Status').querySelector('.rgp-chip-unfold')).not.toBeNull()
+
+    const target = row('Status').querySelector<HTMLElement>('.rgp-chip-unfold [role="option"]')!
+    await act(async () => {
+      target.focus()
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+
+    expect(dialogEsc).not.toHaveBeenCalled()
+    expect(row('Status').querySelector('.rgp-chip-unfold')).toBeNull()
+    expect(document.activeElement).toBe(statusBtn)
   })
 })

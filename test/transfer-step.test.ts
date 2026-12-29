@@ -121,12 +121,19 @@ const row = (name: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((o) =>
     o.textContent?.includes(name),
   )!
-const rowNames = () =>
-  [...host.querySelectorAll('[role="option"]')].map(
-    (o) => o.querySelector('.rgp-palette-label')?.textContent,
-  )
+/** A row's visible label: a private row's "(private)" is for screen readers only. */
+const visibleLabel = (o: Element | undefined) => {
+  const label = o?.querySelector('[data-component="ActionList.Item.Label"]')?.cloneNode(true) as
+    Element | undefined
+  label?.querySelectorAll('[data-visually-hidden]').forEach((el) => el.remove())
+  return label?.textContent
+}
+const rowNames = () => [...host.querySelectorAll('[role="option"]')].map(visibleLabel)
 const click = (el: Element) => act(async () => (el as HTMLElement).click())
 const text = () => host.textContent ?? ''
+const banners = () => [...host.querySelectorAll<HTMLElement>('section')]
+const nameOf = (el: HTMLElement) =>
+  document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent
 const typeInto = (input: HTMLInputElement, value: string) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -138,9 +145,11 @@ const press = (el: Element, key: string) =>
   })
 /** The row the keyboard would pick: the one marked selected. */
 const highlighted = () =>
-  [...host.querySelectorAll('[role="option"]')]
-    .find((o) => o.getAttribute('aria-selected') === 'true')
-    ?.querySelector('.rgp-palette-label')?.textContent
+  visibleLabel(
+    [...host.querySelectorAll('[role="option"]')].find(
+      (o) => o.getAttribute('aria-selected') === 'true',
+    ),
+  )
 
 describe('the transfer step opens on a repository list', () => {
   it('titles itself Transfer N selected items and says where they go', async () => {
@@ -183,17 +192,32 @@ describe('the transfer step opens on a repository list', () => {
     await show(propsFor(all, keys(all)))
     expect(row('repo-secret').querySelector('svg[aria-label="Private"]')).not.toBeNull()
     expect(row('repo-b').querySelector('svg[aria-label="Private"]')).toBeNull()
-    expect(row('repo-old').disabled).toBe(true)
+    expect(row('repo-old').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-old').textContent).toContain('Archived')
-    expect(row('repo-quiet').disabled).toBe(true)
+    expect(row('repo-quiet').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-quiet').textContent).toContain('Issues disabled')
-    expect(row('repo-readonly').disabled).toBe(true)
+    expect(row('repo-readonly').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-readonly').textContent).toContain('Needs moderate access')
-    expect(row('repo-triage').disabled).toBe(true)
+    expect(row('repo-triage').getAttribute('aria-disabled')).toBe('true')
     expect(row('repo-triage').textContent).toContain('Needs moderate access')
     await click(row('repo-old'))
     expect(button(/^Transfer/).disabled).toBe(true)
-    expect(text()).not.toContain('What happens on transfer')
+    expect(text()).not.toContain('What moves with the issue')
+  })
+
+  it("a private repository's row names itself private", async () => {
+    const all = items(2)
+    await show(propsFor(all, keys(all)))
+    // A browser names an option from aria-labelledby: the text of each listed element, joined.
+    const name = (o: Element) =>
+      (o.getAttribute('aria-labelledby') ?? '')
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+    expect(name(row('repo-secret'))).toContain('example-org/repo-secret')
+    expect(name(row('repo-secret')).toLowerCase()).toContain('private')
+    expect(name(row('repo-b'))).toContain('example-org/repo-b')
+    expect(name(row('repo-b')).toLowerCase()).not.toContain('private')
   })
 
   it('offers a searchable list, and says so when it fails to load, is empty or has no match', async () => {
@@ -211,6 +235,11 @@ describe('the transfer step opens on a repository list', () => {
     fetchRepos.mockRejectedValueOnce(new Error('boom'))
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('Could not load repositories.')
+    // The one blocking error is the surface's Banner, announced as an alert when it appears.
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].getAttribute('data-variant')).toBe('critical')
+    expect(nameOf(banners()[0])).toBe('Could not load repositories.')
+    expect(banners()[0].closest('[role="alert"]')).not.toBeNull()
     act(() => root.unmount())
     root = createRoot(host)
     client.clear()
@@ -265,6 +294,13 @@ describe('the transfer step opens on a repository list', () => {
     const all = [item(1), item(2, { repo: 'other-org/repo-x', repoId: 'R_x' })]
     await show(propsFor(all, keys(all)))
     expect(text()).toContain('1 selected issue belongs to another account and will be skipped.')
+    expect(banners()).toHaveLength(0)
+    const foreignNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.includes('belongs to another account'),
+    )
+    expect(foreignNote).toBeTruthy()
+    // It comes from the live selection, so it can appear or change before a destination is picked.
+    expect(foreignNote!.closest('[role="status"]')).toBeTruthy()
     act(() => root.unmount())
     root = createRoot(host)
     const many = [...all, item(3, { repo: 'third-org/repo-y', repoId: 'R_y' })]
@@ -274,7 +310,7 @@ describe('the transfer step opens on a repository list', () => {
 
   it('says the project has not loaded yet while there is nothing to resolve the selection against', async () => {
     await show(propsFor([], new Set(['example-org/repo-a#1']), { projectId: undefined }))
-    expect(text()).toContain('The project has not loaded yet.')
+    expect(text()).toContain('Still loading the project…')
     expect(button(/^Transfer/).disabled).toBe(true)
     expect(fetchRepos).not.toHaveBeenCalled()
   })
@@ -295,13 +331,13 @@ describe('choosing a destination shows what will and will not move', () => {
     await show(propsFor(all, keys(all)))
     expect(button('Transfer 3 items').disabled).toBe(true)
     await click(row('repo-b'))
-    expect(button('Transfer 3 items to example-org/repo-b').disabled).toBe(false)
+    expect(button('Transfer 3 issues to example-org/repo-b').disabled).toBe(false)
     act(() => root.unmount())
     root = createRoot(host)
     const mixed = [item(1), item(2, { typename: 'PullRequest' }), item(3, { repoId: 'R_repo-b' })]
     await show(propsFor(mixed, keys(mixed)))
     await click(row('repo-b'))
-    expect(button('Transfer 1 item to example-org/repo-b (1 of 3)').disabled).toBe(false)
+    expect(button('Transfer 1 issue to example-org/repo-b (1 of 3)').disabled).toBe(false)
     act(() => root.unmount())
     root = createRoot(host)
     const same = [item(1, { repoId: 'R_repo-b' })]
@@ -313,12 +349,38 @@ describe('choosing a destination shows what will and will not move', () => {
     expect(enqueue).not.toHaveBeenCalled()
   })
 
+  it('counts a mixed selection as items before a destination, since pull requests are not transferred', async () => {
+    const all = [item(1), item(2, { typename: 'PullRequest' }), item(3)]
+    await show(propsFor(all, keys(all)))
+    expect(button('Transfer 3 items')).toBeDefined()
+    expect(host.textContent).not.toContain('Transfer 3 issues')
+  })
+
+  it('names the issues that can still move, in the plural too', async () => {
+    const all = [item(1), item(2), item(3, { repoId: 'R_repo-b' })]
+    await show(propsFor(all, keys(all)))
+    await click(row('repo-b'))
+    expect(text()).toContain('The other 2 issues can still move.')
+  })
+
   it('warns how many items cannot be transferred and how many will, with a details list of titles and reasons', async () => {
     const all = [item(1), item(2, { typename: 'PullRequest' }), item(3, { repoId: 'R_repo-b' })]
     await show(propsFor(all, new Set([...keys(all), 'example-org/repo-z#99'])))
     await click(row('repo-b'))
     expect(text()).toContain('3 items cannot be transferred to example-org/repo-b.')
-    expect(text()).toContain('Proceed to transfer the remaining 1 eligible item.')
+    expect(text()).toContain('The other 1 issue can still move.')
+    expect(banners()).toHaveLength(0)
+    expect(
+      [...host.querySelectorAll('.rgp-step-note')].some((n) =>
+        n.textContent?.startsWith('3 items cannot be transferred'),
+      ),
+    ).toBe(true)
+    // It appears after the user picks a destination, so it is announced.
+    const skippedNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('3 items cannot be transferred'),
+    )
+    expect(skippedNote).toBeTruthy()
+    expect(skippedNote!.closest('[role="status"]')).toBeTruthy()
     expect(host.querySelectorAll('.rgp-step-list-wrap li')).toHaveLength(0)
     await click(button('Show details'))
     const lines = [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent)
@@ -336,7 +398,7 @@ describe('choosing a destination shows what will and will not move', () => {
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
     const panel = text()
-    expect(panel).toContain('What happens on transfer')
+    expect(panel).toContain('What moves with the issue')
     expect(panel).toContain('Comments and assignees are kept.')
     expect(panel).toContain(
       'Labels are kept when the destination has a label with the same name; milestones when it has one with the same name and due date.',
@@ -360,7 +422,7 @@ describe('choosing a destination shows what will and will not move', () => {
     ]
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
-    expect(button('Transfer 1 item to example-org/repo-b (1 of 3)').disabled).toBe(false)
+    expect(button('Transfer 1 issue to example-org/repo-b (1 of 3)').disabled).toBe(false)
     await click(button('Show details'))
     expect(
       [...host.querySelectorAll('.rgp-step-list-wrap li')].map((li) => li.textContent),
@@ -384,7 +446,7 @@ describe('choosing a destination shows what will and will not move', () => {
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
     await click(row('repo-secret'))
-    expect(button(/^Transfer 2 items to/).textContent).toContain('example-org/repo-secret')
+    expect(button(/^Transfer 2 issues to/).textContent).toContain('example-org/repo-secret')
   })
 })
 
@@ -395,7 +457,7 @@ describe('Confirm', () => {
     const props = propsFor(all, keys(all))
     await show(props)
     await click(row('repo-b'))
-    await click(button('Transfer 2 items to example-org/repo-b'))
+    await click(button('Transfer 2 issues to example-org/repo-b'))
     expect(enqueue).toHaveBeenCalledTimes(1)
     const [tasks, run] = enqueue.mock.calls[0]
     expect(run).toEqual(TRANSFER_RUN)
@@ -411,7 +473,7 @@ describe('Confirm', () => {
     const all = [item(1), item(2, { typename: 'PullRequest' })]
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
-    await click(button(/^Transfer 1 item/))
+    await click(button(/^Transfer 1 issue/))
     expect(enqueue.mock.calls[0][0].map((t: { label: string }) => t.label)).toEqual([
       'Example task 1',
     ])
@@ -424,7 +486,7 @@ describe('Confirm', () => {
     const props = propsFor(all, keys(all))
     await show(props)
     await click(row('repo-b'))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     expect(props.setBusy).toHaveBeenCalledWith(true)
     expect(props.close).not.toHaveBeenCalled()
     expect(clear).not.toHaveBeenCalled()
@@ -435,7 +497,7 @@ describe('Confirm', () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     await click(row('repo-secret'))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     act(() => root.unmount())
     root = createRoot(host)
     await show(propsFor(all, keys(all)))
@@ -449,11 +511,17 @@ describe('a stale snapshot never transfers', () => {
     const all = items(4)
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[1])])))
     await click(row('repo-b'))
-    expect(button(/^Transfer 2 items to/).disabled).toBe(false)
+    expect(button(/^Transfer 2 issues to/).disabled).toBe(false)
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
     expect(text()).toContain('The selection changed. Pick a destination again to review.')
-    expect(button(/^Transfer 2 items to/).disabled).toBe(true)
-    await click(button(/^Transfer 2 items to/))
+    const staleNote = [...host.querySelectorAll('.rgp-step-note')].find((n) =>
+      n.textContent?.startsWith('The selection changed.'),
+    )
+    expect(staleNote).toBeTruthy()
+    expect(staleNote!.closest('[role="status"]')).toBeTruthy()
+    expect(banners()).toHaveLength(0)
+    expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
+    await click(button(/^Transfer 2 issues to/))
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -464,7 +532,7 @@ describe('a stale snapshot never transfers', () => {
     await show(propsFor(all, new Set([itemKey(all[0]), itemKey(all[2])])))
     await click(row('repo-b'))
     expect(text()).not.toContain('The selection changed.')
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     expect(enqueue.mock.calls[0][0].map((t: { label: string }) => t.label)).toEqual([
       'Example task 1',
       'Example task 3',
@@ -476,7 +544,7 @@ describe('a stale snapshot never transfers', () => {
     await show(propsFor(all, keys(all)))
     await click(row('repo-b'))
     await show(propsFor(all, keys(all), { projectId: 'PVT_2' }))
-    expect(button(/^Transfer 2 items to/).disabled).toBe(true)
+    expect(button(/^Transfer 2 issues to/).disabled).toBe(true)
   })
 
   it('sends the list it showed even if more items load afterwards', async () => {
@@ -485,7 +553,7 @@ describe('a stale snapshot never transfers', () => {
     await show(propsFor(all.slice(0, 2), selected))
     await click(row('repo-b'))
     await show(propsFor(all, selected))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     expect(enqueue.mock.calls[0][0]).toHaveLength(2)
   })
 })
@@ -520,7 +588,7 @@ describe('the list works from the keyboard', () => {
     expect(highlighted()).toBe('example-org/repo-b')
     expect(input.getAttribute('aria-activedescendant')).toBe(row('repo-b').id)
     await press(input, 'Enter')
-    expect(button('Transfer 2 items to example-org/repo-b').disabled).toBe(false)
+    expect(button('Transfer 2 issues to example-org/repo-b').disabled).toBe(false)
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -544,7 +612,7 @@ describe('the list works from the keyboard', () => {
     expect(highlighted()).toBeUndefined()
     expect(input.getAttribute('aria-activedescendant')).toBeNull()
     await press(input, 'Enter')
-    expect(text()).not.toContain('What happens on transfer')
+    expect(text()).not.toContain('What moves with the issue')
   })
 })
 
@@ -553,7 +621,7 @@ describe('recent destinations', () => {
     const all = items(2)
     await show(propsFor(all, keys(all)))
     await click(row('repo-secret'))
-    await click(button(/^Transfer 2 items to/))
+    await click(button(/^Transfer 2 issues to/))
     act(() => root.unmount())
     root = createRoot(host)
     await show(propsFor(all, keys(all)))
@@ -598,7 +666,7 @@ describe('the palette routes to it', () => {
     expect(labels(0)).not.toContain('Transfer issues')
     expect(labels(1)).toContain('Transfer issues')
     expect(labels(5)).toContain('Transfer issues')
-    expect(labels(2).indexOf('Transfer issues')).toBeLessThan(labels(2).indexOf('Delete'))
+    expect(labels(2).indexOf('Transfer issues')).toBeLessThan(labels(2).indexOf('Remove from project'))
     expect(actions(1).find((a) => a.label === 'Transfer issues')).toMatchObject({
       kind: 'transfer',
       kbd: 'T',

@@ -17,12 +17,12 @@ import {
   markRows,
   verbQuery,
 } from '@/lib/mark-verbs'
-import { plural } from '@/lib/command-bar'
+import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import type { ProjectItem } from '@/lib/github'
 import { issueStates, itemKey } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
-import { enqueueWrites, type QueueRun } from '@/lib/write-queue'
-import { type PaletteProps, PaletteRow } from '@/ui/palette'
+import type { QueueRun } from '@/lib/write-queue'
+import { Group, OptionList, type PaletteProps, PaletteRow, StepFoot, runStep } from '@/ui/palette'
 
 const SECTIONS: MarkRow['section'][] = ['Status', 'Visibility', 'Conversation']
 
@@ -57,7 +57,8 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
   const picked = loadedItems(props).filter((i) => takesPullRequests(verb) || i.typename === 'Issue')
   // Nothing to send (not loaded, or pull requests only): the step's own note already says why.
   if (picked.length === 0) return
-  const started = enqueueWrites(
+  const started = runStep(
+    props,
     picked.map((item) => ({
       query: verbQuery(verb),
       variables: {
@@ -72,16 +73,11 @@ function fire(props: PaletteProps, verb: MarkVerb, reason?: LockReason): void {
     })),
     RUN_LABELS[verb],
   )
-  if (!started) {
-    props.setBusy(true)
-    return
-  }
-  props.close()
   // Closing and locking take the items out of play; the rest keep the selection for the next verb.
-  if (verb === 'close' || verb === 'notPlanned' || verb === 'lock') selection.clear()
+  if (started && (verb === 'close' || verb === 'notPlanned' || verb === 'lock')) selection.clear()
 }
 
-const NotLoaded = () => <p className="rgp-step-note">The project has not loaded yet.</p>
+const NotLoaded = () => <p className="rgp-step-note rgp-mark-note">{LOADING_NOTE}</p>
 
 function VerbIcon({ verb }: { verb: MarkVerb }) {
   switch (verb) {
@@ -111,39 +107,40 @@ export function markBody(props: PaletteProps): ReactNode {
   const pullRequests = loaded.filter((i) => i.typename !== 'Issue').length
 
   return (
-    <div className="rgp-palette-list">
+    <>
       {loaded.length === 0 ? <NotLoaded /> : null}
       {pullRequests > 0 ? (
-        <p className="rgp-step-note">
+        <p className="rgp-step-note rgp-mark-note">
           {plural(pullRequests, 'pull request')} in the selection will be skipped: only Lock and
           Unlock apply to pull requests.
         </p>
       ) : null}
-      {SECTIONS.map((section) => {
-        const sectionRows = rows.filter((r) => r.section === section)
-        if (sectionRows.length === 0) return null
-        return (
-          <div key={section}>
-            <div className="rgp-palette-group">{section}</div>
-            {sectionRows.map((row) => (
-              <PaletteRow
-                key={row.verb}
-                id={row.verb}
-                index={rows.indexOf(row)}
-                active={props.active}
-                setActive={props.setActive}
-                icon={<VerbIcon verb={row.verb} />}
-                label={row.label}
-                kbd={row.kbd}
-                onSelect={() =>
-                  row.verb === 'lock' ? props.goTo({ kind: 'lock' }) : fire(props, row.verb)
-                }
-              />
-            ))}
-          </div>
-        )
-      })}
-    </div>
+      <OptionList label="Mark as">
+        {SECTIONS.map((section) => {
+          const sectionRows = rows.filter((r) => r.section === section)
+          if (sectionRows.length === 0) return null
+          return (
+            <Group key={section} label={section}>
+              {sectionRows.map((row) => (
+                <PaletteRow
+                  key={row.verb}
+                  id={row.verb}
+                  index={rows.indexOf(row)}
+                  active={props.active}
+                  setActive={props.setActive}
+                  icon={<VerbIcon verb={row.verb} />}
+                  label={row.label}
+                  kbd={props.showSingleKey === false ? undefined : row.kbd}
+                  onSelect={() =>
+                    row.verb === 'lock' ? props.goTo({ kind: 'lock' }) : fire(props, row.verb)
+                  }
+                />
+              ))}
+            </Group>
+          )
+        })}
+      </OptionList>
+    </>
   )
 }
 
@@ -153,17 +150,18 @@ const LOCK_CHOICES = [{ value: '', label: 'No reason' }, ...LOCK_REASONS] as con
  *  to "No reason" (what v1 always sent) so the footer button is never disabled. */
 export function LockBody(props: PaletteProps): ReactNode {
   const [reason, setReason] = useState<LockReason | ''>('')
+  const locking = loadedItems(props).length
 
   return (
     <>
-      <div className="rgp-palette-lock-heading">
-        <LockIcon size={14} />
-        <span>Lock {props.selected.size} conversations</span>
-      </div>
       <p className="rgp-palette-lock-warning">
         Other users can't add new comments until the conversation is unlocked.
       </p>
-      {loadedItems(props).length === 0 ? <NotLoaded /> : null}
+      {locking === 0 ? (
+        <NotLoaded />
+      ) : (
+        <p className="rgp-step-note">Lock {plural(locking, 'conversation')}</p>
+      )}
       <div className="rgp-palette-lock-reasons">
         <RadioGroup name="lock-reason">
           <RadioGroup.Label visuallyHidden>Lock reason</RadioGroup.Label>
@@ -179,10 +177,7 @@ export function LockBody(props: PaletteProps): ReactNode {
           ))}
         </RadioGroup>
       </div>
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => props.goTo({ kind: 'mark' })}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={() => props.goTo({ kind: 'mark' })}>
         <Button
           size="small"
           variant="primary"
@@ -190,7 +185,7 @@ export function LockBody(props: PaletteProps): ReactNode {
         >
           Lock conversations
         </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }

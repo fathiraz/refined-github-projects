@@ -106,10 +106,11 @@ const show = async (props: PaletteProps, strict = false) => {
   await act(async () => root.render(strict ? createElement(StrictMode, null, body) : body))
 }
 const text = () => host.textContent ?? ''
-const flash = () => host.querySelector('[data-variant="danger"]')
+// The error is the step's one Banner: a critical `section`, in an alert so it is announced.
+const flash = () => host.querySelector('section[data-variant="critical"]')
 
 describe('the export step', () => {
-  it('downloads the CSV once, then closes the palette and leaves the selection alone', async () => {
+  it('downloads the CSV once, confirms the count, closes on Done, and leaves the selection alone', async () => {
     fetchValues.mockResolvedValue([values(1), values(3)])
     const props = propsFor()
     await show(props, true)
@@ -119,6 +120,11 @@ describe('the export step', () => {
     const [csv, now] = download.mock.calls[0]
     expect(csv).toBe('"Title"\r\n"Example task 1"\r\n"Example task 3"')
     expect(now).toBeInstanceOf(Date)
+    expect(props.close).not.toHaveBeenCalled()
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Downloaded 2 items.')
+    const done = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')
+    expect(done).toBeDefined()
+    act(() => done!.click())
     expect(props.close).toHaveBeenCalledTimes(1)
     expect(clearSelection).not.toHaveBeenCalled()
     expect(enqueue).not.toHaveBeenCalled()
@@ -162,6 +168,8 @@ describe('the export step', () => {
     const props = propsFor()
     await show(props)
     expect(flash()?.textContent).toContain('boom')
+    expect(host.querySelectorAll('section')).toHaveLength(1)
+    expect(flash()?.closest('[role="alert"]')).not.toBeNull()
     expect(download).not.toHaveBeenCalled()
     expect(props.close).not.toHaveBeenCalled()
   })
@@ -187,9 +195,9 @@ describe('the export step', () => {
 })
 
 describe('the Export CSV row', () => {
-  it('sits immediately before Delete with the cmd-shift-V hint', () => {
+  it('sits immediately before Remove from project with the cmd-shift-V hint', () => {
     const labels = ACTIONS.map((a) => a.label)
-    expect(labels.indexOf('Export CSV')).toBe(labels.indexOf('Delete') - 1)
+    expect(labels.indexOf('Export CSV')).toBe(labels.indexOf('Remove from project') - 1)
     expect(ACTIONS.find((a) => a.kind === 'export')).toMatchObject({ kbd: '⌘⇧V' })
   })
 

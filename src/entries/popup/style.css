@@ -84,27 +84,8 @@ body {
   background: var(--bgColor-muted);
 }
 
-.rgp-popup-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .rgp-popup-tertiary {
   color: var(--fgColor-muted) !important;
-}
-
-.rgp-popup-account-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borderColor-muted);
-}
-
-.rgp-popup-disconnect-link {
-  color: var(--fgColor-danger) !important;
 }
 
 .rgp-popup-footer-copy {
@@ -121,11 +102,8 @@ body {
 }
 
 .rgp-popup-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 12px;
-  line-height: 1.2;
+  line-height: 1.8;
   color: var(--fgColor-muted);
 }
 

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { chordFor, type KeyboardEventLike } from '@/lib/chords'
+import { chordFor, type KeyboardEventLike } from '@/lib/keyboard'
 import type { Chip, Step } from '@/lib/command-bar'
 import { tasksForChip } from '@/lib/field-kinds'
 import type { ProjectItem } from '@/lib/github'
@@ -241,7 +241,7 @@ describe('docs', () => {
     expect(text('src/lib/keyboard.ts')).toContain('palette.set(backFrom(step))')
     // Esc steps back to the field list, then closes the palette, then clears the selection.
     expect(bar).toMatch(
-      /if \(step && step\.kind !== 'root'\) goTo\(\{ kind: 'root' \}\)\s+else if \(step\) goTo\(null\)\s+else selection\.clear\(\)/,
+      /if \(step\) goTo\(backFrom\(step\)\)\s+else selection\.clear\(\)/,
     )
 
     const actions: [RegExp, Step['kind'] | null][] = [

@@ -113,7 +113,7 @@ function useFieldsSlot(
           reportFailure(
             CREATE_RUN,
             'New issue',
-            'An earlier new issue was still being set up — fields not applied.',
+            "Project fields weren't set on the new issue. Set them from the table.",
           )
         }
         setChips([])
@@ -162,6 +162,26 @@ function FieldsSection({ chips, setChips }: SectionProps) {
   const { fields } = useProjectFields()
   const [open, setOpen] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const rowRefs = useRef(new Map<string, HTMLButtonElement | null>())
+
+  // Esc inside an unfolded field editor closes only that editor and returns
+  // focus to its row button, before GitHub's create-issue dialog sees it.
+  useEffect(() => {
+    if (open === null) return
+    const id = open
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (!listRef.current?.contains(e.target as Node)) return
+      e.preventDefault()
+      e.stopPropagation()
+      e.stopImmediatePropagation()
+      setOpen(null)
+      rowRefs.current.get(id)?.focus()
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [open])
 
   // `filterFields` with an empty query drops fields that have no editor.
   // `fields` is already project fields only — NATIVE_FIELDS (title, body,
@@ -184,23 +204,27 @@ function FieldsSection({ chips, setChips }: SectionProps) {
         onClick={() => setCollapsed(!collapsed)}
       >
         {collapsed ? <ChevronRightIcon size={12} /> : <ChevronDownIcon size={12} />}
-        <span>Project fields · {editable.length}</span>
+        <span>Project fields ({editable.length})</span>
       </button>
-      {group ? <div className="rgp-ci-note">In {group} — set by this view</div> : null}
+      {group ? <div className="rgp-ci-note">Will be added to {group}</div> : null}
       {collapsed ? null : (
-        <div className="rgp-ci-list">
+        <div ref={listRef} className="rgp-ci-list">
           {editable.map((f) => {
             const chip = chips.find((c) => c.fieldId === f.id)
             return (
               <div key={f.id} className="rgp-ci-field">
                 <button
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(f.id, el)
+                    else rowRefs.current.delete(f.id)
+                  }}
                   type="button"
                   className="rgp-ci-row"
                   aria-expanded={open === f.id}
                   onClick={() => setOpen(open === f.id ? null : f.id)}
                 >
                   <span className="rgp-ci-name">{f.name}</span>
-                  <span className="rgp-ci-value">{chip ? chip.display : '—'}</span>
+                  <span className="rgp-ci-value">{chip ? chip.display : 'Not set'}</span>
                 </button>
                 {open === f.id ? (
                   <div className="rgp-chip-unfold">

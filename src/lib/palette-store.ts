@@ -13,6 +13,10 @@ export const palette = {
     return () => listeners.delete(fn)
   },
   set(next: Step | null): void {
+    if (next !== null && sprintOpen) {
+      sprintOpen = false
+      for (const fn of sprintListeners) fn()
+    }
     if (Object.is(current, next)) return
     current = next
     for (const fn of listeners) fn()
@@ -31,4 +35,41 @@ export function backFrom(step: Step): Step | null {
 
 export function usePaletteStep(): Step | null {
   return useSyncExternalStore(palette.subscribe, palette.snapshot, palette.snapshot)
+}
+
+/** Whether the header Sprint panel overlay is open, paired with its anchor button ref
+ *  (kept after close so Primer's Overlay returns focus to the button). */
+let sprintOpen = false
+const sprintAnchorRef: { current: HTMLElement | null } = { current: null }
+const sprintListeners = new Set<() => void>()
+
+export const sprintOverlay = {
+  ref: sprintAnchorRef,
+  anchor: (): HTMLElement | null => sprintAnchorRef.current,
+  snapshot: (): boolean => sprintOpen,
+  subscribe(fn: () => void): () => void {
+    sprintListeners.add(fn)
+    return () => sprintListeners.delete(fn)
+  },
+  set(open: boolean, anchor?: HTMLElement | null): void {
+    if (open && current !== null) {
+      current = null
+      for (const fn of listeners) fn()
+    }
+    if (anchor !== undefined) sprintAnchorRef.current = anchor
+    if (sprintOpen === open) return
+    sprintOpen = open
+    for (const fn of sprintListeners) fn()
+  },
+  toggle(anchor: HTMLElement): void {
+    sprintOverlay.set(!sprintOpen, anchor)
+  },
+}
+
+export function useSprintOpen(): boolean {
+  return useSyncExternalStore(
+    sprintOverlay.subscribe,
+    sprintOverlay.snapshot,
+    sprintOverlay.snapshot,
+  )
 }

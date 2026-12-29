@@ -15,6 +15,9 @@ vi.mock('@/lib/github', async (original) => ({
   fetchProject,
 }))
 
+import { installShortcuts } from '@/lib/keyboard'
+import { itemKey } from '@/lib/project-table-dom'
+import { selection } from '@/lib/selection-store'
 import { RowHovercard } from '@/ui/row-hovercard'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -248,8 +251,8 @@ describe('relations', () => {
     )
     await hover()
     const row = rowOf('Sub-issues · 1/7')
-    expect(row.querySelector('[progress]')!.getAttribute('progress')).toBe('14')
-    expect(row.querySelector('[progress]')!.getAttribute('aria-label')).toBe('Sub-issues · 1/7')
+    expect(row.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('14')
+    expect(row.querySelector('[role="progressbar"]')!.getAttribute('aria-label')).toBe('Sub-issues · 1/7')
     const entries = [...row.querySelectorAll('.rgp-hover-entry')]
     expect(entries.map((e) => e.textContent)).toEqual([
       '✓#2 Issue 2',
@@ -313,12 +316,26 @@ describe('placing the card', () => {
   it('opens above a row near the bottom of the window when the details are already cached', async () => {
     await hover()
     await leave()
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300)
-    vi.spyOn(slot(), 'getBoundingClientRect').mockReturnValue({
-      top: window.innerHeight - 40,
-      bottom: window.innerHeight - 20,
-      left: 10,
-    } as DOMRect)
+    const titleCell = document.querySelector<HTMLElement>('#table [role="rowheader"]')!
+    const origRect = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.classList.contains('rgp-hover')) {
+        return { top: 0, bottom: 300, left: 0, right: 320, width: 320, height: 300 } as DOMRect
+      }
+      if (this === titleCell) {
+        return {
+          top: window.innerHeight - 40,
+          bottom: window.innerHeight - 20,
+          left: 98,
+          right: 420,
+          width: 322,
+          height: 20,
+        } as DOMRect
+      }
+      return origRect.call(this)
+    })
     await hover()
     expect(cardText()).toContain('Plan the launch #1')
     expect(card()!.style.transformOrigin).toBe('bottom left')
@@ -592,5 +609,62 @@ describe('closing', () => {
     expect(observe).toHaveBeenCalledTimes(1)
     await leave()
     expect(disconnect).toHaveBeenCalled()
+  })
+
+  it('closes on Escape without clearing the selection', async () => {
+    selection.scope('users/example/1')
+    const k = itemKey(projectItem(1))
+    selection.setMany([k], true)
+    const stop = installShortcuts({ selectAll: () => {}, clear: () => selection.clear() })
+    try {
+      await hover()
+      expect(card()).not.toBeNull()
+      await act(async () => {
+        box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      })
+      expect(card()).toBeNull()
+      expect([...selection.snapshot()]).toEqual([k])
+    } finally {
+      stop()
+      selection.clear()
+      selection.scope(null)
+    }
+  })
+
+  it('marks the card role="tooltip" with an id, and links aria-describedby on the checkbox while open', async () => {
+    await hover()
+    const el = card()!
+    expect(el.getAttribute('role')).toBe('tooltip')
+    expect(el.id).toBeTruthy()
+    expect(box().getAttribute('aria-describedby')).toBe(el.id)
+
+    await leave()
+    expect(card()).toBeNull()
+    expect(box().hasAttribute('aria-describedby')).toBe(false)
+  })
+})
+
+describe('clear of the checkbox gutter', () => {
+  it('places the card at the title cell so it stays to the right of the checkbox column', async () => {
+    const titleCell = document.querySelector<HTMLElement>('#table [role="rowheader"]')!
+    vi.spyOn(box(), 'getBoundingClientRect').mockReturnValue({
+      left: 75,
+      right: 89,
+      top: 111,
+      bottom: 125,
+      width: 14,
+      height: 14,
+    } as DOMRect)
+    vi.spyOn(titleCell, 'getBoundingClientRect').mockReturnValue({
+      left: 98,
+      right: 420,
+      top: 100,
+      bottom: 137,
+      width: 322,
+      height: 37,
+    } as DOMRect)
+
+    await hover()
+    expect(Number.parseFloat(card()!.style.left)).toBeGreaterThanOrEqual(98)
   })
 })

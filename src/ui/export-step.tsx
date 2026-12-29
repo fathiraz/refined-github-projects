@@ -1,12 +1,11 @@
-import { Button, Flash, Spinner } from '@primer/react'
-import { DownloadIcon } from '@primer/octicons-react'
+import { Button, Spinner } from '@primer/react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { type ItemValues, fetchItemValues } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { queryClient } from '@/lib/query-client'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepBanner } from '@/ui/palette'
 
 /** Reads the items. Resolves to the reason it could not, as text. */
 async function read(props: PaletteProps, ids: string[]): Promise<ItemValues[] | string> {
@@ -33,6 +32,7 @@ export function ExportBody(props: PaletteProps): ReactNode {
     props.items.filter((i) => props.selected.has(itemKey(i))).map((i) => i.itemId),
   )
   const [error, setError] = useState<string | null>(null)
+  const [doneCount, setDoneCount] = useState<number | null>(null)
   // A ref, not state: React runs a StrictMode effect twice and must not read twice.
   const started = useRef(false)
   // The palette can be left while the read is pending; the file is not saved then.
@@ -46,7 +46,7 @@ export function ExportBody(props: PaletteProps): ReactNode {
         if (!mounted.current) return
         if (typeof rows === 'string') return setError(rows)
         downloadCsv(toCsv(props.fields, rows), new Date())
-        props.close()
+        setDoneCount(rows.length)
       })
     }
     return () => {
@@ -56,24 +56,31 @@ export function ExportBody(props: PaletteProps): ReactNode {
 
   return (
     <div className="rgp-export">
-      <p className="rgp-step-title">
-        <DownloadIcon size={14} />
-        Export CSV
-      </p>
-      {error === null ? (
-        <p className="rgp-step-note rgp-export-wait">
-          <Spinner size="small" />
-          Reading {plural(ids.length, 'item')}…
-        </p>
-      ) : (
+      {error !== null ? (
         <>
-          <Flash variant="danger">{error}</Flash>
+          <StepBanner variant="critical" title={error} alert />
           <div className="rgp-palette-foot">
             <Button size="small" onClick={() => props.goTo({ kind: 'root' })}>
               Back
             </Button>
           </div>
         </>
+      ) : doneCount !== null ? (
+        <>
+          <p className="rgp-step-note" role="status">
+            Downloaded {plural(doneCount, 'item')}.
+          </p>
+          <div className="rgp-palette-foot">
+            <Button size="small" variant="primary" autoFocus onClick={props.close}>
+              Done
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="rgp-step-note rgp-export-wait">
+          <Spinner size="small" />
+          Reading {plural(ids.length, 'item')}…
+        </p>
       )}
     </div>
   )

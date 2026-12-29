@@ -1,0 +1,3 @@
+[test]
+# Bun's own runner ignores vitest.config.ts (no happy-dom, no WXT plugin), so it would fail every test.
+preload = ["./test/bun-test-guard.ts"]

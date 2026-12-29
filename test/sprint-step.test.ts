@@ -236,15 +236,21 @@ describe('the Sprint palette row', () => {
       await tick()
     }
 
+    // The palette heading names the step in every view; no view opens a second title under it.
+    const heading = () => host.querySelector('.rgp-palette-heading')?.textContent
     await click(button('Settings'))
-    expect(text()).toContain('Sprint settings')
+    expect(heading()).toBe('Sprint')
+    expect(text()).toContain('Sprint field')
+    expect(host.querySelector('.rgp-step-title')).toBeNull()
     await escape()
-    expect(text()).not.toContain('Sprint settings')
+    expect(text()).not.toContain('Sprint field')
 
-    await click(button('End Sprint'))
-    expect(host.querySelector('.rgp-sprint .rgp-step-title')?.textContent).toBe('End Sprint')
+    await click(button('End sprint'))
+    expect(heading()).toBe('Sprint')
+    expect(button('Cancel')).toBeDefined()
+    expect(host.querySelector('.rgp-step-title')).toBeNull()
     await escape()
-    expect(host.querySelector('.rgp-sprint .rgp-step-title')).toBeNull()
+    expect(button('Cancel')).toBeUndefined()
     expect(props.goTo).not.toHaveBeenCalled()
 
     // From the progress view, Escape leaves the step, as the palette's own back arrow does.
@@ -257,18 +263,18 @@ describe('the Sprint palette row', () => {
 })
 
 describe('a project with no saved settings', () => {
-  it("says tracking isn't set up, with a Set Up Sprint button that opens the settings form", async () => {
+  it("says tracking isn't set up, with a Set up sprint button that opens the settings form", async () => {
     await show()
     expect(text()).toContain("Sprint tracking isn't set up for this project yet")
     expect(fetchSprint).not.toHaveBeenCalled()
-    await click(button('Set Up Sprint'))
-    expect(text()).toContain('Sprint field (Iteration)')
+    await click(button('Set up sprint'))
+    expect(text()).toContain('Sprint field')
   })
 
   it('waits for the project to load instead of offering setup', async () => {
     await show(propsFor({ projectId: undefined, fields: [] }))
-    expect(text()).toContain('The project has not loaded yet')
-    expect(text()).not.toContain('Set Up Sprint')
+    expect(text()).toContain('Still loading the project…')
+    expect(text()).not.toContain('Set up sprint')
   })
 
   it("reads another project's saved settings as not set up", async () => {
@@ -281,25 +287,25 @@ describe('a project with no saved settings', () => {
 describe('the settings form', () => {
   const open = async () => {
     await show()
-    await click(button('Set Up Sprint'))
+    await click(button('Set up sprint'))
   }
-  const saveButton = () => button('Save Settings') as HTMLButtonElement
+  const saveButton = () => button('Save') as HTMLButtonElement
 
   it('offers the iteration fields, captioned with their upcoming iterations, and says so when there is none', async () => {
     await open()
-    const select = control('Sprint field (Iteration)')
+    const select = control('Sprint field')
     expect(optionTexts(select)).toEqual(['Select a field…', 'Sprint'])
     await change(select, 'F_sprint')
     expect(text()).toContain('2 upcoming iterations')
 
     await fresh(propsFor({ fields: FIELDS.filter((f) => f.dataType !== 'ITERATION') }))
-    await click(button('Set Up Sprint'))
-    expect(text()).toContain('This project has no iteration fields.')
+    await click(button('Set up sprint'))
+    expect(text()).toContain('Add an iteration field to this project to use sprints.')
   })
 
   it('offers single-select and text fields for the done condition, with their type', async () => {
     await open()
-    expect(optionTexts(control('Done condition field'))).toEqual([
+    expect(optionTexts(control('Field that marks an item done'))).toEqual([
       'Select a field…',
       'Status (Single select)',
       'Notes (Text)',
@@ -308,51 +314,67 @@ describe('the settings form', () => {
 
   it('lists the done field options as a radio list, and a text field takes a typed value', async () => {
     await open()
-    await change(control('Done condition field'), 'F_status')
+    await change(control('Field that marks an item done'), 'F_status')
     expect(['Todo', 'Doing', 'Done'].map((n) => radio(n) !== undefined)).toEqual([true, true, true])
-    await change(control('Done condition field'), 'F_note')
+    await change(control('Field that marks an item done'), 'F_note')
     expect(radio('Todo')).toBeUndefined()
     expect(control('Done value')).toBeDefined()
     // Not started is a status, so only a single-select done field has one.
-    expect(control('Not started option')).toBeUndefined()
+    expect(control('Count everything as done except')).toBeUndefined()
   })
 
-  it('keeps Save disabled until the iteration field, a done condition and every rule are complete', async () => {
+  it('keeps Save enabled, shows inline validation and focuses the first missing field on submit', async () => {
     await open()
-    expect(saveButton().disabled).toBe(true)
+    expect(saveButton().disabled).toBe(false)
 
-    await change(control('Sprint field (Iteration)'), 'F_sprint')
-    expect(saveButton().disabled).toBe(true)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Select a sprint field.')
+    expect(document.activeElement).toBe(control('Sprint field'))
 
-    await change(control('Done condition field'), 'F_status')
-    expect(saveButton().disabled).toBe(true)
+    await change(control('Sprint field'), 'F_sprint')
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Select a done field.')
+    expect(document.activeElement).toBe(control('Field that marks an item done'))
+
+    await change(control('Field that marks an item done'), 'F_status')
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Choose a done option.')
+    expect(document.activeElement).toBe(radio('Todo'))
 
     await click(radio('Done'))
-    expect(saveButton().disabled).toBe(false)
-
-    await click(button('Add exclusion'))
-    expect(saveButton().disabled).toBe(true)
+    await click(button('Add a rule'))
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Complete or remove every rule.')
+    expect(document.activeElement).toBe(byLabel('Exclusion field'))
 
     await change(byLabel('Exclusion field'), 'F_status')
-    expect(saveButton().disabled).toBe(true)
-    await change(byLabel('Exclusion option'), 'O_doing')
-    expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(document.activeElement).toBe(byLabel('Exclusion option'))
 
-    await click(byLabel('Remove exclusion'))
-    expect(saveButton().disabled).toBe(false)
+    await change(byLabel('Exclusion option'), 'O_doing')
+    await click(saveButton())
+    expect(await saved()).toMatchObject({ sprintFieldId: 'F_sprint', doneOptionId: 'O_done' })
   })
 
-  it('keeps Save disabled when the saved done option is no longer one of the field options', async () => {
+  it('validates when the saved done option is no longer one of the field options', async () => {
     await seed({ ...SETTINGS, doneOptionId: 'O_deleted', doneOptionName: 'Gone' })
     await show()
     await click(button('Settings'))
     expect(radio('Done') && (radio('Done') as HTMLInputElement).checked).toBe(false)
-    expect(saveButton().disabled).toBe(true)
-    await click(radio('Done'))
     expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect(text()).toContain('Choose a done option.')
+    await click(radio('Done'))
+    await click(saveButton())
+    expect((await saved()).doneOptionId).toBe('O_done')
   })
 
-  it('keeps Save disabled while a single-select rule names an option that was deleted', async () => {
+  it('validates when a single-select rule names an option that was deleted, even if Advanced is collapsed', async () => {
     await seed({
       ...SETTINGS,
       excludeConditions: [
@@ -367,16 +389,26 @@ describe('the settings form', () => {
     })
     await show()
     await click(button('Settings'))
-    expect(saveButton().disabled).toBe(true)
-    await change(byLabel('Exclusion option'), 'O_doing')
+    const advanced = host.querySelector('details.rgp-sprint-advanced') as HTMLDetailsElement
+    await act(async () => {
+      advanced.open = false
+      advanced.dispatchEvent(new Event('toggle'))
+    })
     expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect(advanced.open).toBe(true)
+    expect(text()).toContain('Complete or remove every rule.')
+    expect(document.activeElement).toBe(byLabel('Exclusion option'))
+    await change(byLabel('Exclusion option'), 'O_doing')
+    await click(saveButton())
+    expect((await saved()).excludeConditions).toHaveLength(1)
   })
 
   it('saves a text exclusion trimmed, so a trailing space cannot stop it matching', async () => {
     await seed()
     await show()
     await click(button('Settings'))
-    await click(button('Add exclusion'))
+    await click(button('Add a rule'))
     await change(byLabel('Exclusion field'), 'F_note')
     await change(byLabel('Exclusion text'), ' blocked ')
     await click(saveButton())
@@ -387,20 +419,23 @@ describe('the settings form', () => {
 
   it('needs the done text for a text field', async () => {
     await open()
-    await change(control('Sprint field (Iteration)'), 'F_sprint')
-    await change(control('Done condition field'), 'F_note')
-    expect(saveButton().disabled).toBe(true)
+    await change(control('Sprint field'), 'F_sprint')
+    await change(control('Field that marks an item done'), 'F_note')
+    await click(saveButton())
+    expect(await saved()).toBeUndefined()
+    expect(text()).toContain('Enter a done value.')
+    expect(document.activeElement).toBe(control('Done value'))
     await change(control('Done value'), '  Shipped ')
-    expect(saveButton().disabled).toBe(false)
+    await click(saveButton())
+    expect((await saved()).doneOptionName).toBe('Shipped')
   })
 
   it('saves per project by node id, fills the form again when reopened, and is empty on another project', async () => {
     await open()
-    expect(saveButton().disabled).toBe(true)
-    await change(control('Sprint field (Iteration)'), 'F_sprint')
-    await change(control('Done condition field'), 'F_status')
-    await click(radio('Done'))
     expect(saveButton().disabled).toBe(false)
+    await change(control('Sprint field'), 'F_sprint')
+    await change(control('Field that marks an item done'), 'F_status')
+    await click(radio('Done'))
     await click(saveButton())
     expect(await saved()).toMatchObject({
       sprintFieldId: 'F_sprint',
@@ -414,8 +449,8 @@ describe('the settings form', () => {
     expect(Object.keys(await sprintSettingsStorage.getValue())).toEqual(['PVT_1'])
 
     await click(button('Settings'))
-    expect((control('Sprint field (Iteration)') as HTMLSelectElement).value).toBe('F_sprint')
-    expect((control('Done condition field') as HTMLSelectElement).value).toBe('F_status')
+    expect((control('Sprint field') as HTMLSelectElement).value).toBe('F_sprint')
+    expect((control('Field that marks an item done') as HTMLSelectElement).value).toBe('F_status')
     expect((radio('Done') as HTMLInputElement).checked).toBe(true)
     expect(saveButton().disabled).toBe(false)
 
@@ -425,8 +460,8 @@ describe('the settings form', () => {
 
   it('saves a text done condition trimmed, with no option id', async () => {
     await open()
-    await change(control('Sprint field (Iteration)'), 'F_sprint')
-    await change(control('Done condition field'), 'F_note')
+    await change(control('Sprint field'), 'F_sprint')
+    await change(control('Field that marks an item done'), 'F_note')
     await change(control('Done value'), '  Shipped ')
     await click(saveButton())
     expect(await saved()).toMatchObject({
@@ -438,12 +473,12 @@ describe('the settings form', () => {
 
   it('goes on to the sprint once saved', async () => {
     await open()
-    await change(control('Sprint field (Iteration)'), 'F_sprint')
-    await change(control('Done condition field'), 'F_status')
+    await change(control('Sprint field'), 'F_sprint')
+    await change(control('Field that marks an item done'), 'F_status')
     await click(radio('Done'))
     await click(saveButton())
     expect(fetchSprint).toHaveBeenCalledWith('PVT_1', 'F_sprint')
-    expect(text()).not.toContain('Save Settings')
+    expect(text()).not.toContain('Save')
   })
 
   describe('the advanced section', () => {
@@ -491,9 +526,9 @@ describe('the settings form', () => {
       await seed()
       await show()
       await click(button('Settings'))
-      expect(optionTexts(control('Story points field'))).toEqual(['None', 'Estimate'])
-      expect(optionTexts(control('Not started option'))).toEqual([
-        'None (only count exact done option)',
+      expect(optionTexts(control('Points field'))).toEqual(['None', 'Estimate'])
+      expect(optionTexts(control('Count everything as done except'))).toEqual([
+        'None (only count the done value)',
         'Todo',
         'Doing',
       ])
@@ -503,9 +538,9 @@ describe('the settings form', () => {
       await seed()
       await show()
       await click(button('Settings'))
-      await change(control('Not started option'), 'O_todo')
-      await change(control('Story points field'), 'F_pts')
-      await click(button('Save Settings'))
+      await change(control('Count everything as done except'), 'O_todo')
+      await change(control('Points field'), 'F_pts')
+      await click(button('Save'))
       expect(await saved()).toMatchObject({
         notStartedOptionId: 'O_todo',
         notStartedOptionName: 'Todo',
@@ -558,7 +593,7 @@ describe('upgrading from v1', () => {
     await v1SprintSettingsStorage.setValue(before)
     await show()
     await click(button('Settings'))
-    await click(button('Save Settings'))
+    await click(button('Save'))
     expect(await v1SprintSettingsStorage.getValue()).toEqual(before)
     expect(await saved()).toMatchObject({ sprintFieldId: 'F_sprint' })
   })
@@ -624,11 +659,11 @@ describe('the progress view', () => {
 
     fetchSprint.mockRejectedValue(new Error('boom'))
     await fresh()
-    expect(host.querySelector('[data-variant="warning"]')?.textContent).toContain(
+    expect(host.querySelector('section[data-variant="warning"]')?.textContent).toContain(
       'Could not load sprint progress',
     )
     expect(button('Settings')).toBeDefined()
-    expect(button('End Sprint')).toBeUndefined()
+    expect(button('End sprint')).toBeUndefined()
   })
 
   it('has no points bar without a points field, and one labelled with its name with it', async () => {
@@ -648,7 +683,7 @@ describe('the progress view', () => {
     expect(host.querySelector('.rgp-sprint-name')?.textContent).toBe('Planning')
     expect(text()).toContain('No active sprint')
     expect(text()).toContain(`Next: Sprint 16 — starts ${fmt('2027-01-04')}`)
-    expect(button('End Sprint')).toBeUndefined()
+    expect(button('End sprint')).toBeUndefined()
   })
 
   it('says only "No active sprint" when nothing is upcoming, even with open items in a completed one', async () => {
@@ -661,7 +696,7 @@ describe('the progress view', () => {
     await show()
     expect(text()).toContain('No active sprint')
     expect(text()).not.toContain('Next:')
-    expect(button('End Sprint')).toBeUndefined()
+    expect(button('End sprint')).toBeUndefined()
   })
 })
 
@@ -675,7 +710,7 @@ describe('End Sprint', () => {
   const stuck = Array.from({ length: 19 }, (_, i) =>
     item(`old-${i}`, { ...inSprint('ITER_14'), ...status('O_doing') }),
   )
-  const confirm = () => button(/^End Sprint$/) as HTMLButtonElement
+  const confirm = () => button(/^End sprint$/) as HTMLButtonElement
   const queued = () =>
     enqueue.mock.calls[0][0] as { variables: Record<string, unknown>; label: string }[]
   const endView = async (items = [...stuck, ...open], over: Record<string, unknown> = {}) => {
@@ -684,7 +719,7 @@ describe('End Sprint', () => {
   }
   const begin = async (props = propsFor()) => {
     await show(props)
-    await click(button('End Sprint'))
+    await click(button('End sprint'))
   }
 
   it('opens a confirm view that shows where the open items go and how many move, before anything is sent', async () => {
@@ -708,7 +743,7 @@ describe('End Sprint', () => {
 
     await endView(open, { iterations: [SPRINT_15] })
     await fresh()
-    await click(button('End Sprint'))
+    await click(button('End sprint'))
     expect(text()).toContain('No upcoming sprint')
     expect(confirm().disabled).toBe(true)
     await click(confirm())
@@ -776,24 +811,39 @@ describe('End Sprint', () => {
     ).toBe(true)
   })
 
-  it('says "Done! All items are finished." and queues nothing when every item is done', async () => {
+  it('says "Nothing is open to move." and queues nothing when every item is done', async () => {
     await endView([item('d1', { ...inSprint('ITER_15'), ...status('O_done') })])
     await begin()
-    expect(text()).toContain('Done! All items are finished.')
+    expect(text()).toContain('Nothing is open to move.')
+    expect(text()).not.toContain('All items are done')
     expect(confirm().disabled).toBe(true)
     await click(confirm())
     expect(enqueue).not.toHaveBeenCalled()
+  })
+
+  it('says "Nothing is open to move." when an exclusion rule leaves only open items behind', async () => {
+    await endView([item('o2', { ...inSprint('ITER_15'), ...status('O_todo') }, 'Write the docs')])
+    await show()
+    await click(button('Settings'))
+    await click(button('Add a rule'))
+    await change(byLabel('Exclusion field'), 'F_status')
+    await change(byLabel('Exclusion option'), 'O_todo')
+    await click(button('Save'))
+    await click(button('End sprint'))
+    expect(text()).toContain('Nothing is open to move.')
+    expect(text()).not.toContain('All items are done')
+    expect(confirm().disabled).toBe(true)
   })
 
   it('adds an exclusion rule in Settings, and End Sprint then leaves the matching open item', async () => {
     await endView(open)
     await show()
     await click(button('Settings'))
-    await click(button('Add exclusion'))
+    await click(button('Add a rule'))
     await change(byLabel('Exclusion field'), 'F_status')
     await change(byLabel('Exclusion option'), 'O_todo')
-    await click(button('Save Settings'))
-    await click(button('End Sprint'))
+    await click(button('Save'))
+    await click(button('End sprint'))
     expect(text()).toContain('2 open items will move')
     await click(confirm())
     // Done items stay, and so does the Todo item the rule names.
@@ -804,9 +854,9 @@ describe('End Sprint', () => {
     enqueue.mockClear()
     await fresh()
     await click(button('Settings'))
-    await click(byLabel('Remove exclusion'))
-    await click(button('Save Settings'))
-    await click(button('End Sprint'))
+    await click(byLabel('Remove rule'))
+    await click(button('Save'))
+    await click(button('End sprint'))
     expect(text()).toContain('3 open items will move')
   })
 
@@ -814,14 +864,14 @@ describe('End Sprint', () => {
     await endView(open)
     await show()
     await click(button('Settings'))
-    expect(optionTexts(control('Not started option'))).toEqual([
-      'None (only count exact done option)',
+    expect(optionTexts(control('Count everything as done except'))).toEqual([
+      'None (only count the done value)',
       'Todo',
       'Doing',
     ])
-    await change(control('Not started option'), 'O_todo')
-    await click(button('Save Settings'))
-    await click(button('End Sprint'))
+    await change(control('Count everything as done except'), 'O_todo')
+    await click(button('Save'))
+    await click(button('End sprint'))
     // Doing counts as done now. The item with no status has nothing to compare and still moves.
     expect(text()).toContain('2 open items will move')
     await click(confirm())
@@ -832,7 +882,7 @@ describe('End Sprint', () => {
     await endView()
     await begin()
     await click(button('Cancel'))
-    expect(button('End Sprint')).toBeDefined()
+    expect(button('End sprint')).toBeDefined()
     expect(host.querySelector('.rgp-sprint-days')).not.toBeNull()
     expect(enqueue).not.toHaveBeenCalled()
   })
@@ -841,7 +891,7 @@ describe('End Sprint', () => {
     await endView()
     await show()
     expect(fetchSprint).toHaveBeenCalledTimes(1)
-    await click(button('End Sprint'))
+    await click(button('End sprint'))
     expect(fetchSprint).toHaveBeenCalledTimes(2)
   })
 
@@ -849,8 +899,8 @@ describe('End Sprint', () => {
     await endView()
     await show()
     fetchSprint.mockRejectedValue(new Error('boom'))
-    await click(button('End Sprint'))
-    expect(host.querySelector('[data-variant="danger"]')?.textContent).toContain('boom')
+    await click(button('End sprint'))
+    expect(host.querySelector('section[data-variant="critical"]')?.textContent).toContain('boom')
     expect(confirm().disabled).toBe(true)
   })
 
@@ -863,10 +913,10 @@ describe('End Sprint', () => {
         verb: 'Removing',
       })
     })
-    expect((button('End Sprint') as HTMLButtonElement).disabled).toBe(true)
+    expect((button('End sprint') as HTMLButtonElement).disabled).toBe(true)
 
     act(() => cancelQueue())
-    await click(button('End Sprint'))
+    await click(button('End sprint'))
     expect(confirm().disabled).toBe(false)
     act(() => {
       enqueueWrites([{ query: 'q', variables: {}, label: 'other' }], {
@@ -887,8 +937,8 @@ describe('End Sprint', () => {
 
     await act(async () => root.render(createElement('div')))
     await show()
-    expect((button('End Sprint') as HTMLButtonElement).disabled).toBe(true)
-    await click(button('End Sprint'))
+    expect((button('End sprint') as HTMLButtonElement).disabled).toBe(true)
+    await click(button('End sprint'))
     expect(enqueue).not.toHaveBeenCalled()
   })
 

@@ -94,7 +94,7 @@ This repository contains "Refined GitHub Projects", a browser extension built wi
 - Install dependencies: `bun install`
 - Start dev server: `bun run dev`
 - Build for production: `bun run build`
-- Test: `bun test`
+- Test: `bun run test` (vitest). Never plain `bun test`: that is Bun's own runner, it ignores `vitest.config.ts` and fails most tests; `bunfig.toml` stops it with a pointer here.
 - Typecheck: `bun run typecheck`
 
 ## Tech Stack & Architecture
@@ -157,7 +157,7 @@ Cross-cutting modules:
    - GitHub's DOM updates frequently and is virtualised. When anchoring Content Script UI, prefer `[data-hovercard-subject-tag]` / ARIA roles over volatile CSS class names (see `src/lib/project-table-dom.ts`), and re-mount idempotently via a `MutationObserver` keyed on a `data-rgp` mark.
 
 4. **UI/UX (Strictly Enforced):**
-   - **Primer React is first-class** for real controls: `Button`, `FormControl`, `TextInput`, `ActionList`, `ActionMenu`, `Flash`, `ThemeProvider`, `BaseStyles`.
+   - **Primer React is first-class** for real controls: `Button`, `FormControl`, `TextInput`, `ActionList`, `ActionMenu`, `Banner`, `AnchoredOverlay`, `Dialog`, `ToggleSwitch`, `Tooltip`, `ThemeProvider`, `BaseStyles`.
    - **No `sx`, no `Box`.** Style with plain CSS files (see `src/entries/content/style.css`) using Primer functional CSS custom properties, never raw hex.
    - **All light DOM.** No shadow roots anywhere in this codebase.
    - **`@media (prefers-reduced-motion: reduce)` guards must cover every transitioned property on the element**, not just one.
@@ -335,7 +335,7 @@ Overall average: **60-90% token reduction** on common development operations.
 - Failed scenarios are documented in `regressions/bugs/features/{feature-file-stem}.feature.md`; session summaries go in `regressions/report/{YYYY-mm-dd HH:mm}/report.md`.
 - `CONTEXT.md` is the canonical domain glossary for RGP selection, bulk-actions, queue tracker, and related UX terminology; grill-locked decisions live there.
 - Learned agent memory is authored in `.ruler/03_learned.md` (Ruler source for AGENTS.md learned sections); continual-learning index at `.cursor/hooks/state/continual-learning-index.json`.
-- Test suite on `rebuild/v2`: 8 files / 12 cases via `bun test`; CI (`.github/workflows/ci.yml`) runs `bun install --frozen-lockfile`, `bun run test`, `typecheck`, and `build`.
+- Tests run with `bun run test` (vitest, never plain `bun test`); CI (`.github/workflows/ci.yml`) runs `bun install --frozen-lockfile`, `bun run test`, `bun run typecheck`, `bun run build:chrome`, `bun run build:firefox` and `bun run build:edge`.
 - Workspace MCP servers (`.cursor/mcp.json`): `sequential_thinking`, `context7`, `octocode`, `serena`, `figma_bridge`.
 - Effect-TS remains removed; branded schema modules (`schemas-branded.ts` / `schemas-decode.ts`) are not present on `rebuild/v2`.
 

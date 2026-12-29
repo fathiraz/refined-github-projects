@@ -3,7 +3,6 @@ import {
   Avatar,
   Button,
   Checkbox,
-  Flash,
   FormControl,
   Radio,
   RadioGroup,
@@ -18,17 +17,16 @@ import type { FieldOption } from '@/lib/github'
 import { itemKey } from '@/lib/project-table-dom'
 import { type Strategy, assignRun, assignTasks, distribute } from '@/lib/random-assign-plan'
 import { snapshotStale } from '@/lib/review-snapshot'
-import { enqueueWrites } from '@/lib/write-queue'
 import { RepoScopeWarning, fetchRepoOptions } from '@/ui/field-editor'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepBanner, StepFoot, runStep } from '@/ui/palette'
 
 const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
-  { value: 'balanced', label: 'Balanced', help: 'Equal load across assignees.' },
-  { value: 'random', label: 'Random', help: 'Pure random pick per item.' },
-  { value: 'round-robin', label: 'Round-robin', help: 'Cycle through assignees in order.' },
+  { value: 'balanced', label: 'Even', help: 'Everyone gets the same number' },
+  { value: 'random', label: 'Random', help: 'Anyone, picked by chance' },
+  { value: 'round-robin', label: 'Take turns', help: 'One after another, in order' },
 ]
 
-/** Random assign: pick people, preview the split, Apply. The split on screen is a
+/** Share out between people: pick people, preview the split, Apply. The split on screen is a
  *  `useMemo` keyed on what shapes it, and Apply sends that same map, so a re-render
  *  can never roll again. Shuffle bumps `nonce`, the one thing that re-rolls it. The
  *  items are frozen when the step opens, so a selection that moves underneath it
@@ -82,12 +80,8 @@ export function AssignBody(props: PaletteProps): ReactNode {
 
   function apply() {
     if (!canApply) return
-    if (!enqueueWrites(tasks, assignRun(keepExisting))) {
-      props.setBusy(true)
-      return
-    }
     // The selection stays: the user may want to act on the same items next.
-    props.close()
+    runStep(props, tasks, assignRun(keepExisting))
   }
 
   const toggle = (option: FieldOption) =>
@@ -108,9 +102,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
       )
     }
     const failed = people.isError ? (
-      <Flash variant="danger" role="alert">
-        Could not load the repository's people.
-      </Flash>
+      <StepBanner variant="critical" title="Could not load the repository's people." alert />
     ) : null
     if (rows.length === 0)
       return (
@@ -143,19 +135,19 @@ export function AssignBody(props: PaletteProps): ReactNode {
     )
   }
 
-  const applyLabel = `Assign ${picked.length} ${picked.length === 1 ? 'person' : 'people'}`
+  const applyLabel = `Assign ${plural(items.length, 'item')}`
   const strategyLabel = STRATEGIES.find((s) => s.value === strategy)!.label
 
   return (
     <div className="rgp-assign">
       <p className="rgp-step-title">
         <PeopleIcon size={14} />
-        Spread {plural(items.length, 'selected item')} across the people you pick.
+        Share {plural(items.length, 'selected item')} between the people you pick.
       </p>
       {stale ? (
-        <Flash variant="warning" role="status">
-          The selection changed. Open Random assign again to review.
-        </Flash>
+        <p className="rgp-step-note" role="status">
+          The selection changed. Open Share out between people again.
+        </p>
       ) : null}
       {items.length < snapshot.keys.length ? (
         <p className="rgp-step-note" role="status">
@@ -164,7 +156,10 @@ export function AssignBody(props: PaletteProps): ReactNode {
         </p>
       ) : null}
       {repos.length === 0 ? (
-        <Flash variant="warning">No repository in this selection.</Flash>
+        // Unresolved items are already named by the note above; only a settled selection says this.
+        items.length < snapshot.keys.length ? null : (
+          <p className="rgp-step-note">No repository in this selection.</p>
+        )
       ) : repos.length > 1 ? (
         <RepoScopeWarning name="Assignees" repos={repos.length} />
       ) : (
@@ -180,9 +175,9 @@ export function AssignBody(props: PaletteProps): ReactNode {
           />
           {list()}
           <details className="rgp-assign-strategy">
-            <summary>Distribution: {strategyLabel}</summary>
+            <summary>How to share: {strategyLabel}</summary>
             <RadioGroup name="assign-strategy">
-              <RadioGroup.Label visuallyHidden>Distribution</RadioGroup.Label>
+              <RadioGroup.Label visuallyHidden>How to share</RadioGroup.Label>
               {STRATEGIES.map((s) => (
                 <FormControl key={s.value}>
                   <Radio
@@ -198,14 +193,11 @@ export function AssignBody(props: PaletteProps): ReactNode {
           </details>
           <FormControl>
             <Checkbox checked={keepExisting} onChange={(e) => setKeepExisting(e.target.checked)} />
-            <FormControl.Label>Preserve existing assignees</FormControl.Label>
+            <FormControl.Label>Keep current assignees</FormControl.Label>
           </FormControl>
         </>
       )}
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={back}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={back}>
         <Button
           size="small"
           disabled={strategy === 'round-robin' || picked.length === 0}
@@ -216,7 +208,7 @@ export function AssignBody(props: PaletteProps): ReactNode {
         <Button size="small" variant="primary" labelWrap disabled={!canApply} onClick={apply}>
           {applyLabel}
         </Button>
-      </div>
+      </StepFoot>
     </div>
   )
 }

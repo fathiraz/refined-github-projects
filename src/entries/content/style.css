@@ -1,10 +1,12 @@
 .rgp-cb {
+  position: relative;
+  box-sizing: border-box;
   width: 14px;
   height: 14px;
   padding: 0;
   flex: 0 0 auto;
-  border-radius: 3px;
-  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-small);
+  border: 1px solid var(--control-borderColor-emphasis);
   background: transparent;
   color: transparent;
   cursor: pointer;
@@ -26,15 +28,20 @@
   outline-offset: 1px;
 }
 
+/* The box stays 14px so GitHub's row does not move; this invisible layer makes
+   the press target 24px (WCAG 2.5.8). It is the box's own pseudo-element, so a
+   press on it is a press on the box. 12px padding box + 6px each side = 24px. */
+.rgp-cb::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
 .rgp-slot {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   margin-left: 6px;
-}
-
-.rgp-slot-group {
-  margin-left: 4px;
 }
 
 /* The Sprint button sits in GitHub's header actions row, which spaces its own children. */
@@ -63,27 +70,24 @@
   box-shadow: inset 2px 0 0 var(--bgColor-accent-emphasis);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rgp-cb {
-    transition: none;
-  }
-}
-
-/* 1a — the selection bar is the palette. Bottom-left at 660px so it never
-   covers the row it's acting on, and never runs under GitHub's own footer. */
+/* 1a — the selection bar is the palette. Bottom-centre (auto margins, no transform) at 660px,
+   as in v1: bottom-left sat on the row checkboxes and the start of every title. */
 .rgp-bar {
   position: fixed;
-  left: 18px;
+  left: 0;
+  right: 0;
   bottom: 18px;
   z-index: 100;
   box-sizing: border-box;
   width: 660px;
+  margin-inline: auto;
   max-width: calc(100vw - 36px);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   background: var(--overlay-bgColor, var(--bgColor-default));
+  box-shadow: var(--shadow-floating-large);
 }
 
 /* Our own Primer portal root (see content/index.tsx) — a body-level sibling
@@ -99,6 +103,7 @@
 
 .rgp-bar-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
@@ -111,44 +116,44 @@
 
 .rgp-bar-count {
   flex: 0 0 auto;
-  padding: 2px 7px;
-  border-radius: 10px;
-  font: 600 11.5px var(--fontStack-monospace, ui-monospace);
-  color: var(--fgColor-onEmphasis);
-  background: var(--bgColor-accent-emphasis);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-/* `.rgp-bar-scope` moves here from its old block — same two declarations, so
-   one rule serves both. */
-.rgp-bar-selected,
 .rgp-bar-scope {
   flex: 0 0 auto;
   font-size: 12px;
   color: var(--fgColor-muted);
 }
 
-.rgp-bar-divider {
-  flex: 0 0 auto;
-  align-self: stretch;
-  width: 1px;
-  background: var(--borderColor-default);
-}
-
-/* The strip is the text field: the input flexes into whatever the chips leave,
-   so "type or click" is one control rather than two. */
+/* The strip is the text field, drawn as Primer's small TextInput: the input flexes into what
+   the chips leave, so "type or click" is one control. Short of 180px it takes its own line. */
 .rgp-bar-field {
-  flex: 1 1 auto;
+  flex: 1 1 180px;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 26px;
+  min-height: var(--control-small-size);
+  padding: 1px 8px; /* a gap between wrapped chips and the border */
+  border: 1px solid var(--control-borderColor-rest);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-default);
   cursor: text;
+}
+
+.rgp-bar-field:focus-within {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+  border-radius: var(--borderRadius-medium);
 }
 
 .rgp-bar-input {
   flex: 1 1 120px;
+  align-self: stretch; /* the whole field's height is the press target, not the text line */
   min-width: 120px;
+  min-height: 24px; /* still a 24px target on a wrapped line of its own */
   border: 0;
   outline: none;
   background: transparent;
@@ -172,10 +177,10 @@
 .rgp-chip {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 4px 0 0;
+  min-height: 26px; /* the 24px remove target plus the border */
+  padding: 0 2px 0 0;
   border: 1px solid var(--borderColor-accent-muted);
-  border-radius: 11px;
+  border-radius: var(--borderRadius-full);
   background: var(--bgColor-accent-muted);
   color: var(--fgColor-accent);
   font-size: 12px;
@@ -193,7 +198,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 100%;
+  align-self: stretch;
   padding: 0 0 0 8px;
   border: 0;
   background: transparent;
@@ -209,13 +214,18 @@
 .rgp-chip-unfold {
   flex: 1 1 100%;
   border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   background: var(--bgColor-default);
   padding: 8px;
 }
 
 .rgp-chip-x {
-  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--fgColor-muted);
@@ -232,8 +242,8 @@
   flex: 0 0 auto;
   padding: 2px 5px;
   border: 1px solid var(--borderColor-default);
-  border-radius: 4px;
-  font: 500 10px var(--fontStack-monospace, ui-monospace);
+  border-radius: var(--borderRadius-small);
+  font: 500 var(--text-body-size-small) var(--fontStack-monospace, ui-monospace);
   color: var(--fgColor-muted);
 }
 
@@ -251,22 +261,18 @@
    (rather than `position: absolute`) is what grows it upward as steps drill
    in, with no overlap math to keep in sync. */
 .rgp-palette {
-  width: var(--rgp-palette-w, 660px);
-  max-width: calc(100vw - 36px);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(100vw - 16px);
   margin-bottom: 8px;
   background: var(--overlay-bgColor, var(--bgColor-default));
   border: 1px solid var(--borderColor-default);
-  border-radius: var(--borderRadius-medium, 6px);
+  border-radius: var(--borderRadius-medium);
+  box-shadow: var(--shadow-floating-large);
   overflow: hidden;
   transform-origin: bottom left;
   animation: rgp-palette-in 150ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.rgp-palette-field { --rgp-palette-w: 400px; }
-.rgp-palette-rename { --rgp-palette-w: 420px; }
-.rgp-palette-reorder,
-.rgp-palette-target { --rgp-palette-w: 380px; }
-.rgp-palette-mark,
-.rgp-palette-lock { --rgp-palette-w: 280px; }
 
 @keyframes rgp-palette-in {
   from { opacity: 0; transform: scale(0.97) translateY(4px); }
@@ -287,7 +293,7 @@
   display: inline-flex;
   padding: 2px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--borderRadius-small);
   background: transparent;
   color: var(--fgColor-muted);
   cursor: pointer;
@@ -305,7 +311,7 @@
 
 .rgp-palette-group {
   padding: 4px 6px;
-  font-size: 11px;
+  font-size: var(--text-body-size-small);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -322,57 +328,16 @@
   border-bottom: 1px solid var(--borderColor-muted);
 }
 
-/* Every row now carries a hint under its label (Task 3), so the row aligns
-   to the icon's top edge, not its center — the same top-alignment reorder's
-   rows always needed. One row shape, one class: `.rgp-reorder-row` folded in
-   here instead of staying a separate modifier. */
-.rgp-palette-row {
-  display: flex; align-items: flex-start; gap: 8px; width: 100%;
-  padding: 6px 12px; border: 0; background: transparent; cursor: pointer;
-  color: var(--fgColor-default); font: inherit; text-align: left;
-  transition: background-color 120ms ease-out;
-}
-.rgp-palette-row[aria-selected='true'],
-.rgp-palette-row:hover { background: var(--bgColor-neutral-muted); }
-.rgp-palette-row:disabled {
-  opacity: 0.5;
-  cursor: default;
-  pointer-events: none;
-}
-.rgp-palette-chevron { margin-left: auto; color: var(--fgColor-muted); }
-
-.rgp-palette-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--fgColor-muted);
+/* Palette rows are Primer's ActionList items, which draw their own layout, hover, active,
+   disabled and focus states; only the other controls need this ring. */
+.rgp-chip-open:focus-visible,
+.rgp-ci-row:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
 }
 
-.rgp-palette-label {
-  flex: 1 1 auto;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rgp-palette-text {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1px;
-  text-align: left;
-}
-
-.rgp-palette-hint {
-  overflow: hidden;
-  color: var(--fgColor-muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 1e — Deep duplicate. Whole rows are clickable, not just the checkmark
-   (mockup 2i), so `.rgp-dup-check` is a presentational span, not an <input>. */
+/* 1e — Deep duplicate. Each row is a Primer FormControl with a Checkbox, so a click on the
+   label toggles it. */
 .rgp-dup-summary {
   padding: 0 12px 8px;
   font-size: 12px;
@@ -380,46 +345,11 @@
 }
 
 .rgp-dup-grid {
+  display: grid;
+  gap: 8px;
   max-height: 220px;
   overflow: auto;
-  padding: 0 6px 6px;
-}
-
-.rgp-dup-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--fgColor-default);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 120ms ease-out;
-}
-
-.rgp-dup-row:hover {
-  background: var(--bgColor-neutral-muted);
-}
-
-.rgp-dup-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  flex: 0 0 auto;
-  border-radius: 3px;
-  border: 1px solid var(--borderColor-default);
-  color: var(--fgColor-onEmphasis);
-}
-
-.rgp-dup-row[aria-pressed='true'] .rgp-dup-check {
-  background: var(--control-checked-bgColor-rest);
-  border-color: var(--control-checked-bgColor-rest);
+  padding: 2px 6px 6px;
 }
 
 .rgp-dup-edit-body {
@@ -465,8 +395,8 @@
 
 /* The label wrapping the value input on the typed-field step. Note this is
    tag-qualified: the outer panel also carries the `.rgp-palette-field`
-   *modifier* class above (it sets `--rgp-palette-w`), and `label.` keeps this
-   layout rule from also landing on that `div`. */
+   modifier class, and `label.` keeps this layout rule from also landing on
+   that `div`. */
 label.rgp-palette-field {
   display: flex;
   flex-direction: column;
@@ -484,17 +414,6 @@ label.rgp-palette-field {
   border-top: 1px solid var(--borderColor-default);
 }
 
-/* 2g — mark's Lock step. The shell's own head bar already reads "Lock
-   conversations" (HEADINGS.lock); this heading restates it with the count. */
-.rgp-palette-lock-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .rgp-palette-lock-warning {
   margin: 0;
   padding: 0 12px 10px;
@@ -509,11 +428,6 @@ label.rgp-palette-field {
 /* Delete's confirm step, Export CSV's read step, Random assign and Sprint, which share their
    shell. Danger and subtle tokens only; nothing transitions (Primer's Spinner is the only
    motion). */
-.rgp-palette-delete,
-.rgp-palette-export,
-.rgp-palette-assign,
-.rgp-palette-sprint { --rgp-palette-w: 380px; }
-
 .rgp-delete,
 .rgp-export,
 .rgp-assign,
@@ -525,28 +439,40 @@ label.rgp-palette-field {
   padding: 10px 12px 0;
 }
 
-/* Shared by the step panels. */
-.rgp-step-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
+.rgp-sprint-panel { width: 380px; max-width: calc(100vw - 36px); }
+.rgp-sprint:focus { outline: none; }
 
-.rgp-step-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
+/* Shared by the step panels. */
+.rgp-step-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; }
+.rgp-step-note { margin: 0; font-size: 12px; color: var(--fgColor-muted); }
+
+/* A note that sits straight in the bar or the palette, outside any step's own padding. */
+.rgp-bar > .rgp-step-note,
+.rgp-palette > .rgp-step-note { padding: 6px 12px; }
+
+/* Rename's Find field: Primer's FormControl, inset like the other fields on the step, its label
+   set like theirs (label.rgp-palette-field) instead of Primer's 14px semibold. */
+.rgp-rename-find,
+.rgp-step-field { padding: 10px 12px; }
+
+.rgp-rename-find label,
+.rgp-step-field label { font-size: 12px; font-weight: 600; margin-bottom: 2px; color: var(--fgColor-muted); }
+
+/* The Description and Comment editor's formatting buttons, above the field they act on. */
+.rgp-md-toolbar { display: flex; gap: 2px; padding: 6px 12px 0; }
+
+/* Mark's notes sit above the list, not in it: keep the inset the list's own
+   padding (6px) used to give them. */
+.rgp-mark-note { padding: 6px 6px 0; }
+/* ...and the list right after them must not add its own 6px on top. */
+.rgp-mark-note + .rgp-palette-list { padding-top: 0; }
 
 .rgp-step-list {
   margin: 0;
   padding: 6px 6px 6px 24px;
   font-size: 12px;
   border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   background: var(--bgColor-muted);
 }
 
@@ -570,13 +496,6 @@ label.rgp-palette-field {
   white-space: normal;
 }
 
-.rgp-delete-warn {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fgColor-danger);
-}
-
 /* The shell's own foot bar spans the panel edge to edge, so it cancels the
    body's side padding. */
 .rgp-delete .rgp-palette-foot,
@@ -590,7 +509,7 @@ label.rgp-palette-field {
   max-height: 200px;
   overflow: auto;
   border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
 }
 
 .rgp-assign-row {
@@ -604,59 +523,24 @@ label.rgp-palette-field {
 
 .rgp-assign-row:hover { background: var(--bgColor-neutral-muted); }
 
-.rgp-assign-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-assign-count {
-  color: var(--fgColor-muted);
-  white-space: nowrap;
-}
-
-.rgp-assign-strategy summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
-
-.rgp-export-wait {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 10px;
-}
+.rgp-assign-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgp-assign-count { color: var(--fgColor-muted); white-space: nowrap; }
+.rgp-assign-strategy summary { cursor: pointer; font-size: 12px; color: var(--fgColor-muted); }
+.rgp-export-wait { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
 
 /* Sprint: progress header, metric bars and the settings form. Static; the bar's own fill is
    Primer's. The step is tall in its settings view, so it scrolls inside itself on a short window. */
-.rgp-palette-sprint {
-  max-height: calc(100vh - 160px);
-  overflow-y: auto;
-}
+.rgp-palette-sprint { max-height: calc(100vh - 160px); overflow-y: auto; }
 
-.rgp-sprint-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
+.rgp-sprint-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .rgp-sprint-head .rgp-step-note { margin: 2px 0 0; }
-
-.rgp-sprint-name {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
+.rgp-sprint-name { margin: 0; font-size: 13px; font-weight: 600; }
 
 .rgp-sprint-days {
   flex-shrink: 0;
   padding: 0 8px;
   border: 1px solid var(--borderColor-default);
-  border-radius: 2em;
+  border-radius: var(--borderRadius-full);
   font-size: 12px;
   line-height: 20px;
   color: var(--fgColor-muted);
@@ -689,7 +573,7 @@ label.rgp-palette-field {
 
 .rgp-sprint-advanced {
   border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
 }
 
 .rgp-sprint-advanced summary {
@@ -706,7 +590,7 @@ label.rgp-palette-field {
   margin-left: auto;
   padding: 0 8px;
   border: 1px solid var(--borderColor-default);
-  border-radius: 2em;
+  border-radius: var(--borderRadius-full);
   font-weight: 400;
   line-height: 18px;
   color: var(--fgColor-muted);
@@ -734,7 +618,6 @@ label.rgp-palette-field {
 /* Transfer's destination picker and confirm step. Subtle tokens only; the row
    transition is the palette row's own, guarded below. */
 .rgp-palette-transfer {
-  --rgp-palette-w: 420px;
   /* The step is tall (list, warning, consequences, foot) and grows upward from a
      bar pinned to the viewport bottom, so on a short window it scrolls inside
      itself rather than running off the top. */
@@ -767,77 +650,25 @@ label.rgp-palette-field {
   padding: 8px 10px;
   font-size: 12px;
   border: 1px solid var(--borderColor-muted);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   background: var(--bgColor-muted);
 }
 
-.rgp-transfer-panel-title {
-  margin: 0 0 4px;
-  font-weight: 600;
-}
+.rgp-transfer-panel-title { margin: 0 0 4px; font-weight: 600; }
+.rgp-transfer-panel ul { margin: 0; padding-left: 16px; color: var(--fgColor-muted); }
 
-.rgp-transfer-panel ul {
-  margin: 0;
-  padding-left: 16px;
-  color: var(--fgColor-muted);
-}
-
-/* 2e — Rename's tab row. Plain buttons, not UnderlineNav — see AGENTS.md task
-   9 notes; a five-item control inside a small palette panel doesn't need that
-   component's page-level nav machinery. */
-.rgp-rename-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 8px 12px 0;
-  border-bottom: 1px solid var(--borderColor-default);
-}
-
-.rgp-rename-tab {
-  padding: 6px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--fgColor-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.rgp-rename-tab[aria-selected='true'] {
-  color: var(--fgColor-default);
-  border-bottom-color: var(--borderColor-accent-emphasis);
-  font-weight: 600;
-}
-
-.rgp-rename-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 0 8px;
-  max-height: 220px;
-  overflow: auto;
-}
-
-.rgp-rename-checks {
-  display: flex;
-  gap: 16px;
-  padding: 4px 12px;
-}
-
-.rgp-rename-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 8px;
-}
+.rgp-rename-modes { padding: 8px 12px 4px; }
+.rgp-rename-body { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px; max-height: 220px; overflow: auto; }
+.rgp-rename-checks { display: flex; gap: 16px; padding: 4px 12px; }
+.rgp-rename-tokens { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
 
 .rgp-rename-token {
   padding: 3px 8px;
   border: 1px solid var(--borderColor-default);
-  border-radius: 12px;
+  border-radius: var(--borderRadius-full);
   background: transparent;
   color: var(--fgColor-muted);
-  font: 500 11px var(--fontStack-monospace, ui-monospace);
+  font: 500 var(--text-body-size-small) var(--fontStack-monospace, ui-monospace);
   cursor: pointer;
 }
 
@@ -852,7 +683,7 @@ label.rgp-palette-field {
 
 .rgp-rename-preview-head {
   padding: 8px 12px 4px;
-  font-size: 11px;
+  font-size: var(--text-body-size-small);
   font-weight: 600;
   color: var(--fgColor-muted);
 }
@@ -873,32 +704,15 @@ label.rgp-palette-field {
 }
 
 /* Unchanged rows stay visible, just dimmed, rather than being hidden. */
-.rgp-rename-noop {
-  opacity: 0.55;
-}
-
-.rgp-rename-old,
-.rgp-rename-new {
-  flex: 1 1 50%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rgp-rename-arrow {
-  flex: 0 0 auto;
-  color: var(--fgColor-muted);
-}
+.rgp-rename-noop { opacity: 0.55; }
+.rgp-rename-old, .rgp-rename-new { flex: 1 1 50%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rgp-rename-arrow { flex: 0 0 auto; color: var(--fgColor-muted); }
 
 /* 2f — reorder's Custom position step: Before/After toggle, then the search
-   box, then the candidate list (`.rgp-palette-list`/`.rgp-palette-row`, same
-   as the other pickers). */
-.rgp-target-toggle {
-  padding: 10px 12px 4px;
-}
-.rgp-target-search {
-  padding: 4px 12px 8px;
-}
+   box, then the candidate list (`.rgp-palette-list` and its rows, same as the
+   other pickers). */
+.rgp-target-toggle { padding: 10px 12px 4px; }
+.rgp-target-search { padding: 4px 12px 8px; }
 .rgp-target-scale {
   margin-right: auto;
   font-size: 12px;
@@ -914,60 +728,22 @@ label.rgp-palette-field {
   box-sizing: border-box;
   width: min(380px, 100vw - 40px);
   border: 1px solid var(--borderColor-default);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   background: var(--overlay-bgColor, var(--bgColor-default));
   color: var(--fgColor-default);
   font-size: 12px;
 }
 
-.rgp-queue-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 0;
+body:has(.rgp-bar) .rgp-queue { /* above the bar: its 18px offset, an 8px gap and its live height (an open step included), capped so the card at its tallest (about 300px: failures open) keeps 16px off the top */
+  bottom: min(calc(var(--rgp-bar-h, 64px) + 26px), calc(100vh - 300px - 16px));
 }
 
-.rgp-queue-title {
-  flex: 1 1 auto;
-  font-weight: 600;
-}
-
-.rgp-queue-count {
-  font: 400 11px var(--fontStack-monospace, ui-monospace);
-  color: var(--fgColor-muted);
-}
-
-.rgp-queue-x {
-  padding: 0 2px;
-  border: 0;
-  background: transparent;
-  color: var(--fgColor-muted);
-  line-height: 1;
-  cursor: pointer;
-}
-
-.rgp-queue-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px 10px;
-}
-
-.rgp-queue-bar .rgp-rail {
-  flex: 1 1 auto;
-  height: 6px;
-  margin-top: 0;
-  border-radius: 3px;
-}
-
-.rgp-queue-bar .rgp-rail > i {
-  height: 6px;
-  border-radius: 3px;
-}
-
-.rgp-queue-pct {
-  color: var(--fgColor-muted);
-}
+.rgp-queue-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; }
+.rgp-queue-title { flex: 1 1 auto; font-weight: 600; }
+.rgp-queue-count { font: 400 var(--text-body-size-small) var(--fontStack-monospace, ui-monospace); color: var(--fgColor-muted); }
+.rgp-queue-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; }
+.rgp-queue-meter { flex: 1 1 auto; }
+.rgp-queue-pct { color: var(--fgColor-muted); }
 
 .rgp-queue-status {
   display: flex;
@@ -980,45 +756,19 @@ label.rgp-palette-field {
   color: var(--fgColor-muted);
 }
 
-.rgp-queue-pulse {
-  flex: 0 0 auto;
-  align-self: stretch;
-  width: 2px;
-  min-height: 14px;
-  border-radius: 1px;
-  background: var(--bgColor-accent-emphasis);
-  animation: rgp-pulse 1.8s ease-in-out infinite;
-}
-
-.rgp-queue-spinner {
-  flex: 0 0 auto;
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--borderColor-default);
-  border-top-color: var(--bgColor-accent-emphasis);
-  border-radius: 50%;
-  animation: rgp-spin 0.7s linear infinite;
-}
-
 /* Amber everywhere while paused, so the meaning never rests on the bar alone. */
 .rgp-queue-paused .rgp-queue-title,
-.rgp-queue-paused .rgp-queue-count {
+.rgp-queue-paused .rgp-queue-count,
+.rgp-queue-paused .rgp-queue-head > svg,
+.rgp-queue-paused .rgp-queue-head .rgp-queue-busy { /* Primer boxes the spinner's svg in a span, so it is no direct child */
   color: var(--fgColor-attention);
-}
-
-.rgp-queue-paused .rgp-queue-spinner {
-  border-top-color: var(--bgColor-attention-emphasis);
-}
-
-.rgp-queue-paused .rgp-rail > i {
-  background: var(--bgColor-attention-emphasis);
 }
 
 .rgp-queue-callout {
   margin: 0 12px 12px;
   padding: 8px 10px;
   border: 1px solid var(--borderColor-attention-muted);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   background: var(--bgColor-attention-muted);
   color: var(--fgColor-attention);
 }
@@ -1026,113 +776,26 @@ label.rgp-palette-field {
 /* A failed write still advances the counter, so the bar reads 100%. The icon
    colour is what says the run wasn't clean. */
 .rgp-queue-partial .rgp-queue-title,
-.rgp-queue-partial .rgp-queue-head svg {
-  color: var(--fgColor-attention);
-}
-
-.rgp-queue-partial .rgp-rail > i {
-  background: var(--bgColor-attention-emphasis);
-}
-
-.rgp-queue-done .rgp-queue-head svg {
-  color: var(--fgColor-success);
-}
-
-.rgp-queue-done .rgp-rail > i {
-  background: var(--bgColor-success-emphasis);
-}
-
-.rgp-queue-expand {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fgColor-danger);
-  font: inherit;
-  cursor: pointer;
-}
+.rgp-queue-partial .rgp-queue-head > svg { color: var(--fgColor-attention); }
+.rgp-queue-done .rgp-queue-head > svg { color: var(--fgColor-success); }
+.rgp-queue-expand { padding: 0; border: 0; background: transparent; color: var(--fgColor-danger); font: inherit; cursor: pointer; }
 
 .rgp-queue-failures {
+  box-sizing: border-box; /* the 132px cap is the whole list, so the card stays within 300px */
   width: 100%;
   max-height: 132px;
   overflow: auto;
   margin: 0;
   padding: 6px 8px;
   border: 1px solid var(--borderColor-muted);
-  border-radius: 6px;
+  border-radius: var(--borderRadius-medium);
   list-style: none;
 }
 
-.rgp-queue-failures li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0;
-}
-
-.rgp-queue-error {
-  color: var(--fgColor-danger);
-  white-space: nowrap;
-}
-
-.rgp-queue-actions {
-  display: flex;
-  gap: 6px;
-  width: 100%;
-}
-
-@keyframes rgp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes rgp-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.rgp-rail {
-  height: 2px;
-  margin-top: 8px;
-  background: var(--borderColor-muted);
-}
-
-.rgp-rail > i {
-  display: block;
-  height: 2px;
-  background: var(--bgColor-accent-emphasis);
-  transition: width 200ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rgp-rail > i {
-    transition: none;
-  }
-
-  .rgp-chip-x {
-    transition: none;
-  }
-
-  .rgp-queue-spinner {
-    animation: none;
-  }
-
-  .rgp-queue-pulse {
-    animation: none;
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rgp-palette { animation: none; }
-  .rgp-palette-row { transition: none; }
-  .rgp-dup-row { transition: none; }
-}
+.rgp-queue-failures li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.rgp-queue-failures li, .rgp-queue-failures li span { overflow-wrap: anywhere; }
+.rgp-queue-error { color: var(--fgColor-danger); }
+.rgp-queue-actions { display: flex; gap: 6px; width: 100%; }
 
 /* 1g row hovercard — anchored on RGP's own gutter cell, not GitHub's title
    link, so it never races GitHub's own hovercard for the same anchor. */
@@ -1142,7 +805,7 @@ label.rgp-palette-field {
   width: 320px;
   max-width: calc(100vw - 36px);
   border: 1px solid var(--borderColor-default);
-  border-radius: 8px;
+  border-radius: var(--borderRadius-medium);
   background: var(--bgColor-default);
   box-shadow: var(--shadow-floating-large);
   padding: 12px;
@@ -1151,104 +814,23 @@ label.rgp-palette-field {
 }
 
 @keyframes rgp-hover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
+  from { opacity: 0; transform: scale(0.97); }
 }
 
-.rgp-hover-loading {
-  color: var(--fgColor-muted);
-}
-
-.rgp-hover-crumb {
-  overflow: hidden;
-  margin-bottom: 4px;
-  color: var(--fgColor-muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-hover-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-weight: 600;
-}
-
-.rgp-hover-grid {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 12px;
-}
-
-.rgp-hover-row {
-  display: contents;
-}
-
-.rgp-hover-label {
-  color: var(--fgColor-muted);
-}
-
-.rgp-hover-value {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-hover-labels {
-  flex-wrap: wrap;
-  white-space: normal;
-}
-
-.rgp-hover-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.rgp-hover-entry {
-  display: flex;
-  gap: 4px;
-}
-
-.rgp-hover-mark {
-  flex: none;
-}
-
-.rgp-hover-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rgp-hover-done {
-  color: var(--fgColor-muted);
-  text-decoration: line-through;
-}
-
-.rgp-hover-more {
-  color: var(--fgColor-muted);
-}
-
-.rgp-hover-pill {
-  border-radius: 999px;
-  padding: 1px 8px;
-  font-size: 11px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rgp-hover { animation: none; }
-}
+.rgp-hover-loading, .rgp-hover-done, .rgp-hover-more { color: var(--fgColor-muted); }
+.rgp-hover-crumb { overflow: hidden; margin-bottom: 4px; color: var(--fgColor-muted); font-size: var(--text-body-size-small); text-overflow: ellipsis; white-space: nowrap; }
+.rgp-hover-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; font-weight: 600; }
+.rgp-hover-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.rgp-hover-row { display: contents; }
+.rgp-hover-label { color: var(--fgColor-muted); }
+.rgp-hover-value { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgp-hover-labels { flex-wrap: wrap; white-space: normal; }
+.rgp-hover-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rgp-hover-entry { display: flex; gap: 4px; }
+.rgp-hover-mark { flex: none; }
+.rgp-hover-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgp-hover-done { text-decoration: line-through; }
+.rgp-hover-pill { border-radius: var(--borderRadius-full); padding: 1px 8px; font-size: var(--text-body-size-small); }
 
 /* RGP's section inside GitHub's own create-issue dialog. It renders outside
    <BaseStyles>, but GitHub's page is Primer too, so these custom properties
@@ -1257,7 +839,7 @@ label.rgp-palette-field {
 .rgp-ci-section {
   margin: 8px 0;
   border: 1px solid var(--borderColor-default);
-  border-radius: var(--borderRadius-medium, 6px);
+  border-radius: var(--borderRadius-medium);
   background: var(--bgColor-muted);
 }
 
@@ -1276,19 +858,11 @@ label.rgp-palette-field {
   cursor: pointer;
 }
 
-.rgp-ci-note {
-  padding: 0 12px 8px;
-  font-size: 12px;
-  color: var(--fgColor-muted);
-}
+.rgp-ci-note { padding: 0 12px 8px; font-size: 12px; color: var(--fgColor-muted); }
 
 /* Mockup 9b: four fields or forty, the section is the same height, so the
    dialog's own Create button never moves. */
-.rgp-ci-list {
-  max-height: 168px;
-  overflow-y: auto;
-  border-top: 1px solid var(--borderColor-muted);
-}
+.rgp-ci-list { max-height: 168px; overflow-y: auto; border-top: 1px solid var(--borderColor-muted); }
 
 .rgp-ci-row {
   display: flex;
@@ -1306,18 +880,23 @@ label.rgp-palette-field {
   cursor: pointer;
 }
 
-.rgp-ci-row:hover {
-  background: var(--bgColor-neutral-muted);
-}
+.rgp-ci-row:hover { background: var(--bgColor-neutral-muted); }
+.rgp-ci-value { color: var(--fgColor-muted); }
 
-.rgp-ci-value {
-  color: var(--fgColor-muted);
-}
+/* The Banner brings its own layout; inside the bar it only drops its margin. */
+.rgp-bar .rgp-bar-nudge { margin: 0; }
 
-.rgp-bar-nudge {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
+/* Every transition and animation in this file, switched off in one place so a new one cannot
+   be added without seeing the list it belongs on. */
+@media (prefers-reduced-motion: reduce) {
+  .rgp-cb,
+  .rgp-chip-x {
+    transition: none;
+  }
+
+  .rgp-palette,
+  .rgp-hover,
+  .rgp-queue-head .rgp-queue-busy { /* Primer's Spinner animates with no guard of its own; two classes beat its one */
+    animation: none;
+  }
 }

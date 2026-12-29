@@ -5,7 +5,7 @@ describe('scopes', () => {
   it('lists the three required scopes with a one-word why', () => {
     expect(REQUIRED_SCOPES).toEqual([
       { scope: 'project', why: 'writes' },
-      { scope: 'read:org', why: 'org boards' },
+      { scope: 'read:org', why: 'org projects' },
       { scope: 'repo', why: 'issues' },
     ])
   })

@@ -151,6 +151,8 @@ const click = (el: Element) =>
 const buttons = (text: string) =>
   [...host.querySelectorAll('button')].filter((b) => b.textContent?.startsWith(text))
 const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
+/** A picker's spinner or empty line: the element right under its search box. */
+const pickerNote = () => host.querySelector('.rgp-target-search')!.nextElementSibling!
 const optionText = () => options().map((o) => o.textContent)
 const optionOf = (text: string) => options().find((o) => o.textContent?.includes(text))!
 const palettes = () => host.querySelector('.rgp-palette')?.textContent ?? ''
@@ -171,7 +173,7 @@ async function pick(field: string, option: string, search?: string, mode?: strin
   }
   await click(optionOf(option))
 }
-const apply = () => click(buttons('Apply ⏎')[0])
+const apply = () => click(buttons('Apply to')[0])
 const written = () => enqueue.mock.calls[0][0] as { query: string; variables: unknown }[]
 
 describe('labels, assignees and issue types', () => {
@@ -192,11 +194,11 @@ describe('labels, assignees and issue types', () => {
     await openField('Labels')
     expect(optionText()).toEqual(['bug', 'ready'])
     expect(request.mock.calls[0][1]).toMatchObject({ owner: 'example-org', name: 'example-repo' })
-    const pill = optionOf('bug').querySelector<HTMLElement>('span')!
+    const pill = optionOf('bug').querySelector<HTMLElement>('span[style]')!
     expect(pill.style.backgroundColor).toMatch(/d73a4a|rgb\(215, 58, 74\)/i)
-    expect(optionOf('ready').querySelector<HTMLElement>('span')!.style.backgroundColor).not.toBe(
-      pill.style.backgroundColor,
-    )
+    expect(
+      optionOf('ready').querySelector<HTMLElement>('span[style]')!.style.backgroundColor,
+    ).not.toBe(pill.style.backgroundColor)
     await click(optionOf('bug'))
     await apply()
     expect(written()).toEqual([
@@ -375,9 +377,10 @@ describe('labels, assignees and issue types', () => {
       await openField(field)
       const search = host.querySelector<HTMLInputElement>('.rgp-target-search input')!
       expect(search.getAttribute('aria-label')).toBe(`Search ${field}`)
-      const list = host.querySelector('[role="listbox"]')!
-      expect(list.querySelector('span')).not.toBeNull()
-      expect(list.textContent).not.toContain('No matches')
+      // The spinner and the No matches line sit under the search box, outside the listbox.
+      expect(host.querySelector('[role="listbox"]')).toBeNull()
+      expect(pickerNote().querySelector('span')).not.toBeNull()
+      expect(pickerNote().textContent).not.toContain('No matches')
       await act(async () =>
         finish({
           repository: {
@@ -389,7 +392,8 @@ describe('labels, assignees and issue types', () => {
       )
       await settle()
       expect(request.mock.calls.at(-1)![0]).toBe(query)
-      expect(host.querySelector('[role="listbox"]')!.textContent).toContain('No matches')
+      expect(host.querySelector('[role="listbox"]')).toBeNull()
+      expect(pickerNote().textContent).toContain('No matches')
       expect(options()).toHaveLength(0)
       await click(host.querySelector('.rgp-palette-back')!)
     }
@@ -460,8 +464,9 @@ describe('labels, assignees and issue types', () => {
     await apply()
     expect(enqueue).not.toHaveBeenCalled()
     expect(host.textContent).toContain(
-      'Labels is per repository. This selection spans 2 repositories',
+      'To change Labels, select items from one repository. These come from 2 repositories.',
     )
+    expect(host.querySelector('section')).toBeNull()
   })
 })
 
@@ -470,7 +475,7 @@ describe('body and comment', () => {
     select(ISSUE_1, PR_3)
     await openField('Description')
     await setValue(host.querySelector('textarea')!, 'Example body text')
-    await click(buttons('Apply')[0])
+    await click(buttons('Add')[0])
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [UPDATE_ISSUE_BODY, { id: 'C_R_1_1', body: 'Example body text' }],
@@ -482,7 +487,7 @@ describe('body and comment', () => {
     select(ISSUE_1, PR_3)
     await openField('Comment')
     await setValue(host.querySelector('textarea')!, 'Example comment')
-    await click(buttons('Apply')[0])
+    await click(buttons('Add')[0])
     await apply()
     expect(written().map((w) => [w.query, w.variables])).toEqual([
       [ADD_COMMENT, { id: 'C_R_1_1', body: 'Example comment' }],
@@ -529,12 +534,12 @@ describe('the field list', () => {
     const sections: Record<string, string[]> = {}
     let at = ''
     for (const el of host.querySelectorAll(
-      '.rgp-palette-group, .rgp-palette-row .rgp-palette-label',
+      '.rgp-palette-group, [role="option"] [data-component="ActionList.Item.Label"]',
     )) {
       if (el.classList.contains('rgp-palette-group')) sections[(at = el.textContent!)] = []
       else sections[at].push(el.textContent!)
     }
-    expect(sections['Issue properties']).toEqual([
+    expect(sections['Issue fields']).toEqual([
       'Assignees',
       'Comment',
       'Description',
@@ -553,7 +558,7 @@ describe('the field list', () => {
       rows.flatMap((r) => (r.kind === 'field' && r.section === name ? [r.field.name] : []))
     expect(bySection('Recent')).toEqual(['Zeta', 'Assignees', 'Due'])
     expect(bySection('Project fields')).toEqual(['Estimate', 'Sprint', 'Status'])
-    expect(bySection('Issue properties')).toEqual([
+    expect(bySection('Issue fields')).toEqual([
       'Comment',
       'Description',
       'Issue type',
@@ -564,7 +569,7 @@ describe('the field list', () => {
 
   it('says so when no field matches the query, and only then', async () => {
     await setValue(bar(), 'zzzz')
-    expect(palettes()).toContain('No fields match the query, try a different search.')
+    expect(palettes()).toContain('No fields match "zzzz".')
     await setValue(bar(), 'Lab')
     expect(palettes()).not.toContain('No fields match')
   })
@@ -581,7 +586,39 @@ describe('the field list', () => {
     await act(async () => bar().dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
     expect(host.querySelector('.rgp-palette-root')).not.toBeNull()
     expect(optionText().join('|')).toContain('Labels')
-    expect(host.querySelector('.rgp-bar-count')!.textContent).toBe('2')
+    expect(host.querySelector('.rgp-bar-count')!.textContent).toBe('2 selected')
+  })
+})
+
+describe('a staged chip', () => {
+  async function stage() {
+    await setValue(bar(), 'Status')
+    await press('Enter')
+    await press('Enter')
+  }
+  const chips = () => [...host.querySelectorAll('.rgp-chip')]
+
+  it('has a remove button named for its field and value, and it removes that chip', async () => {
+    await stage()
+    expect(chips()).toHaveLength(1)
+    const field = host.querySelector('.rgp-chip-field')!.textContent
+    const value = host.querySelector('.rgp-chip-value')!.textContent!.trim()
+    const remove = host.querySelector<HTMLElement>(`button[aria-label="Remove ${field} ${value}"]`)
+    expect(remove).not.toBeNull()
+    expect(remove!.tagName).toBe('BUTTON')
+    await click(remove!)
+    expect(chips()).toHaveLength(0)
+  })
+
+  it('opens its editor in place from the chip body, and says so with aria-expanded', async () => {
+    await stage()
+    const body = host.querySelector<HTMLElement>('.rgp-chip-open')!
+    expect(body.getAttribute('aria-expanded')).toBe('false')
+    await click(body)
+    expect(body.getAttribute('aria-expanded')).toBe('true')
+    expect(host.querySelector('.rgp-chip-unfold')).not.toBeNull()
+    await click(body)
+    expect(host.querySelector('.rgp-chip-unfold')).toBeNull()
   })
 })
 
@@ -593,6 +630,9 @@ describe('Apply that cannot start', () => {
     enqueue.mockReturnValue(false)
     await apply()
     expect(host.querySelector('.rgp-busy')!.textContent).toBe(BUSY_MESSAGE)
+    expect(host.querySelector('.rgp-busy')!.closest('[role="status"]')).not.toBeNull()
+    // A note, not a landmark: the surface's one Banner is kept for an error that blocks.
+    expect(host.querySelector('section')).toBeNull()
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
   })
 })
@@ -608,14 +648,32 @@ describe('Apply with nothing to write', () => {
     await pick('Issue type', 'Bug')
     await apply()
     expect(enqueue).not.toHaveBeenCalled()
-    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).toContain('This change only works on issues. Select at least one issue.')
     expect(host.textContent).not.toContain(BUSY_MESSAGE)
     expect(host.querySelectorAll('.rgp-chip')).toHaveLength(1)
   })
 })
 
+describe('Apply with nothing to write on a selection that is not pull requests only', () => {
+  it('says neutrally that there is nothing to change, not that the change only works on issues', async () => {
+    const DRAFT = item(4, 'DraftIssue')
+    project.items = [PR_3, DRAFT]
+    select(PR_3, DRAFT)
+    request.mockImplementation(async () => ({
+      repository: {
+        issueTypes: { nodes: [{ id: 'T_bug', name: 'Bug', color: 'RED', isEnabled: true }] },
+      },
+    }))
+    await pick('Issue type', 'Bug')
+    await apply()
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(host.textContent).toContain('Nothing to change on the selected items.')
+    expect(host.textContent).not.toContain('Select at least one issue.')
+  })
+})
+
 describe('the Nothing to change warning', () => {
-  const NOTHING = 'Nothing to change on the selected items.'
+  const NOTHING = 'This change only works on issues. Select at least one issue.'
   async function trigger() {
     select(PR_3)
     request.mockImplementation(async () => ({
@@ -697,10 +755,10 @@ describe('relationships', () => {
 
   it('shows no spinner while the search box is still empty', async () => {
     await openField('Blocked by')
-    const list = host.querySelector('[role="listbox"]')!
-    expect(list.querySelector('span')).toBeNull()
+    expect(host.querySelector('[role="listbox"]')).toBeNull()
+    expect(pickerNote().querySelector('span')).toBeNull()
     expect(request).not.toHaveBeenCalled()
-    expect(list.textContent).toBe('Type to search issues')
+    expect(pickerNote().textContent).toBe('Type to search issues')
   })
 
   it('says no issue matched only once a search has run', async () => {
@@ -708,7 +766,8 @@ describe('relationships', () => {
     await openField('Blocked by')
     await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'zzz')
     await settle()
-    expect(host.querySelector('[role="listbox"]')!.textContent).toBe('No matching issues')
+    expect(host.querySelector('[role="listbox"]')).toBeNull()
+    expect(pickerNote().textContent).toBe('No matching issues')
   })
 
   it('refuses the relationship picker when the selection spans owners', async () => {
@@ -717,7 +776,7 @@ describe('relationships', () => {
     select(ISSUE_1, OTHER)
     await openField('Blocked by')
     expect(host.querySelector('.rgp-target-search')).toBeNull()
-    expect(host.textContent).toContain('This selection spans 2 owners')
+    expect(host.textContent).toContain('These come from 2 owners.')
     expect(request).not.toHaveBeenCalled()
   })
 
@@ -769,13 +828,14 @@ describe('relationships', () => {
     expect(host.textContent).not.toContain('will be skipped')
     await pick('Parent', 'Blocker nine', 'Blocker')
     // pr5 is not selected, so it is not counted.
-    expect(host.textContent).toContain('2 pull requests in the selection will be skipped')
+    expect(host.textContent).toContain('2 pull requests will be skipped')
+    expect(host.querySelector('section')).toBeNull()
     await apply()
     expect(written().map((w) => w.variables)).toEqual([{ parent: 'N_9', child: 'C_R_1_1' }])
     select(ISSUE_1, PR_3)
     await rerender()
     await pick('Parent', 'Blocker nine', 'Blocker')
-    expect(host.textContent).toContain('1 pull request in the selection will be skipped')
+    expect(host.textContent).toContain('1 pull request will be skipped')
   })
 
   it('does not warn when the selection holds issues only', async () => {
@@ -791,8 +851,8 @@ describe('rename', () => {
     await act(async () => palette.set({ kind: 'rename' }))
   }
   const inputs = () => [...host.querySelectorAll<HTMLInputElement>('.rgp-rename-body input')]
-  const tab = (name: string) =>
-    click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name)!)
+  const modes = () => [...host.querySelectorAll<HTMLElement>('[aria-label="How to rename"] button')]
+  const tab = (name: string) => click(modes().find((t) => t.textContent === name)!)
   const preview = () => [...host.querySelectorAll('.rgp-rename-new')].map((n) => n.textContent)
 
   it('queues one title write per changed row, by content type, as one run named Rename', async () => {
@@ -819,6 +879,45 @@ describe('rename', () => {
     ])
   })
 
+  it('picks its mode from a control named How to rename, with five buttons and the chosen one pressed', async () => {
+    await open(ISSUE_1, ISSUE_2)
+    expect(host.querySelector('[role="tablist"], [role="tab"]')).toBeNull()
+    expect(modes().map((b) => b.textContent)).toEqual([
+      'Replace',
+      'Add to start',
+      'Add to end',
+      'Pattern',
+      'Number',
+    ])
+    expect(modes().map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ])
+    await tab('Add to end')
+    expect(modes().map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+      'false',
+    ])
+  })
+
+  it('keeps the preview when the mode changes, and applies the new mode’s rule', async () => {
+    await open(ISSUE_1, ISSUE_2)
+    await setValue(inputs()[0], 'Example')
+    await setValue(inputs()[1], 'Sample')
+    expect(preview()).toEqual(['Sample task 1', 'Sample task 2'])
+    await tab('Add to start')
+    expect(host.querySelector('.rgp-rename-preview')).not.toBeNull()
+    expect(preview()).toEqual(['Example task 1', 'Example task 2'])
+    await setValue(inputs()[0], 'P: ')
+    expect(preview()).toEqual(['P: Example task 1', 'P: Example task 2'])
+  })
+
   it('reads the find text as a regular expression, so $1 reuses a capture group', async () => {
     await open(ISSUE_1, ISSUE_2)
     await setValue(inputs()[0], 'task (\\d+)')
@@ -830,7 +929,7 @@ describe('rename', () => {
 
   it('expands the tokens {n}, {title}, {number} and {date} for each row', async () => {
     await open(ISSUE_1, ISSUE_2)
-    await tab('Template')
+    await tab('Pattern')
     await setValue(inputs()[0], '[{n}] {title} #{number} {date}')
     expect(preview()).toEqual([
       expect.stringMatching(/^\[1\] Example task 1 #1 \d{4}-\d{2}-\d{2}$/),
@@ -844,7 +943,7 @@ describe('rename', () => {
     const second = item(42)
     project.items = [first, second]
     await open(first, second)
-    await tab('Template')
+    await tab('Pattern')
     const template = () => inputs()[0]
     const frame = () => act(async () => void (await new Promise((r) => requestAnimationFrame(r))))
     await setValue(template(), 'ab')
@@ -876,7 +975,7 @@ describe('reorder', () => {
     await act(async () => palette.set({ kind: 'target', action: 'before' }))
     expect(optionText()).toEqual(['Example task 2', 'Example task 3'])
     expect(host.textContent).toContain('1 item will move within 3 total')
-    await setValue(host.querySelector<HTMLInputElement>('.rgp-target-search input')!, 'task 3')
+    await setValue(host.querySelector<HTMLInputElement>('.rgp-bar-input')!, 'task 3')
     expect(optionText()).toEqual(['Example task 3'])
     await click(optionOf('Example task 3'))
     expect(written()).toEqual([
@@ -920,7 +1019,7 @@ describe('two repositories that share an issue number', () => {
     // Rename.
     select(mine)
     await act(async () => palette.set({ kind: 'rename' }))
-    await click(host.querySelector<HTMLElement>('[role="tab"]:nth-child(2)')!)
+    await click(host.querySelectorAll<HTMLElement>('[aria-label="How to rename"] button')[1])
     await setValue(host.querySelector<HTMLInputElement>('.rgp-rename-body input')!, 'Example: ')
     await click(buttons('Rename')[0])
     expect(sent().map((w) => [w.query, w.variables.id])).toEqual([

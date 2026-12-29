@@ -1,7 +1,7 @@
-import { Button, Flash, FormControl, TextInput } from '@primer/react'
+import { Button, FormControl, TextInput } from '@primer/react'
 import { TrashIcon } from '@primer/octicons-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { plural } from '@/lib/command-bar'
+import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import {
   CONFIRM_WORD,
   DELETE_RUN,
@@ -12,8 +12,10 @@ import {
 } from '@/lib/delete-plan'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
-import { enqueueWrites } from '@/lib/write-queue'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepBanner, StepFoot, runStep } from '@/ui/palette'
+
+const STAYS = 'The issues and pull requests stay where they are.'
+const LOST = "Their values in this project's fields are lost, and this cannot be undone."
 
 /** Delete: one confirm step, no undo. What it lists and what Confirm sends are
  *  the snapshot taken when it opened, so a selection that moves underneath it
@@ -39,12 +41,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
 
   function confirm() {
     if (!canConfirm) return
-    if (!enqueueWrites(snapshot.tasks, DELETE_RUN)) {
-      props.setBusy(true)
-      return
-    }
-    props.close()
-    selection.clear()
+    if (runStep(props, snapshot.tasks, DELETE_RUN)) selection.clear()
   }
 
   const titles = snapshot.tasks.map((t) => t.label)
@@ -56,18 +53,26 @@ export function DeleteBody(props: PaletteProps): ReactNode {
     <div className="rgp-delete">
       <p className="rgp-step-title">
         <TrashIcon size={14} />
-        {count === 0 ? 'Nothing to delete' : `Delete ${plural(count, 'item')}?`}
+        {count === 0 ? 'Nothing to remove' : `Remove ${plural(count, 'item')} from this project?`}
       </p>
-      {stale ? <Flash variant="warning">The selection changed. Reopen to review.</Flash> : null}
-      {snapshot.projectId === undefined ? (
-        <p className="rgp-step-note">The project has not loaded yet.</p>
+      {stale ? (
+        <div role="status">
+          <StepBanner
+            variant="warning"
+            title="The selection changed. Go back and open Remove from project again."
+          />
+        </div>
       ) : null}
+      {snapshot.projectId === undefined ? <p className="rgp-step-note">{LOADING_NOTE}</p> : null}
       {count > 0 ? (
         <>
-          <Flash variant="warning">
-            Removes {plural(count, 'item')} from the project. The issues and pull requests are not
-            deleted.
-          </Flash>
+          {stale ? (
+            <p className="rgp-step-note">
+              {STAYS} {LOST}
+            </p>
+          ) : (
+            <StepBanner variant="warning" title={STAYS} description={LOST} />
+          )}
           <ul className="rgp-step-list">
             {shown.map((title, i) => (
               <li key={i}>{title}</li>
@@ -89,7 +94,7 @@ export function DeleteBody(props: PaletteProps): ReactNode {
       {unresolved > 0 ? (
         <p className="rgp-step-note">
           {unresolved} selected {unresolved === 1 ? 'item is' : 'items are'} not loaded and will not
-          be deleted.
+          be removed.
         </p>
       ) : null}
       {typedRequired ? (
@@ -106,15 +111,11 @@ export function DeleteBody(props: PaletteProps): ReactNode {
           />
         </FormControl>
       ) : null}
-      <p className="rgp-delete-warn">This cannot be undone.</p>
-      <div className="rgp-palette-foot">
-        <Button ref={cancelRef} size="small" variant="invisible" onClick={back}>
-          Cancel
-        </Button>
+      <StepFoot cancelRef={cancelRef} onCancel={back}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
-          {count === 0 ? 'Delete' : `Delete ${plural(count, 'item')}`}
+          {count === 0 ? 'Remove' : `Remove ${plural(count, 'item')}`}
         </Button>
-      </div>
+      </StepFoot>
     </div>
   )
 }

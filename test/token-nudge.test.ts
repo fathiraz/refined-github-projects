@@ -37,11 +37,17 @@ import { SelectionBar } from '@/ui/selection-bar'
 
 const CONNECTED = { login: 'example-user', scopes: ['repo'], checkedAt: 1 }
 const MISSING_TEXT = 'Add a GitHub token to use Refined GitHub Projects.'
-const UNREADABLE_TEXT =
-  'Could not verify GitHub access right now. Reload the page or reopen the extension.'
+const UNREADABLE_TITLE = 'Could not verify GitHub access right now.'
+const UNREADABLE_DETAIL = 'Reload the page or reopen the extension.'
+const UNREADABLE_TEXT = `${UNREADABLE_TITLE}${UNREADABLE_DETAIL}`
 
 let host: HTMLElement
 let root: Root
+
+/** Every Banner on the page: Primer's `section`, a landmark named by its title. */
+const banners = () => [...host.querySelectorAll<HTMLElement>('section')]
+const nameOf = (el: HTMLElement) =>
+  document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent
 
 /** Lets a pending status read land: the query client reports results on a 0 ms timer. */
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 0)))
@@ -90,12 +96,17 @@ describe('the token nudge', () => {
     await mount()
 
     expect(host.textContent).toContain(MISSING_TEXT)
-    expect(host.querySelector('[data-variant]')?.textContent).toContain(MISSING_TEXT)
+    expect(banners()).toHaveLength(1)
+    expect(nameOf(banners()[0])).toBe(MISSING_TEXT)
+    expect(banners()[0].getAttribute('data-variant')).toBe('warning')
+    expect(banners()[0].closest('[role="status"]')).not.toBeNull()
     expect(host.querySelector('input')).toBeNull()
     expect(host.querySelector('.rgp-bar-count')).toBeNull()
-    expect(host.querySelector('[data-variant="warning"]')?.getAttribute('role')).toBe('status')
     const buttons = [...host.querySelectorAll('button')]
-    expect(buttons.map((b) => b.textContent)).toEqual(['Set up GitHub token'])
+    // Banner draws its action twice and lets CSS show one: two copies, each in its own container.
+    expect(buttons.map((b) => b.textContent)).toEqual(['Add token', 'Add token'])
+    expect(buttons.map((b) => b.closest('[data-primary-action]')).filter(Boolean)).toHaveLength(2)
+    expect(host.querySelectorAll('[data-primary-action]')).toHaveLength(2)
 
     chord()
     expect(palette.snapshot()).toBeNull()
@@ -114,12 +125,12 @@ describe('the token nudge', () => {
     selection.setMany([itemKey(project.items[0] as never)], true)
     await mount()
     expect(host.textContent).not.toContain(MISSING_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
 
     await act(async () => resolve(CONNECTED))
     await settle()
     expect(host.textContent).not.toContain(MISSING_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
   })
 
   it('goes away when the token is saved elsewhere and the tab regains focus', async () => {
@@ -135,7 +146,25 @@ describe('the token nudge', () => {
     })
     await settle()
     expect(host.textContent).not.toContain(MISSING_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
+  })
+
+  it('mounts the status element beside the nudge, so the bar a token brings keeps the same node', async () => {
+    let status: unknown = null
+    answer(() => status)
+    selection.setMany([itemKey(project.items[0] as never)], true)
+    await mount()
+    expect(host.textContent).toContain(MISSING_TEXT)
+    const live = host.firstElementChild!
+    expect(live.getAttribute('role')).toBe('status')
+    expect(live.hasAttribute('data-visually-hidden')).toBe(true)
+
+    status = CONNECTED
+    await act(async () => window.dispatchEvent(new Event('visibilitychange')))
+    await settle()
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
+    expect(host.firstElementChild).toBe(live)
+    expect(live.textContent).toBe('1 selected')
   })
 
   it('keeps the bar when a refetch fails three times after a good read', async () => {
@@ -146,7 +175,7 @@ describe('the token nudge', () => {
     })
     selection.setMany([itemKey(project.items[0] as never)], true)
     await mount()
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
 
     vi.useFakeTimers()
     fail = true
@@ -156,8 +185,8 @@ describe('the token nudge', () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
     expect(send).toHaveBeenCalledTimes(3)
-    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.textContent).not.toContain(UNREADABLE_TITLE)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
   })
 
   it('drops a step opened from outside while the nudge shows, and it never reappears once a token is there', async () => {
@@ -175,7 +204,7 @@ describe('the token nudge', () => {
       window.dispatchEvent(new Event('visibilitychange'))
     })
     await settle()
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
     expect(palette.snapshot()).toBeNull()
   })
 
@@ -192,29 +221,32 @@ describe('the token nudge', () => {
     expect(palette.snapshot()).toBeNull()
   })
 
-  it('says it could not verify access after three failed reads 800 ms apart, in a danger flash with no button and never the add-a-token text', async () => {
+  it('says it could not verify access after three failed reads 800 ms apart, in a critical banner with no button and never the add-a-token text', async () => {
     vi.useFakeTimers()
     send.mockRejectedValue(new Error('worker gone'))
     selection.setMany([itemKey(project.items[0] as never)], true)
     await mount()
     expect(send).toHaveBeenCalledTimes(1)
-    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
+    expect(host.textContent).not.toContain(UNREADABLE_TITLE)
 
     await act(async () => vi.advanceTimersByTimeAsync(799))
     expect(send).toHaveBeenCalledTimes(1)
     await act(async () => vi.advanceTimersByTimeAsync(1))
     expect(send).toHaveBeenCalledTimes(2)
-    expect(host.textContent).not.toContain(UNREADABLE_TEXT)
-    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1')
+    expect(host.textContent).not.toContain(UNREADABLE_TITLE)
+    expect(host.querySelector('.rgp-bar-count')?.textContent).toBe('1 selected')
 
     await act(async () => vi.advanceTimersByTimeAsync(800))
     expect(send).toHaveBeenCalledTimes(3)
     await act(async () => vi.advanceTimersByTimeAsync(5000))
     expect(send).toHaveBeenCalledTimes(3)
 
-    const flash = host.querySelector('[data-variant="danger"]')
-    expect(flash?.textContent).toBe(UNREADABLE_TEXT)
-    expect(flash?.getAttribute('role')).toBe('alert')
+    expect(banners()).toHaveLength(1)
+    expect(banners()[0].getAttribute('data-variant')).toBe('critical')
+    expect(nameOf(banners()[0])).toBe(UNREADABLE_TITLE)
+    expect(banners()[0].textContent).toBe(UNREADABLE_TEXT)
+    expect(banners()[0].querySelector('.BannerDescription')?.textContent).toBe(UNREADABLE_DETAIL)
+    expect(banners()[0].closest('[role="alert"]')).not.toBeNull()
     expect(host.querySelector('button')).toBeNull()
     expect(host.textContent).not.toContain('Add a GitHub token')
     expect(host.querySelector('input')).toBeNull()

@@ -7,6 +7,8 @@ export default defineConfig({
     environment: 'happy-dom',
     include: ['test/**/*.test.ts'],
     setupFiles: ['./test/setup.ts'],
+    // Lets a test load real Primer components: vite then handles the `.css` files they import.
+    server: { deps: { inline: [/@primer\/react/] } },
     coverage: {
       provider: 'v8',
       include: ['src/lib/**'],

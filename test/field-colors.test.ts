@@ -21,8 +21,8 @@ describe('optionSwatch', () => {
 
 describe('hexSwatch', () => {
   it('picks dark text on a light label and light text on a dark one', () => {
-    expect(hexSwatch('ffffff')).toEqual({ background: '#ffffff', color: '#1f2328' })
-    expect(hexSwatch('0e1116')).toEqual({ background: '#0e1116', color: '#ffffff' })
+    expect(hexSwatch('ffffff')).toEqual({ background: '#ffffff', color: 'var(--fgColor-black)' })
+    expect(hexSwatch('0e1116')).toEqual({ background: '#0e1116', color: 'var(--fgColor-white)' })
   })
 
   it('tolerates a leading hash', () => {

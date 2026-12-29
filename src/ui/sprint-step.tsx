@@ -1,10 +1,18 @@
 import { IterationsIcon } from '@primer/octicons-react'
-import { Button, Flash, FormControl, ProgressBar, Select, Spinner, Tooltip } from '@primer/react'
+import { AnchoredOverlay, Button, FormControl, ProgressBar, Select, Spinner } from '@primer/react'
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useMemo, useState } from 'react'
-import { plural } from '@/lib/command-bar'
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { LOADING_NOTE, isTyped, plural } from '@/lib/command-bar'
 import { fetchSprintData } from '@/lib/github'
-import { palette, usePaletteStep } from '@/lib/palette-store'
+import { palette, sprintOverlay, usePaletteStep, useSprintOpen } from '@/lib/palette-store'
 import { contextFromUrl } from '@/lib/project-table-dom'
 import { sweepSlots, syncSlot } from '@/lib/slots'
 import {
@@ -23,8 +31,9 @@ import {
   v1SettingsKey,
 } from '@/lib/sprint-plan'
 import { type SprintSettings, sprintSettingsStorage, v1SprintSettingsStorage } from '@/lib/storage'
-import { enqueueWrites, useQueueState } from '@/lib/write-queue'
-import { type PaletteProps } from '@/ui/palette'
+import { useProjectFields } from '@/lib/use-project-fields'
+import { useQueueState } from '@/lib/write-queue'
+import { BusyNote, type PaletteProps, StepBanner, StepFoot, runStep } from '@/ui/palette'
 import { SettingsForm, settingsKey } from '@/ui/sprint-settings'
 
 type View = 'main' | 'settings' | 'end'
@@ -40,9 +49,19 @@ export function SprintBody(props: PaletteProps): ReactNode {
   return <Sprint key={props.projectId} {...props} />
 }
 
-function Sprint(props: PaletteProps): ReactNode {
+function Sprint(props: PaletteProps & { focusRef?: RefObject<HTMLDivElement | null> }): ReactNode {
   const { projectId, fields } = props
   const [view, setView] = useState<View>('main')
+  const ownRef = useRef<HTMLDivElement | null>(null)
+  const sprintRef = props.focusRef ?? ownRef
+  const prevView = useRef<View>('main')
+
+  useEffect(() => {
+    if (prevView.current !== 'main' && view === 'main') {
+      sprintRef.current?.focus()
+    }
+    prevView.current = view
+  }, [view, sprintRef])
 
   const settings = useQuery({
     queryKey: settingsKey(projectId),
@@ -69,7 +88,7 @@ function Sprint(props: PaletteProps): ReactNode {
 
   function content(): ReactNode {
     if (projectId === undefined) {
-      return <p className="rgp-step-note">The project has not loaded yet.</p>
+      return <p className="rgp-step-note">{LOADING_NOTE}</p>
     }
     if (settings.isPending) {
       return (
@@ -92,10 +111,9 @@ function Sprint(props: PaletteProps): ReactNode {
       return (
         <>
           <p className="rgp-step-note">Sprint tracking isn&apos;t set up for this project yet.</p>
-          <p className="rgp-step-note">Each GitHub project has its own sprint configuration.</p>
           <div className="rgp-palette-foot">
             <Button size="small" variant="primary" onClick={() => setView('settings')}>
-              Set Up Sprint
+              Set up sprint
             </Button>
           </div>
         </>
@@ -123,6 +141,8 @@ function Sprint(props: PaletteProps): ReactNode {
 
   return (
     <div
+      ref={sprintRef}
+      tabIndex={-1}
       className="rgp-sprint"
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
@@ -186,9 +206,12 @@ function ProgressView(props: {
     }
     if (!data) {
       return (
-        <Flash variant="warning" role="alert">
-          Could not load sprint progress. {read.error instanceof Error ? read.error.message : ''}
-        </Flash>
+        <StepBanner
+          variant="warning"
+          title="Could not load sprint progress."
+          description={read.error instanceof Error ? read.error.message : undefined}
+          alert
+        />
       )
     }
     if (!active) {
@@ -238,7 +261,7 @@ function ProgressView(props: {
       {body()}
       {live && active ? (
         <p className="rgp-step-note">
-          Wait for the current run to finish before ending the sprint.
+          Another change is still running. Wait for it to finish before ending the sprint.
         </p>
       ) : null}
       <div className="rgp-palette-foot">
@@ -247,7 +270,7 @@ function ProgressView(props: {
         </Button>
         {active ? (
           <Button size="small" variant="danger" disabled={live} onClick={props.onEnd}>
-            End Sprint
+            End sprint
           </Button>
         ) : null}
       </div>
@@ -303,11 +326,7 @@ function EndView(props: {
 
   function confirm() {
     if (!canConfirm) return
-    if (!enqueueWrites(writes, SPRINT_RUN)) {
-      bar.setBusy(true)
-      return
-    }
-    bar.close()
+    runStep(bar, writes, SPRINT_RUN)
   }
 
   function body(): ReactNode {
@@ -320,18 +339,21 @@ function EndView(props: {
     }
     if (!data || !result) {
       return (
-        <Flash variant="danger" role="alert">
-          {read.error instanceof Error ? read.error.message : 'Could not read the sprint.'}
-        </Flash>
+        <StepBanner
+          variant="critical"
+          title={read.error instanceof Error ? read.error.message : 'Could not read the sprint.'}
+          alert
+        />
       )
     }
     if ('error' in result) {
       return result.error === 'no-active-sprint' ? (
-        <Flash variant="warning">No active sprint.</Flash>
+        <StepBanner variant="warning" title="No active sprint." />
       ) : (
-        <Flash variant="warning">
-          No upcoming sprint — create one in GitHub&apos;s iteration settings first.
-        </Flash>
+        <StepBanner
+          variant="warning"
+          title="No upcoming sprint — create one in GitHub's iteration settings first."
+        />
       )
     }
     const { active, next } = result
@@ -344,7 +366,7 @@ function EndView(props: {
         </p>
         {writes.length === 0 ? (
           <p className="rgp-step-note" role="status">
-            Done! All items are finished.
+            Nothing is open to move.
           </p>
         ) : (
           <>
@@ -378,19 +400,12 @@ function EndView(props: {
 
   return (
     <>
-      <p className="rgp-step-title">
-        <IterationsIcon size={14} />
-        End Sprint
-      </p>
       {body()}
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={props.onBack}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={props.onBack}>
         <Button size="small" variant="danger" disabled={!canConfirm} onClick={confirm}>
-          End Sprint
+          End sprint
         </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }
@@ -400,21 +415,99 @@ function EndView(props: {
 /** GitHub's own status-update button. Its wrapper's parent is the header's actions container. */
 const ANCHOR = 'button[data-telemetry-action="projects.header.view_status_updates"]'
 
-/** A Primer button, not a copy of GitHub's markup. It opens the Sprint step, or closes it. */
+/** A Primer button, not a copy of GitHub's markup. It opens the anchored Sprint overlay. */
 function SprintButton(): ReactNode {
-  const open = usePaletteStep()?.kind === 'sprint'
+  const overlayOpen = useSprintOpen()
+  const step = usePaletteStep()
+  const open = overlayOpen || step?.kind === 'sprint'
   return (
-    <Tooltip text="Sprint panel" direction="s">
-      <Button
-        size="medium"
-        variant={open ? 'default' : 'invisible'}
-        aria-pressed={open}
-        leadingVisual={IterationsIcon}
-        onClick={() => palette.toggle({ kind: 'sprint' })}
-      >
-        Sprint
-      </Button>
-    </Tooltip>
+    <Button
+      size="medium"
+      variant={open ? 'default' : 'invisible'}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      leadingVisual={IterationsIcon}
+      onClick={(e) => {
+        if (palette.snapshot()?.kind === 'sprint') palette.set(null)
+        else sprintOverlay.toggle(e.currentTarget)
+      }}
+    >
+      Sprint
+    </Button>
+  )
+}
+
+/** The Sprint panel anchored under the header Sprint button, with no "0 selected" bar. */
+export function SprintPanel(): ReactNode {
+  const open = useSprintOpen()
+  const { projectId, fields } = useProjectFields()
+  const [busy, setBusy] = useState(false)
+  const panelFocusRef = useRef<HTMLDivElement | null>(null)
+  const wasOpen = useRef(false)
+  const close = useCallback(() => {
+    setBusy(false)
+    sprintOverlay.set(false)
+  }, [])
+
+  // When opening the palette closes the Sprint overlay, Overlay's unmount cleanup returns
+  // focus to the Sprint button; hand it back to the bar input when a palette step owns focus.
+  useEffect(() => {
+    const s = palette.snapshot()
+    if (
+      wasOpen.current &&
+      !open &&
+      s &&
+      s.kind !== 'duplicate' &&
+      !(s.kind === 'field' && isTyped(s.field)) &&
+      document.activeElement === sprintOverlay.anchor()
+    ) {
+      document.querySelector<HTMLInputElement>('.rgp-bar-input')?.focus()
+    }
+    wasOpen.current = open
+  }, [open])
+
+  return (
+    <AnchoredOverlay
+      open={open}
+      renderAnchor={null}
+      anchorRef={sprintOverlay.ref}
+      onClose={close}
+      side="outside-bottom"
+      align="end"
+      width="auto"
+      focusTrapSettings={{ initialFocusRef: panelFocusRef }}
+      overlayProps={{ className: 'rgp-sprint-overlay', initialFocusRef: panelFocusRef }}
+    >
+      <div className="rgp-sprint-panel" role="dialog" aria-label="Sprint">
+        <div className="rgp-palette-head">
+          <span className="rgp-palette-heading">Sprint</span>
+        </div>
+        {busy ? <BusyNote /> : null}
+        <Sprint
+          focusRef={panelFocusRef}
+          projectId={projectId}
+          fields={fields}
+          step={{ kind: 'sprint' }}
+          setStep={() => {}}
+          query=""
+          setQuery={() => {}}
+          fieldsTruncated={false}
+          items={[]}
+          selected={new Set()}
+          chips={[]}
+          recent={[]}
+          addChip={() => {}}
+          close={close}
+          active={0}
+          setActive={() => {}}
+          goTo={(next) => {
+            if (!next || next.kind === 'root') close()
+          }}
+          busy={busy}
+          setBusy={setBusy}
+        />
+      </div>
+    </AnchoredOverlay>
   )
 }
 
@@ -427,6 +520,7 @@ export function syncSprintButton(): void {
   if (!wrapper || !host) {
     // GitHub dropped the anchor but may have kept the header: take the button down with it.
     document.querySelector('.rgp-slot-sprint')?.remove()
+    sprintOverlay.set(false, null)
     sweepSlots()
     return
   }

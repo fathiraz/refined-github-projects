@@ -1,8 +1,8 @@
 import { ArrowRightIcon, LockIcon, RepoIcon } from '@primer/octicons-react'
-import { Button, Flash, TextInput } from '@primer/react'
+import { Button, TextInput, VisuallyHidden } from '@primer/react'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { LOADING_NOTE, PALETTE_ID, optionDomId, plural } from '@/lib/command-bar'
 import { type TransferRepo, fetchOwnerRepos } from '@/lib/github'
 import { snapshotStale } from '@/lib/review-snapshot'
 import { selection } from '@/lib/selection-store'
@@ -17,8 +17,16 @@ import {
   snapshotTransfer,
   transferOwner,
 } from '@/lib/transfer-plan'
-import { enqueueWrites } from '@/lib/write-queue'
-import { type PaletteProps, PaletteRow } from '@/ui/palette'
+import {
+  Group,
+  OptionList,
+  type PaletteProps,
+  PaletteRow,
+  StepBanner,
+  StepFoot,
+  listKeyDown,
+  runStep,
+} from '@/ui/palette'
 
 /** Destinations used this session, newest first. Module state: the palette
  *  unmounts when it closes, and the next Transfer should still lead with where
@@ -96,29 +104,20 @@ export function TransferBody(props: PaletteProps): ReactNode {
 
   function confirm() {
     if (!snapshot || !canConfirm) return
-    if (!enqueueWrites(snapshot.tasks, TRANSFER_RUN)) {
-      props.setBusy(true)
-      return
-    }
+    if (!runStep(props, snapshot.tasks, TRANSFER_RUN)) return
     recent = pushRecent(recent, snapshot.target.id)
-    props.close()
     selection.clear()
   }
 
   function onSearchKey(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      if (options[at] && pickable(options[at])) choose(options[at])
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      const step = e.key === 'ArrowDown' ? 1 : -1
-      for (let i = at + step; i >= 0 && i < options.length; i += step) {
-        if (pickable(options[i])) {
-          setCursor(i)
-          break
-        }
-      }
-    }
+    listKeyDown(
+      e,
+      at,
+      options.length,
+      (i) => choose(options[i]),
+      setCursor,
+      (i) => pickable(options[i]),
+    )
   }
 
   /** What sits under the search box while the list loads, fails, is empty or has rows. A
@@ -126,49 +125,49 @@ export function TransferBody(props: PaletteProps): ReactNode {
   function rows(): ReactNode {
     if (!repos.data) {
       return repos.isError ? (
-        <Flash variant="danger" role="alert">
-          Could not load repositories.
-        </Flash>
+        <StepBanner variant="critical" title="Could not load repositories." alert />
       ) : (
         note('Loading repositories…')
       )
     }
     if (repos.data.repos.length === 0) return note('No repositories found.')
     if (options.length === 0) return note('No repositories match.')
+    const row = (repo: TransferRepo, i: number) => (
+      <PaletteRow
+        key={repo.id}
+        id={repo.id}
+        index={i}
+        active={at}
+        setActive={setCursor}
+        tabIndex={-1}
+        icon={repo.isPrivate ? <LockIcon size={14} aria-label="Private" /> : <RepoIcon size={14} />}
+        label={
+          <>
+            {repo.nameWithOwner}
+            {/* An option's name is its label, not its leading icon, so the lock's word rides here. */}
+            {repo.isPrivate ? <VisuallyHidden> (private)</VisuallyHidden> : null}
+          </>
+        }
+        hint={disabledReason(repo) ?? undefined}
+        disabled={!pickable(repo)}
+        onSelect={() => choose(repo)}
+      />
+    )
     return (
-      <div
-        id={PALETTE_ID}
-        className="rgp-palette-list"
-        role="listbox"
-        aria-label="Destination repository"
-      >
-        {options.map((repo, i) => (
-          <Fragment key={repo.id}>
-            {pinned > 0 && i === 0 ? <div className="rgp-palette-group">Recent</div> : null}
-            {pinned > 0 && i === pinned ? (
-              <div className="rgp-palette-group">All repositories</div>
+      <OptionList label="Destination repository">
+        {pinned === 0 ? (
+          options.map(row)
+        ) : (
+          <>
+            <Group label="Recent">{options.slice(0, pinned).map(row)}</Group>
+            {options.length > pinned ? (
+              <Group label="All repositories">
+                {options.slice(pinned).map((repo, i) => row(repo, pinned + i))}
+              </Group>
             ) : null}
-            <PaletteRow
-              id={repo.id}
-              index={i}
-              active={at}
-              setActive={setCursor}
-              tabIndex={-1}
-              icon={
-                repo.isPrivate ? (
-                  <LockIcon size={14} aria-label="Private" />
-                ) : (
-                  <RepoIcon size={14} />
-                )
-              }
-              label={repo.nameWithOwner}
-              hint={disabledReason(repo) ?? undefined}
-              disabled={!pickable(repo)}
-              onSelect={() => choose(repo)}
-            />
-          </Fragment>
-        ))}
-      </div>
+          </>
+        )}
+      </OptionList>
     )
   }
 
@@ -176,7 +175,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
     if (owner === null) {
       return note(
         props.projectId === undefined
-          ? 'The project has not loaded yet.'
+          ? LOADING_NOTE
           : 'Select at least one issue. GitHub only transfers issues.',
       )
     }
@@ -209,7 +208,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
 
   const total = snapshot ? snapshot.keys.length : selected.size
   const confirmLabel = snapshot
-    ? `Transfer ${plural(eligible, 'item')} to ${snapshot.target.nameWithOwner}${
+    ? `Transfer ${plural(eligible, 'issue')} to ${snapshot.target.nameWithOwner}${
         skipped.length > 0 ? ` (${eligible} of ${total})` : ''
       }`
     : `Transfer ${plural(total, 'item')}`
@@ -221,27 +220,27 @@ export function TransferBody(props: PaletteProps): ReactNode {
         Transfer {plural(selected.size, 'selected item')} to another repository.
       </p>
       {stale ? (
-        <Flash variant="warning" role="status">
+        <p className="rgp-step-note" role="status">
           The selection changed. Pick a destination again to review.
-        </Flash>
+        </p>
       ) : null}
       {foreign > 0 ? (
-        <Flash variant="warning" role="status">
+        <p className="rgp-step-note" role="status">
           {foreign} selected {foreign === 1 ? 'issue belongs' : 'issues belong'} to another account
           and will be skipped.
-        </Flash>
+        </p>
       ) : null}
       {picker()}
       {snapshot ? (
         <>
           {skipped.length > 0 ? (
-            <Flash variant="warning" role="status">
+            <p className="rgp-step-note" role="status">
               {plural(skipped.length, 'item')} cannot be transferred to{' '}
               {snapshot.target.nameWithOwner}.{' '}
               {eligible > 0
-                ? `Proceed to transfer the remaining ${plural(eligible, 'eligible item')}.`
+                ? `The other ${plural(eligible, 'issue')} can still move.`
                 : 'Nothing is left to transfer.'}
-            </Flash>
+            </p>
           ) : null}
           {skipped.length > 0 ? (
             <Button
@@ -265,7 +264,7 @@ export function TransferBody(props: PaletteProps): ReactNode {
           {/* What GitHub's transfer page says, and nothing it does not:
               https://docs.github.com/en/issues/tracking-your-work-with-issues/administering-issues/transferring-an-issue-to-another-repository */}
           <div className="rgp-transfer-panel">
-            <p className="rgp-transfer-panel-title">What happens on transfer</p>
+            <p className="rgp-transfer-panel-title">What moves with the issue</p>
             <ul>
               <li>GitHub transfers open issues.</li>
               <li>Comments and assignees are kept.</li>
@@ -279,14 +278,11 @@ export function TransferBody(props: PaletteProps): ReactNode {
           </div>
         </>
       ) : null}
-      <div className="rgp-palette-foot">
-        <Button ref={cancelRef} size="small" variant="invisible" onClick={back}>
-          Cancel
-        </Button>
+      <StepFoot cancelRef={cancelRef} onCancel={back}>
         <Button size="small" variant="primary" labelWrap disabled={!canConfirm} onClick={confirm}>
           {confirmLabel}
         </Button>
-      </div>
+      </StepFoot>
     </div>
   )
 }

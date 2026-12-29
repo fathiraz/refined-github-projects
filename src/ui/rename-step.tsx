@@ -1,4 +1,4 @@
-import { Button, Checkbox, Flash, FormControl, Select, TextInput } from '@primer/react'
+import { Button, Checkbox, FormControl, SegmentedControl, Select, TextInput } from '@primer/react'
 import { type ReactNode, useRef, useState } from 'react'
 import { plural } from '@/lib/command-bar'
 import { UPDATE_ISSUE_TITLE, UPDATE_PR_TITLE } from '@/lib/github'
@@ -11,15 +11,14 @@ import {
   type RuleState,
   previewRename,
 } from '@/lib/rename-rules'
-import { enqueueWrites } from '@/lib/write-queue'
 import { surround } from '@/ui/field-editor'
-import { type PaletteProps } from '@/ui/palette'
+import { type PaletteProps, StepFoot, runStep } from '@/ui/palette'
 
 const TABS: { key: RenameTab; label: string }[] = [
   { key: 'replace', label: 'Replace' },
-  { key: 'prefix', label: 'Prefix' },
-  { key: 'suffix', label: 'Suffix' },
-  { key: 'template', label: 'Template' },
+  { key: 'prefix', label: 'Add to start' },
+  { key: 'suffix', label: 'Add to end' },
+  { key: 'template', label: 'Pattern' },
   { key: 'number', label: 'Number' },
 ]
 
@@ -48,7 +47,8 @@ export function RenameBody(props: PaletteProps): ReactNode {
   }
 
   function fire(): void {
-    const started = enqueueWrites(
+    runStep(
+      props,
       rows
         .filter((r) => r.changed)
         .map((r) => ({
@@ -58,40 +58,39 @@ export function RenameBody(props: PaletteProps): ReactNode {
         })),
       { title: 'Rename', verb: 'Renaming' },
     )
-    if (!started) {
-      props.setBusy(true)
-      return
-    }
-    props.close()
   }
 
   return (
     <>
-      <div className="rgp-rename-tabs" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={rule.tab === t.key}
-            className="rgp-rename-tab"
-            onClick={() => setRule({ ...rule, tab: t.key })}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="rgp-rename-modes">
+        <SegmentedControl
+          aria-label="How to rename"
+          size="small"
+          fullWidth
+          onChange={(i) => setRule({ ...rule, tab: TABS[i].key })}
+        >
+          {TABS.map((t) => (
+            <SegmentedControl.Button key={t.key} selected={rule.tab === t.key}>
+              {t.label}
+            </SegmentedControl.Button>
+          ))}
+        </SegmentedControl>
       </div>
       <div className="rgp-rename-body">
         {rule.tab === 'replace' ? (
           <>
-            <label className="rgp-palette-field">
-              <span>Find</span>
+            <FormControl className="rgp-rename-find">
+              <FormControl.Label>Find</FormControl.Label>
               <TextInput
+                block
                 value={rule.findText}
                 validationStatus={error !== null ? 'error' : undefined}
                 onChange={(e) => setRule({ ...rule, findText: e.target.value })}
               />
-            </label>
+              {error !== null ? (
+                <FormControl.Validation variant="error">{error}</FormControl.Validation>
+              ) : null}
+            </FormControl>
             <label className="rgp-palette-field">
               <span>Replace with</span>
               <TextInput
@@ -105,7 +104,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
                   checked={rule.useRegex}
                   onChange={(e) => setRule({ ...rule, useRegex: e.target.checked })}
                 />
-                <FormControl.Label>Use regex</FormControl.Label>
+                <FormControl.Label>Use a regular expression</FormControl.Label>
               </FormControl>
               <FormControl>
                 <Checkbox
@@ -115,25 +114,24 @@ export function RenameBody(props: PaletteProps): ReactNode {
                 <FormControl.Label>Case sensitive</FormControl.Label>
               </FormControl>
             </div>
-            {error !== null ? <Flash variant="danger">{error}</Flash> : null}
           </>
         ) : null}
         {rule.tab === 'prefix' ? (
           <label className="rgp-palette-field">
-            <span>Prefix</span>
+            <span>Add to start</span>
             <TextInput value={rule.prefix} onChange={(e) => setRule({ ...rule, prefix: e.target.value })} />
           </label>
         ) : null}
         {rule.tab === 'suffix' ? (
           <label className="rgp-palette-field">
-            <span>Suffix</span>
+            <span>Add to end</span>
             <TextInput value={rule.suffix} onChange={(e) => setRule({ ...rule, suffix: e.target.value })} />
           </label>
         ) : null}
         {rule.tab === 'template' ? (
           <>
             <label className="rgp-palette-field">
-              <span>Template</span>
+              <span>Pattern</span>
               <TextInput
                 ref={templateRef}
                 value={rule.template}
@@ -182,7 +180,7 @@ export function RenameBody(props: PaletteProps): ReactNode {
       </div>
       <div className="rgp-rename-preview">
         <div className="rgp-rename-preview-head">
-          Preview · {changed} of {rows.length} will change
+          {changed} of {plural(rows.length, 'title')} will change
         </div>
         <div className="rgp-rename-preview-list">
           {rows.map((r) => (
@@ -197,14 +195,11 @@ export function RenameBody(props: PaletteProps): ReactNode {
           ))}
         </div>
       </div>
-      <div className="rgp-palette-foot">
-        <Button size="small" variant="invisible" onClick={() => props.goTo({ kind: 'root' })}>
-          Cancel
-        </Button>
+      <StepFoot onCancel={() => props.goTo({ kind: 'root' })}>
         <Button size="small" variant="primary" disabled={changed === 0 || error !== null} onClick={fire}>
           Rename {plural(changed, 'item')}
         </Button>
-      </div>
+      </StepFoot>
     </>
   )
 }

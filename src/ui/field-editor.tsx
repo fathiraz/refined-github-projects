@@ -1,4 +1,13 @@
-import { Avatar, Button, Flash, SegmentedControl, Spinner, TextInput, Textarea } from '@primer/react'
+import {
+  Avatar,
+  Button,
+  FormControl,
+  IconButton,
+  SegmentedControl,
+  Spinner,
+  TextInput,
+  Textarea,
+} from '@primer/react'
 import {
   BoldIcon,
   CodeIcon,
@@ -7,10 +16,19 @@ import {
   QuoteIcon,
 } from '@primer/octicons-react'
 import { useQuery } from '@tanstack/react-query'
-import { type CSSProperties, type ReactNode, useDeferredValue, useRef, useState } from 'react'
 import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useDeferredValue,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+import {
+  LOADING_NOTE,
   type Chip,
-  PALETTE_ID,
   chipOfOption,
   chipOfValue,
   filterOptions,
@@ -29,6 +47,7 @@ import {
   SEARCH_ISSUES,
 } from '@/lib/github'
 import { request } from '@/lib/query-client'
+import { OptionList, PaletteRow, StepFoot, listKeyDown } from '@/ui/palette'
 
 /** Set only when the command bar's own `<input>` is what the user is typing
  *  into — the options list then filters and highlights from the bar's state
@@ -36,13 +55,13 @@ import { request } from '@/lib/query-client'
  *  sets (that editor has no input of its own). Its presence is also what
  *  claims `PALETTE_ID`, so the chip row, duplicate and create-issue mounts
  *  never emit a second element under the id `aria-controls` points at. */
-export interface BarControl {
+interface BarControl {
   query: string
   active: number
   setActive: (i: number) => void
 }
 
-export interface FieldEditorProps {
+interface FieldEditorProps {
   field: ProjectField
   /** The items the value will be written to — the repo scope and the issue
    *  search's exclusion list both come from here. */
@@ -52,6 +71,9 @@ export interface FieldEditorProps {
   onCommit: (chip: Chip) => void
   onCancel: () => void
   bar?: BarControl
+  /** The selection has items the project has not resolved yet, so "no repository" is not
+   *  known: the picker waits instead of blaming the selection. */
+  pending?: boolean
 }
 
 /** Wrap the current selection, or insert the marker at the caret when nothing
@@ -72,6 +94,15 @@ export function surround(
   requestAnimationFrame(() => el.setSelectionRange(s + before.length, e + before.length))
   return value.slice(0, s) + before + value.slice(s, e) + after + value.slice(e)
 }
+
+/** The formatting toolbar: name, icon, and what `surround` wraps the selection in. */
+const FORMAT_BUTTONS = [
+  ['Bold', BoldIcon, '**', '**'],
+  ['Italic', ItalicIcon, '_', '_'],
+  ['Quote', QuoteIcon, '> ', ''],
+  ['Code', CodeIcon, '`', '`'],
+  ['Link', LinkIcon, '[', '](url)'],
+] as const
 
 interface RawUser {
   id: string
@@ -138,9 +169,9 @@ export async function fetchRepoOptions(
  *  repository: a person, label or type exists in one repository, not in several. */
 export function RepoScopeWarning({ name, repos }: { name: string; repos: number }): ReactNode {
   return (
-    <Flash variant="warning">
-      {name} is per repository. This selection spans {repos} repositories — narrow it to one.
-    </Flash>
+    <p className="rgp-step-note">
+      To change {name}, select items from one repository. These come from {repos} repositories.
+    </p>
   )
 }
 
@@ -151,10 +182,13 @@ export function RepoScopeWarning({ name, repos }: { name: string; repos: number 
  * chip. Neither caller needs to know which editor kind is inside.
  */
 export function FieldEditor(props: FieldEditorProps): ReactNode {
-  const { field, items, initial, onCommit, onCancel, bar } = props
+  const { field, items, initial, onCommit, onCancel, bar, pending } = props
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState(initial?.display ?? '')
   const [mode, setMode] = useState<'add' | 'remove'>(initial?.mode ?? 'add')
+  // The highlighted row of the repository or issue search: the arrows move it, Enter picks it.
+  const [cursor, setCursor] = useState(0)
+  const listId = useId()
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   const editor = editorOf(field)
@@ -168,6 +202,19 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   const isRepoSearch = editor === 'user' || editor === 'label' || editor === 'issueType'
 
   const deferred = useDeferredValue(query)
+
+  // The search box keeps focus, so an arrow key can move the highlight past the list's visible
+  // area. Only a keyboard move scrolls: a hover moves the highlight under a resting pointer, and
+  // scrolling then would make the rows jump.
+  const keyMoved = useRef(false)
+  useLayoutEffect(() => {
+    if (!keyMoved.current) return
+    keyMoved.current = false
+    document
+      .getElementById(listId)
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' })
+  }, [cursor, listId])
 
   const { data: repoOptions, isPending: repoPending } = useQuery({
     queryKey: ['repoOptions', field.dataType, owner, repoName, deferred],
@@ -195,10 +242,9 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   }
   if (editor === 'issue' && owners.length > 1) {
     return (
-      <Flash variant="warning">
-        {field.name} searches one owner's issues. This selection spans {owners.length} owners —
-        narrow it to one.
-      </Flash>
+      <p className="rgp-step-note">
+        To change {field.name}, select items from one owner. These come from {owners.length} owners.
+      </p>
     )
   }
 
@@ -206,44 +252,53 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
     onCommit(chipOfOption(field, o, resolvedMode))
   }
 
+  /** The search box keeps focus while the list is driven from it: arrows move the row, Enter
+   *  commits it. */
+  function listKeys(count: number, pick: (i: number) => void) {
+    const at = Math.min(cursor, count - 1)
+    return (e: KeyboardEvent<HTMLInputElement>) =>
+      listKeyDown(
+        e,
+        at,
+        count,
+        (i) => {
+          // The rows follow the deferred query, which lags the box for a render: Enter then would
+          // commit a row of the previous query.
+          if (query === deferred) pick(i)
+        },
+        (next) => {
+          // Mark a move that renders (the effect on `cursor` consumes the mark).
+          keyMoved.current = next !== cursor
+          setCursor(next)
+        },
+      )
+  }
+
   const ok = parseValue(field, draft)
 
   function renderOptions(): ReactNode {
     const matches = filterOptions(field.options, bar?.query ?? query)
     return (
-      <div
-        id={bar ? PALETTE_ID : undefined}
-        className="rgp-palette-list"
-        role="listbox"
-        aria-label={field.name}
-      >
+      <OptionList bare={!bar} label={field.name}>
         {matches.map((o, i) => (
-          <button
+          <PaletteRow
             key={o.id}
-            type="button"
-            role="option"
-            id={optionDomId(o.id)}
-            aria-selected={i === bar?.active}
-            className="rgp-palette-row"
-            onMouseDown={(e) => e.preventDefault()}
-            onMouseEnter={() => bar?.setActive(i)}
-            onClick={() => commitOption(o)}
-          >
-            <span
-              className="rgp-palette-dot"
-              style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
-            />
-            <span className="rgp-palette-text">
-              <span className="rgp-palette-label">{o.name}</span>
-              {o.startDate ? (
-                <span className="rgp-palette-hint">
-                  Starts {o.startDate} · {o.duration} days
-                </span>
-              ) : null}
-            </span>
-          </button>
+            id={o.id}
+            index={i}
+            active={bar?.active}
+            setActive={bar?.setActive}
+            icon={
+              <span
+                className="rgp-palette-dot"
+                style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
+              />
+            }
+            label={o.name}
+            hint={o.startDate ? `Starts ${o.startDate} · ${o.duration} days` : undefined}
+            onSelect={() => commitOption(o)}
+          />
         ))}
-      </div>
+      </OptionList>
     )
   }
 
@@ -252,9 +307,10 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderLine(): ReactNode {
     return (
       <>
-        <label className="rgp-palette-field">
-          <span>{field.name}</span>
+        <FormControl className="rgp-step-field">
+          <FormControl.Label>{field.name}</FormControl.Label>
           <TextInput
+            block
             autoFocus
             type={
               field.dataType === 'NUMBER' ? 'number' : field.dataType === 'DATE' ? 'date' : 'text'
@@ -265,20 +321,17 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
               if (e.key === 'Enter' && ok) onCommit(chipOfValue(field, draft.trim()))
             }}
           />
-        </label>
-        <div className="rgp-palette-foot">
-          <Button size="small" variant="invisible" onClick={onCancel}>
-            Cancel
-          </Button>
+        </FormControl>
+        <StepFoot onCancel={onCancel}>
           <Button
             size="small"
             variant="primary"
             disabled={!ok}
             onClick={() => onCommit(chipOfValue(field, draft.trim()))}
           >
-            Apply
+            Add
           </Button>
-        </div>
+        </StepFoot>
       </>
     )
   }
@@ -292,114 +345,138 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderMultiline(): ReactNode {
     return (
       <>
-        <label className="rgp-palette-field">
-          <span>{field.name}</span>
-          <div style={{ display: 'flex', gap: 2 }}>
-            <Button variant="invisible" size="small" aria-label="Bold" onClick={() => wrap('**')}>
-              <BoldIcon size={14} />
-            </Button>
-            <Button variant="invisible" size="small" aria-label="Italic" onClick={() => wrap('_')}>
-              <ItalicIcon size={14} />
-            </Button>
-            <Button
+        <div className="rgp-md-toolbar" role="group" aria-label="Formatting">
+          {FORMAT_BUTTONS.map(([name, icon, before, after]) => (
+            <IconButton
+              key={name}
+              icon={icon}
+              aria-label={name}
               variant="invisible"
               size="small"
-              aria-label="Quote"
-              onClick={() => wrap('> ', '')}
-            >
-              <QuoteIcon size={14} />
-            </Button>
-            <Button variant="invisible" size="small" aria-label="Code" onClick={() => wrap('`')}>
-              <CodeIcon size={14} />
-            </Button>
-            <Button
-              variant="invisible"
-              size="small"
-              aria-label="Link"
-              onClick={() => wrap('[', '](url)')}
-            >
-              <LinkIcon size={14} />
-            </Button>
-          </div>
-          <Textarea ref={bodyRef} rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} />
-        </label>
-        <div className="rgp-palette-foot">
-          <Button size="small" variant="invisible" onClick={onCancel}>
-            Cancel
-          </Button>
+              onClick={() => wrap(before, after)}
+            />
+          ))}
+        </div>
+        <FormControl className="rgp-step-field">
+          <FormControl.Label>{field.name}</FormControl.Label>
+          <Textarea
+            block
+            ref={bodyRef}
+            rows={6}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </FormControl>
+        <StepFoot onCancel={onCancel}>
           <Button
             size="small"
             variant="primary"
             disabled={draft.trim() === ''}
             onClick={() => onCommit(chipOfValue(field, draft))}
           >
-            Apply
+            Add
           </Button>
-        </div>
+        </StepFoot>
       </>
+    )
+  }
+
+  /** The picker's search box: a combobox over the list below it, which keeps its rows out of the
+   *  Tab order and names the active one with `aria-activedescendant`. */
+  function searchBox<T extends { id: string }>(
+    name: string,
+    placeholder: string,
+    rows: T[],
+    pick: (row: T) => void,
+    at: number,
+  ): ReactNode {
+    return (
+      <div className="rgp-target-search">
+        <TextInput
+          block
+          autoFocus
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={rows.length > 0}
+          aria-controls={rows.length > 0 ? listId : undefined}
+          aria-activedescendant={rows[at] ? optionDomId(rows[at].id) : undefined}
+          aria-label={name}
+          placeholder={placeholder}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setCursor(0)
+          }}
+          onKeyDown={listKeys(rows.length, (i) => pick(rows[i]))}
+        />
+      </div>
     )
   }
 
   function renderRepoSearch(): ReactNode {
     if (repos.length === 0) {
-      return <Flash variant="warning">No repository in this selection.</Flash>
+      return pending ? (
+        <p className="rgp-step-note">{LOADING_NOTE}</p>
+      ) : (
+        <p className="rgp-step-note">No repository in this selection.</p>
+      )
     }
     // The field picker names a person by login, as main's did; Random assign keeps the display name.
     const options = (
       editor === 'issueType' ? filterOptions(repoOptions ?? [], query) : (repoOptions ?? [])
     ).map((o) => ({ ...o, name: o.login ?? o.name }))
+    const at = Math.min(cursor, options.length - 1)
     return (
       <>
-        <div className="rgp-target-search">
-          <TextInput
-            block
-            autoFocus
-            aria-label={`Search ${field.name}`}
-            placeholder={`Search ${field.name.toLowerCase()}…`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <div className="rgp-palette-list" role="listbox" aria-label={field.name}>
-          {repoPending ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              <Spinner size="small" />
-            </div>
-          ) : options.length === 0 ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              No matches in {owner}/{repoName}
-            </div>
-          ) : (
-            options.map((o) => (
-              <button
+        {searchBox(
+          `Search ${field.name}`,
+          `Search ${field.name.toLowerCase()}…`,
+          options,
+          (o) => commitOption(o),
+          at,
+        )}
+        {repoPending ? (
+          <div className="rgp-palette-note">
+            <Spinner size="small" />
+          </div>
+        ) : options.length === 0 ? (
+          <div className="rgp-palette-note">
+            No matches in {owner}/{repoName}
+          </div>
+        ) : (
+          <OptionList bare id={listId} label={field.name}>
+            {options.map((o, i) => (
+              <PaletteRow
                 key={o.id}
-                type="button"
-                role="option"
-                className="rgp-palette-row"
-                onClick={() => commitOption(o)}
-              >
-                {editor === 'user' ? (
-                  <>
+                id={o.id}
+                index={i}
+                active={at}
+                setActive={setCursor}
+                tabIndex={-1}
+                icon={
+                  editor === 'user' ? (
                     <Avatar src={o.avatarUrl ?? ''} size={16} alt="" />
-                    <span className="rgp-palette-label">{o.name}</span>
-                  </>
-                ) : editor === 'label' && o.color ? (
-                  <span style={{ ...hexSwatch(o.color), padding: '2px 8px', borderRadius: 999 }}>
-                    {o.name}
-                  </span>
-                ) : (
-                  <>
+                  ) : editor === 'label' && o.color ? null : (
                     <span
                       className="rgp-palette-dot"
                       style={{ '--rgp-dot': optionSwatch(o.color) } as CSSProperties}
                     />
-                    <span className="rgp-palette-label">{o.name}</span>
-                  </>
-                )}
-              </button>
-            ))
-          )}
-        </div>
+                  )
+                }
+                label={
+                  editor === 'label' && o.color ? (
+                    <span style={{ ...hexSwatch(o.color), padding: '2px 8px', borderRadius: 999 }}>
+                      {o.name}
+                    </span>
+                  ) : (
+                    o.name
+                  )
+                }
+                onSelect={() => commitOption(o)}
+              />
+            ))}
+          </OptionList>
+        )}
       </>
     )
   }
@@ -407,54 +484,44 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
   function renderIssueSearch(): ReactNode {
     const excluded = new Set(items.map((i) => i.contentId))
     const results = (issueData?.search.nodes ?? []).filter((n) => !excluded.has(n.id))
+    const commitIssue = (n: RawSearchIssue) =>
+      onCommit({
+        fieldId: field.id,
+        fieldName: field.name,
+        dataType: field.dataType,
+        optionId: n.id,
+        display: `#${n.number}`,
+        mode: resolvedMode,
+      })
+    const at = Math.min(cursor, results.length - 1)
     return (
       <>
-        <div className="rgp-target-search">
-          <TextInput
-            block
-            autoFocus
-            placeholder="Search issues…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <div className="rgp-palette-list" role="listbox" aria-label={field.name}>
-          {issuePending && deferred.trim() !== '' ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              <Spinner size="small" />
-            </div>
-          ) : results.length === 0 ? (
-            <div style={{ padding: 16, textAlign: 'center', color: 'var(--fgColor-muted)' }}>
-              {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
-            </div>
-          ) : (
-            results.map((n) => (
-              <button
+        {searchBox('Search issues', 'Search issues…', results, commitIssue, at)}
+        {issuePending && deferred.trim() !== '' ? (
+          <div className="rgp-palette-note">
+            <Spinner size="small" />
+          </div>
+        ) : results.length === 0 ? (
+          <div className="rgp-palette-note">
+            {deferred.trim() === '' ? 'Type to search issues' : 'No matching issues'}
+          </div>
+        ) : (
+          <OptionList bare id={listId} label={field.name}>
+            {results.map((n, i) => (
+              <PaletteRow
                 key={n.id}
-                type="button"
-                role="option"
-                className="rgp-palette-row"
-                onClick={() =>
-                  onCommit({
-                    fieldId: field.id,
-                    fieldName: field.name,
-                    dataType: field.dataType,
-                    optionId: n.id,
-                    display: `#${n.number}`,
-                    mode: resolvedMode,
-                  })
-                }
-              >
-                <span className="rgp-palette-text">
-                  <span className="rgp-palette-label">
-                    #{n.number} {n.title}
-                  </span>
-                  <span className="rgp-palette-hint">{n.repository.nameWithOwner}</span>
-                </span>
-              </button>
-            ))
-          )}
-        </div>
+                id={n.id}
+                index={i}
+                active={at}
+                setActive={setCursor}
+                tabIndex={-1}
+                label={`#${n.number} ${n.title}`}
+                hint={n.repository.nameWithOwner}
+                onSelect={() => commitIssue(n)}
+              />
+            ))}
+          </OptionList>
+        )}
       </>
     )
   }
@@ -484,16 +551,14 @@ export function FieldEditor(props: FieldEditorProps): ReactNode {
       {showMode ? (
         <div className="rgp-target-toggle">
           <SegmentedControl
-            aria-label="Direction"
+            aria-label={isParent ? 'Set or remove' : 'Add or remove'}
             size="small"
             onChange={(i) => setMode(i === 0 ? 'add' : 'remove')}
           >
             <SegmentedControl.Button selected={mode === 'add'}>
               {isParent ? 'Set' : 'Add'}
             </SegmentedControl.Button>
-            <SegmentedControl.Button selected={mode === 'remove'}>
-              {isParent ? 'Detach' : 'Remove'}
-            </SegmentedControl.Button>
+            <SegmentedControl.Button selected={mode === 'remove'}>Remove</SegmentedControl.Button>
           </SegmentedControl>
         </div>
       ) : null}

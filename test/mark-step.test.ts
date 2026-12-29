@@ -84,10 +84,11 @@ const showMark = (props: PaletteProps, icons = ['issue-opened', 'issue-opened'])
   table.innerHTML = tableRows(icons)
   return show(createElement(Mark, props))
 }
-const labels = () => [...host.querySelectorAll('.rgp-palette-label')].map((l) => l.textContent)
+const labels = () =>
+  [...host.querySelectorAll('[data-component="ActionList.Item.Label"]')].map((l) => l.textContent)
 const click = (el: Element | undefined) => act(async () => (el as HTMLElement).click())
 const row = (label: string) =>
-  [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
+  [...host.querySelectorAll('button, [role="option"]')].find((b) => b.textContent?.includes(label))
 const queued = () => enqueue.mock.calls[0]
 const tasksOf = () => queued()[0] as { query: string; variables: unknown; label: string }[]
 
@@ -242,6 +243,15 @@ test('Lock defaults to No reason and queues lockLockable with no reason key', as
   expect(queued()[1]).toEqual({ title: 'Lock', verb: 'Locking', exclusive: true })
 })
 
+test('Lock says how many conversations it will lock, in the singular for one', async () => {
+  await show(createElement(LockBody, propsFor({ step: { kind: 'lock' } })))
+  expect(host.textContent).toContain('Lock 2 conversations')
+  const one = new Set([itemKey(ITEMS[0])])
+  await show(createElement(LockBody, propsFor({ step: { kind: 'lock' }, selected: one })))
+  expect(host.textContent).toContain('Lock 1 conversation')
+  expect(host.textContent).not.toContain('Lock 1 conversations')
+})
+
 test('Lock with each of the four reasons queues that reason on every item', async () => {
   const picked: unknown[] = []
   for (const [value, label] of [
@@ -315,8 +325,8 @@ test.each([
 test('each Mark row shows its chord letter: C for status, P for pin, L for lock', async () => {
   const hints = () =>
     Object.fromEntries(
-      [...host.querySelectorAll('.rgp-palette-row')].map((r) => [
-        r.querySelector('.rgp-palette-label')?.textContent,
+      [...host.querySelectorAll('[role="option"]')].map((r) => [
+        r.querySelector('[data-component="ActionList.Item.Label"]')?.textContent,
         r.querySelector('.rgp-kbd')?.textContent,
       ]),
     )
@@ -391,7 +401,7 @@ test('a verb with only pull requests selected sends nothing and claims no run', 
 test('nothing loaded: no write, no busy flag, and the not-loaded note instead', async () => {
   const props = propsFor({ items: [] })
   await showMark(props)
-  expect(host.textContent).toContain('The project has not loaded yet.')
+  expect(host.textContent).toContain('Still loading the project…')
   await click(row('Pin issues'))
   expect(enqueue).not.toHaveBeenCalled()
   expect(props.setBusy).not.toHaveBeenCalled()
@@ -400,7 +410,7 @@ test('nothing loaded: no write, no busy flag, and the not-loaded note instead', 
 test('Lock with nothing loaded says the project has not loaded, and sends nothing', async () => {
   const props = propsFor({ step: { kind: 'lock' }, items: [] })
   await show(createElement(LockBody, props))
-  expect(host.textContent).toContain('The project has not loaded yet.')
+  expect(host.textContent).toContain('Still loading the project…')
   await click(lockFoot())
   expect(enqueue).not.toHaveBeenCalled()
   expect(props.setBusy).not.toHaveBeenCalled()

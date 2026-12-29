@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { relativeTime } from '@/lib/relative-time'
+import { relativeTime } from '@/ui/token'
 
 const NOW = 1_700_000_000_000
 

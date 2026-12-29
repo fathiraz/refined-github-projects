@@ -25,7 +25,7 @@ Refined GitHub Projects adds a selection bar and a command palette to the GitHub
 Click the bar's input, or press `⌘K`, to list the fields and actions. A staged change shows what it will write before you apply it:
 
 <p align="center">
-  <img src="docs/images/field-preview.png" alt="A staged Estimate edit reading Estimate → 5 on 2 items, 2 writes, with an Apply button" width="100%" />
+  <img src="docs/images/field-preview.png" alt="A staged Estimate edit reading Estimate → 5 on 2 items, with an Apply to 2 items button" width="100%" />
 </p>
 
 Every write runs through one queue card with live progress:
@@ -53,7 +53,7 @@ Every write runs through one queue card with live progress:
 
 ## Keyboard shortcuts
 
-`⌘` is `Ctrl` on Windows and Linux. Chords do nothing while you type in a field of the page, `⌘K` included, so GitHub's own keys keep working there; the bar's own input is the exception, where the `⌘` combos still work. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
+`⌘` is `Ctrl` on Windows and Linux. Chords do nothing while you type in a field of the page, `⌘K` included, so GitHub's own keys keep working there; the bar's own input is the exception, where the `⌘` combos still work. Combos with `⇧` need at least one selected row. Bare keys need a selected row too, can be turned off in extension options, and do nothing while you type in a field or hold `⇧` or `Alt`. `⌘⇧⌫` and `⌘⇧V` also do nothing inside a text field, `⌘A` is not taken there, and no shortcut opens anything while the token nudge is showing.
 
 | Keys | Does |
 |------|------|
@@ -107,12 +107,12 @@ Use Refined GitHub Projects for hands-on work in the table you are looking at:
 ### Add your token
 
 1. [Create a classic token](https://github.com/settings/tokens/new?scopes=project,read:org,repo&description=Refined+GitHub+Projects). The link ticks the three scopes below and names the token.
-2. Click the extension icon (the setup page also opens on first install), paste the token and click **Validate and save**.
+2. Click the extension icon (the setup page also opens on first install), paste the token and click **Save token**.
 
 | Scope | Why |
 |-------|-----|
 | `project` | Write to project items and fields |
-| `read:org` | Read the boards of organizations |
+| `read:org` | Read organization projects |
 | `repo` | Edit issues, labels and assignees |
 
 The token is stored on your device, in the extension's own storage. See [PRIVACY.md](PRIVACY.md).
@@ -128,7 +128,7 @@ Firefox: https://addons.mozilla.org/en-US/firefox/addon/refined-github-projects/
 Edge: download the Edge zip from https://github.com/fathiraz/refined-github-projects/releases,
 extract it, then load it unpacked at edge://extensions with Developer mode on.
 Then tell the user to create a token with the project, read:org and repo scopes and paste it
-into the extension under "Validate and save". Never ask them to share the token with you.
+into the extension under "Save token". Never ask them to share the token with you.
 ```
 
 ## Architecture

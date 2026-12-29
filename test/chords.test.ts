@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chordFor, type KeyboardEventLike } from '@/lib/chords'
+import { chordFor, formatCombo, isMacPlatform, type KeyboardEventLike } from '@/lib/keyboard'
 
 const ev = (over: Partial<KeyboardEventLike>): KeyboardEventLike => ({
   key: 'r',
@@ -198,5 +198,35 @@ describe('chordFor', () => {
     })
     expect(chordFor(ev({ key: 'B', metaKey: true, shiftKey: true }), 0)).toBeNull()
     expect(chordFor(ev({ key: 'b', metaKey: true }), 2)).toBeNull()
+  })
+
+  it('ignores every bare chord when single-key shortcuts are turned off, while keeping modifier combos', () => {
+    for (const key of ['r', 'o', 'a', 'd', 'c', 'p', 'l', 'e', 'm', 't', 'Delete']) {
+      expect(chordFor(ev({ key }), 1, false), key).toBeNull()
+    }
+    expect(chordFor(ev({ key: 'd' }), 2, false)).toBeNull()
+    expect(chordFor(ev({ key: 'k', metaKey: true }), 0, false)).toEqual({ kind: 'root' })
+    expect(chordFor(ev({ key: 'R', metaKey: true, shiftKey: true }), 2, false)).toEqual({
+      kind: 'rename',
+    })
+    expect(chordFor(ev({ key: 'M', ctrlKey: true, shiftKey: true }), 2, false)).toEqual({
+      kind: 'transfer',
+    })
+  })
+})
+
+describe('platform shortcut hints', () => {
+  it('detects macOS vs Windows and Linux from navigator fields', () => {
+    expect(isMacPlatform({ platform: 'MacIntel' })).toBe(true)
+    expect(isMacPlatform({ userAgentData: { platform: 'macOS' } })).toBe(true)
+    expect(isMacPlatform({ platform: 'Win32' })).toBe(false)
+    expect(isMacPlatform({ platform: 'Linux x86_64' })).toBe(false)
+  })
+
+  it('renders ⌘/⇧/⌫ on macOS and Ctrl+/Shift+/Backspace on Windows and Linux', () => {
+    expect(formatCombo('⌘⇧V', true)).toBe('⌘⇧V')
+    expect(formatCombo('⌘⇧V', false)).toBe('Ctrl+Shift+V')
+    expect(formatCombo('⌘⇧⌫', false)).toBe('Ctrl+Shift+Backspace')
+    expect(formatCombo('R', false)).toBe('R')
   })
 })
