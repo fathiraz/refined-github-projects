@@ -495,15 +495,30 @@ describe('docs', () => {
     for (const feature of [
       /Edit fields/i,
       /Deep duplicate/i,
+      /Duplicate with links/,
+      /Remove from project/,
+      /New issue/,
+      /Row hover/i,
       /Sprint/,
       /Transfer/i,
       /Mark/,
       /Rename/i,
       /CSV/,
       /Delete/i,
+      /Stop/,
+      /Try again/,
       /500 ms/,
+      /v2\.0\.0/,
     ]) {
       expect(INDEX).toMatch(feature)
     }
+
+    expect(INDEX).toContain('<a class="rgp-skip-link" href="#main">')
+    expect(INDEX).toContain('<main id="main"')
+    expect(INDEX).toContain('images/icon.svg')
+    for (const img of ['bar-palette.png', 'field-preview.png', 'queue-card.png']) {
+      expect(INDEX).toContain(`images/${img}`)
+    }
+    expect(INDEX).not.toMatch(/[\u{1F4CB}\u{1F501}\u{1F3C3}\u{1F512}\u26A1\u2398\u{1F4C5}\u21E8\u270E\u2B07\u{1F5D1}\u{1F6E1}\u{1F511}\u{1F419}]/u)
   })
 })
