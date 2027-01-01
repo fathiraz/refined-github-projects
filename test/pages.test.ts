@@ -325,6 +325,21 @@ describe('the popup and the setup page', () => {
     }
   })
 
+  it('name a token saved before the account was ever checked (a v1.5.0 upgrade) plainly: no bare "@", no guessed token kind, no "Disconnect @?"', async () => {
+    for (const page of ['popup', 'options'] as const) {
+      const root = await mount(page, { login: '', scopes: null, checkedAt: 0 })
+      expect(root.querySelector('.rgp-acct-name')?.textContent, page).toBe('Token saved')
+      expect(root.querySelector('.rgp-acct-meta')?.textContent, page).toBe(
+        'Account not checked yet',
+      )
+      expect(root.querySelector('.rgp-acct-avatar')?.textContent, page).toBe('?')
+      await click(button(root.querySelector('.rgp-acct-footer') as HTMLElement, 'Disconnect'))
+      expect(root.querySelector('.rgp-confirm-title')?.textContent, page).toBe(
+        'Disconnect this token?',
+      )
+    }
+  })
+
   it('leave "checked …" out of the account row when the token has no check time, and keep it when it has one', async () => {
     for (const page of ['popup', 'options'] as const) {
       for (const [info, kind] of [
