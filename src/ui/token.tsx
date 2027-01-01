@@ -127,12 +127,17 @@ export function ScopeChips({ scopes }: { scopes: string[] | null }) {
 }
 
 export function AccountRow({ info }: { info: TokenInfo }) {
-  const kind = info.scopes === null ? 'Fine-grained token' : 'Classic token'
+  // A token saved by v1.5.0 has no stored account (`login: ''`), so the kind is unknown too.
+  const kind = !info.login
+    ? 'Account not checked yet'
+    : info.scopes === null
+      ? 'Fine-grained token'
+      : 'Classic token'
   return (
     <div className="rgp-acct">
-      <span className="rgp-acct-avatar">{info.login[0]?.toUpperCase()}</span>
+      <span className="rgp-acct-avatar">{info.login ? info.login[0].toUpperCase() : '?'}</span>
       <span className="rgp-acct-text">
-        <span className="rgp-acct-name">@{info.login}</span>
+        <span className="rgp-acct-name">{info.login ? `@${info.login}` : 'Token saved'}</span>
         <span className="rgp-acct-meta">
           {kind}
           {/* A stored token with no metadata reports `checkedAt: 0`, not a real check time. */}
@@ -170,7 +175,9 @@ export function DisconnectConfirm({
   return (
     <div className="rgp-confirm">
       <AlertIcon size={16} className="rgp-confirm-icon" />
-      <p className="rgp-confirm-title">Disconnect @{login}?</p>
+      <p className="rgp-confirm-title">
+        {login ? `Disconnect @${login}?` : 'Disconnect this token?'}
+      </p>
       <p className="rgp-confirm-body">
         Bulk edit, deep duplicate, and field search stop working in every open tab. Your boards,
         items, and history are untouched.
