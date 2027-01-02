@@ -18,8 +18,8 @@ const FIELDS = `
       id
       content {
         __typename
-        ... on Issue { id number title repository { id nameWithOwner } }
-        ... on PullRequest { id number title repository { id nameWithOwner } }
+        ... on Issue { id number title state repository { id nameWithOwner } }
+        ... on PullRequest { id number title state repository { id nameWithOwner } }
       }
     }
   }`
@@ -397,6 +397,9 @@ export interface ProjectItem {
   contentId: string
   title: string
   typename: 'Issue' | 'PullRequest'
+  /** Read with the project: the row icon cannot say, because GitHub draws it from
+   *  the item's Status. A pull request can also be `MERGED`. */
+  state?: 'OPEN' | 'CLOSED' | 'MERGED'
   /** `owner/name`. Labels, assignees and issue types are repo-scoped, so a
    *  selection spanning repositories cannot resolve one set of option ids. */
   repo: string
@@ -431,6 +434,7 @@ interface RawItem {
         id: string
         number: number
         title: string
+        state: 'OPEN' | 'CLOSED' | 'MERGED'
         repository: { id: string; nameWithOwner: string }
       }
     | { __typename: 'DraftIssue' }
@@ -478,6 +482,7 @@ export async function fetchProject(
         contentId: c.id,
         title: c.title,
         typename: c.__typename,
+        state: c.state,
         repo: c.repository.nameWithOwner,
         repoId: c.repository.id,
       })

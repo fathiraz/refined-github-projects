@@ -35,15 +35,8 @@ const item = (n: number): ProjectItem => ({
   repoId: 'R_1',
 })
 const ITEMS = [item(1), item(2)]
-
-/** The table rows the Mark step counts open and closed from. */
-const tableRows = (icons: string[]) =>
-  icons
-    .map(
-      (icon, i) =>
-        `<div role="row"><div role="gridcell"><a href="/example-org/example-repo/issues/${i + 1}"><svg class="octicon octicon-${icon}"></svg>task</a></div></div>`,
-    )
-    .join('')
+const OPEN: State[] = ['OPEN', 'OPEN']
+const CLOSED: State[] = ['CLOSED', 'CLOSED']
 
 const propsFor = (over: Partial<PaletteProps> = {}) =>
   ({
@@ -60,13 +53,11 @@ const propsFor = (over: Partial<PaletteProps> = {}) =>
   }) as unknown as PaletteProps
 
 let host: HTMLElement
-let table: HTMLElement
 let root: Root
 
 beforeEach(() => {
   host = document.createElement('div')
-  table = document.createElement('div')
-  document.body.append(host, table)
+  document.body.append(host)
   root = createRoot(host)
   enqueue.mockReset()
   enqueue.mockReturnValue(true)
@@ -75,15 +66,19 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
-  table.remove()
 })
 
 const Mark = (props: PaletteProps) => markBody(props)
 const show = (node: ReturnType<typeof createElement>) => act(async () => root.render(node))
-const showMark = (props: PaletteProps, icons = ['issue-opened', 'issue-opened']) => {
-  table.innerHTML = tableRows(icons)
-  return show(createElement(Mark, props))
-}
+type State = NonNullable<ProjectItem['state']>
+/** Gives the props' items these states, by position: the Mark step counts from them. */
+const showMark = (props: PaletteProps, states: State[] = OPEN) =>
+  show(
+    createElement(Mark, {
+      ...props,
+      items: props.items.map((i, n) => ({ ...i, state: states[n] })),
+    }),
+  )
 const labels = () =>
   [...host.querySelectorAll('[data-component="ActionList.Item.Label"]')].map((l) => l.textContent)
 const click = (el: Element | undefined) => act(async () => (el as HTMLElement).click())
@@ -127,7 +122,7 @@ test('Close as not planned queues the same closeIssue with the NOT_PLANNED reaso
 })
 
 test('Reopen queues one reopenIssue per selected item, with the contentId only', async () => {
-  await showMark(propsFor(), ['issue-closed', 'issue-closed'])
+  await showMark(propsFor(), CLOSED)
   await click(row('Reopen 2 closed issues'))
 
   expect(tasksOf().map((t) => [t.query, t.variables])).toEqual([
@@ -198,23 +193,47 @@ test('a Mark row refused by a live run shows busy and keeps the palette open', a
 })
 
 test('the Close, Not planned and Reopen rows hide when no selected issue is in that state', async () => {
-  await showMark(propsFor(), ['issue-opened', 'issue-opened'])
+  await showMark(propsFor(), OPEN)
   expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
     'Close 2 open issues',
     'Close 2 open issues as not planned',
   ])
 
-  await showMark(propsFor(), ['issue-closed', 'issue-closed'])
+  await showMark(propsFor(), CLOSED)
   expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
     'Reopen 2 closed issues',
   ])
 
-  await showMark(propsFor(), ['issue-opened', 'issue-closed'])
+  await showMark(propsFor(), ['OPEN', 'CLOSED'])
   expect(labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))).toEqual([
     'Close 1 open issue',
     'Close 1 open issue as not planned',
     'Reopen 1 closed issue',
   ])
+})
+
+const statusRows = () => labels().filter((l) => /^(Close|Reopen)/.test(l ?? ''))
+
+// GitHub draws a row's leading icon from the item's Status ("Todo issue" is a half-arc
+// circle with no octicon-issue-* name), so the icon can never say open or closed.
+test('counts open and closed from the loaded item state, with no table to read', async () => {
+  const items = [
+    { ...item(1), state: 'OPEN' as const },
+    { ...item(2), state: 'OPEN' as const },
+    { ...item(3), state: 'CLOSED' as const },
+  ]
+  await show(createElement(Mark, propsFor({ items, selected: new Set(items.map(itemKey)) })))
+  expect(statusRows()).toEqual([
+    'Close 2 open issues',
+    'Close 2 open issues as not planned',
+    'Reopen 1 closed issue',
+  ])
+})
+
+test('an item whose state is not loaded is counted unknown, so both directions stay offered', async () => {
+  const items = [{ ...item(1), state: 'OPEN' as const }, item(2)]
+  await show(createElement(Mark, propsFor({ items, selected: new Set(items.map(itemKey)) })))
+  expect(statusRows()).toEqual(['Close issues', 'Close issues as not planned', 'Reopen issues'])
 })
 
 const lockFoot = () => row('Lock conversations')
@@ -281,8 +300,6 @@ test('Lock with each of the four reasons queues that reason on every item', asyn
 
 // Selection rule (owner, Q3): the verbs that take the items out of play clear the selection;
 // the others keep it, so the next verb can act on the same rows.
-const OPEN = ['issue-opened', 'issue-opened']
-const CLOSED = ['issue-closed', 'issue-closed']
 const selectBoth = () => {
   selection.scope(null)
   selection.clear()
@@ -330,7 +347,7 @@ test('each Mark row shows its chord letter: C for status, P for pin, L for lock'
         r.querySelector('.rgp-kbd')?.textContent,
       ]),
     )
-  await showMark(propsFor(), ['issue-opened', 'issue-closed'])
+  await showMark(propsFor(), ['OPEN', 'CLOSED'])
   expect(hints()).toEqual({
     'Close 1 open issue': 'C',
     'Close 1 open issue as not planned': 'C',
@@ -361,10 +378,7 @@ test.each([
 
 test('Reopen skips a selected pull request too', async () => {
   const items = [item(1), pr(2)]
-  await showMark(propsFor({ items, selected: new Set(items.map(itemKey)) }), [
-    'issue-closed',
-    'issue-closed',
-  ])
+  await showMark(propsFor({ items, selected: new Set(items.map(itemKey)) }), ['CLOSED', 'MERGED'])
   await click(row('Reopen'))
   expect(tasksOf().map((t) => (t.variables as { id: string }).id)).toEqual(['CONTENT_1'])
 })
@@ -391,7 +405,7 @@ test('Lock and Unlock still act on pull requests, which GitHub can lock', async 
 test('a verb with only pull requests selected sends nothing and claims no run', async () => {
   const items = [pr(1)]
   const props = propsFor({ items, selected: new Set(items.map(itemKey)) })
-  await showMark(props, ['issue-opened'])
+  await showMark(props, ['OPEN'])
   await click(row('Pin issues'))
   expect(enqueue).not.toHaveBeenCalled()
   expect(props.setBusy).not.toHaveBeenCalled()

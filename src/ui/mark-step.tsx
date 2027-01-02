@@ -19,7 +19,7 @@ import {
 } from '@/lib/mark-verbs'
 import { LOADING_NOTE, plural } from '@/lib/command-bar'
 import type { ProjectItem } from '@/lib/github'
-import { issueStates, itemKey } from '@/lib/project-table-dom'
+import { itemKey } from '@/lib/project-table-dom'
 import { selection } from '@/lib/selection-store'
 import type { QueueRun } from '@/lib/write-queue'
 import { Group, OptionList, type PaletteProps, PaletteRow, StepFoot, runStep } from '@/ui/palette'
@@ -46,6 +46,14 @@ const takesPullRequests = (verb: MarkVerb): boolean => verb === 'lock' || verb =
 function loadedItems(props: PaletteProps): ProjectItem[] {
   const byKey = new Map(props.items.map((i) => [itemKey(i), i]))
   return [...props.selected].flatMap((k) => byKey.get(k) ?? [])
+}
+
+/** Open and closed come from each loaded item's own state. An item that has not
+ *  loaded is unknown, so Close and Reopen stay offered, uncounted. */
+function statusCounts(loaded: ProjectItem[], selected: number) {
+  const open = loaded.filter((i) => i.state === 'OPEN').length
+  const closed = loaded.filter((i) => i.state && i.state !== 'OPEN').length
+  return { open, closed, unknown: selected - open - closed }
 }
 
 const CLOSE_REASON = { close: 'COMPLETED', notPlanned: 'NOT_PLANNED' } as const
@@ -102,8 +110,8 @@ function VerbIcon({ verb }: { verb: MarkVerb }) {
  *  flow with no Apply. Lock is the one row that doesn't fire here; it drills
  *  into the reason step below instead. */
 export function markBody(props: PaletteProps): ReactNode {
-  const rows = markRows(issueStates(props.selected))
   const loaded = loadedItems(props)
+  const rows = markRows(statusCounts(loaded, props.selected.size))
   const pullRequests = loaded.filter((i) => i.typename !== 'Issue').length
 
   return (
