@@ -50,6 +50,28 @@ test('follows every items page and keeps board order', async () => {
   expect(res.fields).toHaveLength(1)
 })
 
+// Mark names how many selected issues are open and closed. The row icon cannot say: GitHub
+// draws it from the item's Status ("Todo issue"), so the state has to come with the project.
+test('reads each item state with the project, for an issue and for a pull request', async () => {
+  const merged = {
+    id: 'I9',
+    content: { ...issue(9).content, __typename: 'PullRequest', state: 'MERGED' },
+  }
+  vi.mocked(request).mockResolvedValueOnce(
+    page(null, [
+      { ...issue(1), content: { ...issue(1).content, state: 'CLOSED' } },
+      merged,
+    ]) as never,
+  )
+
+  const res = await fetchProject('me', 1, false)
+
+  expect(res.items.map((i) => i.state)).toEqual(['CLOSED', 'MERGED'])
+  const query = vi.mocked(request).mock.calls[0][0] as string
+  expect(query).toMatch(/\.\.\. on Issue \{[^}]*\bstate\b/)
+  expect(query).toMatch(/\.\.\. on PullRequest \{[^}]*\bstate\b/)
+})
+
 // Pages come in board order, which someone else can change between two requests, so an
 // item can arrive on both. A write per entry would send it twice.
 test('keeps an item once when a shifting page returns it on two pages', async () => {

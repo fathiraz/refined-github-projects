@@ -11,7 +11,6 @@ import {
   headerRow,
   isGroupHeaderRow,
   issueRefOf,
-  issueStates,
   itemIdOf,
   itemKey,
   projectKey,
@@ -280,24 +279,6 @@ test('a header row with a leading gutter cell is still not a group header', () =
   document.body.innerHTML = TABLE
   expect(isGroupHeaderRow(headerRow()!)).toBe(false)
   expect(groupHeaderRows().map(groupLabel)).toEqual(['Sprint 40', 'Sprint 41'])
-})
-
-test('reads open and closed off the row status icon, and admits what it cannot see', () => {
-  document.body.innerHTML = `
-    <div role="row"><div role="gridcell">
-      <a href="/o/r/issues/1"><svg class="octicon octicon-issue-opened"></svg>one</a>
-    </div></div>
-    <div role="row"><div role="gridcell">
-      <a href="/o/r/issues/2"><svg class="octicon octicon-issue-closed"></svg>two</a>
-    </div></div>
-    <div role="row"><div role="gridcell"><a href="/o/r/issues/3">three</a></div></div>`
-
-  // 4 is selected but not rendered — virtualised away, so it is unknown too.
-  expect(issueStates(new Set(['o/r#1', 'o/r#2', 'o/r#3', 'o/r#4']))).toEqual({
-    open: 1,
-    closed: 1,
-    unknown: 2,
-  })
 })
 
 describe('issueRefOf', () => {
